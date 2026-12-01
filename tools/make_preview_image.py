@@ -2,7 +2,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import glob, sys
 W,H=1200,630
 R='/home/claude/sahiljangra12.github.io/'
-order=['grid-data-centers','asda-lab','charm-city-pulse','baltimore-heat','neural','billback','krishi','global','policy','basket','street','tree','climate','four','thesis','planet','energy','sdg','claimback','blue','search']
+order=['baltimore-air','grid-data-centers','asda-lab','charm-city-pulse','baltimore-heat','neural','billback','krishi','global','policy','basket','street','tree','climate','four','thesis','planet','energy','sdg','claimback','blue','search']
 files=sorted(glob.glob(R+'docs/assets/posters/thumbs/*.webp'))
 def rank(f):
     n=f.split('/')[-1]
