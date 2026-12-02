@@ -1588,12 +1588,8 @@ if(!reduce&&'IntersectionObserver' in window){
   var done=function(){el.classList.remove('rv','rv-in');el.style.removeProperty('--d');el.removeEventListener('animationend',done)};el.addEventListener('animationend',done);setTimeout(done,1400)})},{rootMargin:'0px 0px -6% 0px',threshold:.05});
  document.querySelectorAll(SEL).forEach(function(el){el.classList.add('rv');io.observe(el)});
 }
-// A soft light follows the pointer behind the glass (mouse devices only).
-var glow=document.querySelector('.ambient b');
-if(glow&&!reduce&&matchMedia('(hover:hover) and (pointer:fine)').matches){var x=innerWidth/2,y=innerHeight/3,tx=x,ty=y,raf=0;
- function step(){x+=(tx-x)*.12;y+=(ty-y)*.12;glow.style.transform='translate3d('+(x-260)+'px,'+(y-260)+'px,0)';raf=(Math.abs(tx-x)+Math.abs(ty-y)>.5)?requestAnimationFrame(step):0}
- addEventListener('pointermove',function(e){tx=e.clientX;ty=e.clientY;glow.style.opacity='1';if(!raf)raf=requestAnimationFrame(step)},{passive:true});
- document.addEventListener('pointerleave',function(){glow.style.opacity='0'});
+// Cards lean slightly toward the pointer (mouse devices only). The pointer glow was removed on request.
+if(!reduce&&matchMedia('(hover:hover) and (pointer:fine)').matches){
  // Cards lean slightly toward the pointer.
  var TILT='.poster-index>li>a,.edu-card,.teaser-card,.about-photo';
  document.addEventListener('pointermove',function(e){var c=e.target.closest&&e.target.closest(TILT);if(!c||c.classList.contains('rv'))return;var r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.transform='perspective(900px) rotateX('+(-py*3.2).toFixed(2)+'deg) rotateY('+(px*3.2).toFixed(2)+'deg) translateY(-4px)'},{passive:true});
