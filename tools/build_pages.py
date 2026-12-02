@@ -43,13 +43,13 @@ DESCRIPTIONS = {
     'commentary': "Commentary by Sahil on prediction, lived experience and whose goals a model serves.",
     'about': "About Sahil: research assistant at Johns Hopkins University, research intern at Good Business Lab, fieldwork in Maharashtra and Varanasi, skills and projects.",
     'contact': "Contact Sahil: email, LinkedIn, GitHub and Instagram. Baltimore, Maryland.",
-    'collaborate': "Apply to collaborate with Sahil Lab: bring your own research question, the raw problem behind it and how you want to solve it.",
+    'collaborate': "Collaborate with Sahil Lab: research projects and open tools on climate, cities, health and development that are open to collaborators.",
     'writing': "Papers, reports and commentary by Sahil in one place.",
     'tree-cooling': "Do new street trees cool Baltimore? A working paper with within-neighborhood evidence from Baltimore's street-tree program, 2006-2025.",
 }
 TITLES = {'top': 'Sahil — Data Science & Research', 'education': 'Education', 'research': 'Research & Projects',
           'sustainability-explorer': 'Global Sustainability Explorer', 'commentary': 'Commentary', 'about': 'About me',
-          'contact': 'Contact', 'collaborate': 'Apply to collaborate', 'writing': 'Writing', 'tree-cooling': 'Do New Street Trees Cool Baltimore?'}
+          'contact': 'Contact', 'collaborate': 'Collaborate on a project', 'writing': 'Writing', 'tree-cooling': 'Do New Street Trees Cool Baltimore?'}
 
 
 def clean(node, hash_to_path):
