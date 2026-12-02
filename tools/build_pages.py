@@ -147,7 +147,7 @@ def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=
     if jsonld:
         head.append('<script type="application/ld+json">%s</script>' % json.dumps(jsonld, ensure_ascii=False))
     head.append('</head><body>')
-    src = '/portfolio.html' + ('' if app_hash == 'top' else '#' + app_hash)
+    src = '/portfolio.html?v=' + APP_VERSION + ('' if app_hash == 'top' else '#' + app_hash)
     body = ['<main class="fb"><nav aria-label="Pages">%s</nav><h1>%s</h1>\n%s\n</main>' % (nav_html, html.escape(title), body_html),
             '<iframe id="app" src="%s" title="%s" allow="clipboard-write; fullscreen" allowfullscreen></iframe>' % (src, html.escape(full_title, quote=True)),
             '<script>%s</script>' % (SHELL_JS % json.dumps({'views': PATHS, 'overlays': OVERLAY_PATHS})),
@@ -156,7 +156,25 @@ def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=
     return '\n'.join(head + body)
 
 
+def stamp_versions():
+    """Give the theme and the app a version tag from their content, so browsers fetch new copies after each change."""
+    import hashlib
+    global APP_VERSION
+    app_p = os.path.join(ROOT, 'portfolio.html')
+    css = open(os.path.join(ROOT, 'portfolio-hud.css'), 'rb').read()
+    v = hashlib.md5(css).hexdigest()[:8]
+    app = open(app_p, encoding='utf-8').read()
+    new = re.sub(r'portfolio-hud\.css\?v=[0-9a-zA-Z]+', 'portfolio-hud.css?v=' + v, app)
+    if new != app:
+        open(app_p, 'w', encoding='utf-8').write(new)
+    APP_VERSION = hashlib.md5(new.encode('utf-8')).hexdigest()[:8]
+
+
+APP_VERSION = '0'
+
+
 def main():
+    stamp_versions()
     soup = BeautifulSoup(open(os.path.join(ROOT, 'portfolio.html'), encoding='utf-8').read(), 'lxml')
     hash_to_path = dict(PATHS); hash_to_path.update(OVERLAY_PATHS); hash_to_path['home-intro'] = '/'
     nav = ''.join('<a href="%s">%s</a>' % (PATHS[k], t) for k, t in (('top', 'Home'), ('education', 'Education'), ('research', 'Research'),
