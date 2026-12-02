@@ -21,7 +21,7 @@ OG_IMAGE = SITE + '/assets/social/sahil-preview-4.png'
 NAME = 'Sahil'
 
 PROJECTS = [  # id in the app, address slug
-    ('s-air', 'baltimore-air'), ('s-opendata', 'open-data-company'), ('s-grid', 'grid-data-centers'), ('s-asda', 'asda-lab'), ('s-krishi', 'krishi-mitra-haryana'),
+    ('s-flu', 'flu-forecast'), ('s-air', 'baltimore-air'), ('s-opendata', 'open-data-company'), ('s-grid', 'grid-data-centers'), ('s-asda', 'asda-lab'), ('s-krishi', 'krishi-mitra-haryana'),
     ('s-billback', 'billback-baltimore'), ('s-neural', 'neural-network-lab'), ('s-charm', 'charm-city-pulse'),
     ('s-policyaudit', 'policy-audit'), ('s-basket', 'basket-compare'), ('s-claimback', 'claimback'),
     ('s-trees', 'street-trees'), ('s-heat', 'baltimore-heat-atlas'), ('s-climate', 'social-shortfall-climate-overshoot'),
@@ -38,7 +38,7 @@ OVERLAY_PATHS = {'writing': '/writing/', 'tree-cooling': '/research/baltimore-st
 DESCRIPTIONS = {
     'top': "Sahil is a Data Science graduate student at Johns Hopkins University. Research and open tools on climate, cities and development.",
     'education': "Sahil's education: MSE in Data Science at Johns Hopkins University (2026-2028) and B.S. (Honours with Research) in Analytics and Sustainability Studies at TISS Mumbai.",
-    'research': "Research studies, working papers and open tools by Sahil: Baltimore air quality, power grids and data centers, Baltimore heat and street trees, climate overshoot, statistics labs and more.",
+    'research': "Research studies, working papers and open tools by Sahil: live flu forecasts for the CDC, Baltimore air quality, power grids and data centers, Baltimore heat and street trees, climate overshoot, statistics labs and more.",
     'sustainability-explorer': "Global Sustainability Explorer: a free, open tool to explore, compare and cite data for all 17 Sustainable Development Goals.",
     'commentary': "Commentary by Sahil on prediction, lived experience and whose goals a model serves.",
     'about': "About Sahil: research assistant at Johns Hopkins University, research intern at Good Business Lab, fieldwork in Maharashtra and Varanasi, skills and projects.",
