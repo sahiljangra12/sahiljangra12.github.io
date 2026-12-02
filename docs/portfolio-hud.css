@@ -567,3 +567,5 @@ html body #nav .nav-links a::after{display:none!important}
 html body #collaborate .section-head{border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)!important;background-image:url(/assets/collaborate/hopkins-gilman.webp)!important}
 html[data-theme] body #collaborate .section-head::after{content:none!important;display:none!important;background:none!important}
 .edu-hopkins img.campus[src*="gilman-hall-quad"]{object-position:50% 18%!important}
+#resume.page>.foot-social{display:none!important}
+#resume .resume-pdf{flex:1 1 auto!important;min-height:0}
