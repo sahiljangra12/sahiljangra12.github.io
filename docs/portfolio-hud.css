@@ -530,3 +530,14 @@ html[data-theme] body .foot-social .cl svg{width:24px;height:24px;display:block}
 @media(max-width:860px){#collaborate .collab-grid{grid-template-columns:1fr}}
 @media(max-width:600px){#collaborate .cf-row{grid-template-columns:1fr}#collaborate .collab-form{padding:18px}#collaborate .collab-form,#collaborate .collab-card{backdrop-filter:none;-webkit-backdrop-filter:none}}
 #contact .contact-apply{margin:22px 0 0}
+
+/* Floating corner button: Apply to collaborate (bottom-left; the Ask button owns bottom-right) */
+.collab-fab{position:fixed;left:18px;bottom:18px;z-index:2147482990;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px 0 16px;border-radius:999px;font:600 14px/1 'IBM Plex Sans',sans-serif;color:var(--ink);text-decoration:none;background:color-mix(in oklab,var(--surface) 62%,transparent);border:1px solid color-mix(in oklab,var(--hue,#5fd6a8) 50%,var(--line));backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 oklch(1 0 0 / 14%),0 14px 34px -16px var(--hue,#5fd6a8);transition:transform .2s ease,box-shadow .2s ease,opacity .25s ease}
+.collab-fab:hover,.collab-fab:focus-visible{color:var(--ink);transform:translateY(-2px);box-shadow:inset 0 1px 0 oklch(1 0 0 / 18%),0 18px 40px -14px var(--hue,#5fd6a8)}
+.collab-fab .cfab-dot{width:9px;height:9px;border-radius:50%;background:#3ecf8e;box-shadow:0 0 0 0 #3ecf8e88;animation:cfab-pulse 2.4s ease-out infinite}
+.collab-fab .cfab-short{display:none}
+@keyframes cfab-pulse{0%{box-shadow:0 0 0 0 #3ecf8e88}70%{box-shadow:0 0 0 9px #3ecf8e00}100%{box-shadow:0 0 0 0 #3ecf8e00}}
+[data-view="collaborate"] .collab-fab{opacity:0;pointer-events:none;transform:translateY(10px)}
+@media(max-width:600px){.collab-fab{left:12px;bottom:16px;height:52px;padding:0 16px 0 14px;font-size:13.5px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}.collab-fab .cfab-txt{display:none}.collab-fab .cfab-short{display:inline}}
+@media(prefers-reduced-motion:reduce){.collab-fab .cfab-dot{animation:none}.collab-fab{transition:none}}
+@media print{.collab-fab{display:none}}
