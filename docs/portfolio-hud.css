@@ -550,9 +550,8 @@ html[data-theme] body #nav .nav-links a.nav-apply,html[data-theme] body #nav .na
 html[data-theme] body #nav,[data-view] body #nav,[data-view]:not([data-view="home"]) body #nav{border-bottom:0!important;box-shadow:none!important}
 html[data-theme] body #nav::after,html[data-theme] body #nav::before{display:none!important}
 @media(min-width:1101px){
- #nav .nav-in{max-width:none!important;padding-inline:clamp(20px,3vw,48px)!important}
- #nav .nav-links{flex:1 1 auto;justify-content:space-between;align-items:center;margin:0 clamp(24px,3vw,56px)!important;gap:12px!important}
- html[data-theme] body #nav .nav-links a{font-weight:700!important;font-size:14px}
+ #nav .nav-links{gap:26px!important;align-items:center}
+ html[data-theme] body #nav .nav-links a{font-weight:700!important;font-size:13.5px}
 }
 html[data-theme][data-view] body nav#nav#nav{border-bottom:0!important}
 html[data-theme] body #nav .nav-links a[aria-current]:not(.nav-apply){box-shadow:none!important;color:var(--hue,var(--accent))!important}
