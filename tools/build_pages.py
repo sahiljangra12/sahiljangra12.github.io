@@ -30,7 +30,7 @@ PROJECTS = [  # id in the app, address slug
 ]
 # app hash -> address
 PATHS = {'top': '/', 'education': '/education/', 'research': '/research/', 'sustainability-explorer': '/explorer/',
-         'commentary': '/commentary/', 'about': '/about/', 'contact': '/contact/'}
+         'commentary': '/commentary/', 'about': '/about/', 'contact': '/contact/', 'collaborate': '/collaborate/'}
 PATHS.update({pid: '/research/%s/' % slug for pid, slug in PROJECTS})
 # full-screen pages that have an address of their own
 OVERLAY_PATHS = {'writing': '/writing/', 'tree-cooling': '/research/baltimore-street-trees/'}
@@ -43,12 +43,13 @@ DESCRIPTIONS = {
     'commentary': "Commentary by Sahil on prediction, lived experience and whose goals a model serves.",
     'about': "About Sahil: research assistant at Johns Hopkins University, research intern at Good Business Lab, fieldwork in Maharashtra and Varanasi, skills and projects.",
     'contact': "Contact Sahil: email, LinkedIn, GitHub and Instagram. Baltimore, Maryland.",
+    'collaborate': "Apply to collaborate with Sahil Lab: bring your own research question, the raw problem behind it and how you want to solve it.",
     'writing': "Papers, reports and commentary by Sahil in one place.",
     'tree-cooling': "Do new street trees cool Baltimore? A working paper with within-neighborhood evidence from Baltimore's street-tree program, 2006-2025.",
 }
 TITLES = {'top': 'Sahil — Data Science & Research', 'education': 'Education', 'research': 'Research & Projects',
           'sustainability-explorer': 'Global Sustainability Explorer', 'commentary': 'Commentary', 'about': 'About me',
-          'contact': 'Contact', 'writing': 'Writing', 'tree-cooling': 'Do New Street Trees Cool Baltimore?'}
+          'contact': 'Contact', 'collaborate': 'Apply to collaborate', 'writing': 'Writing', 'tree-cooling': 'Do New Street Trees Cool Baltimore?'}
 
 
 def clean(node, hash_to_path):
@@ -159,7 +160,7 @@ def main():
     soup = BeautifulSoup(open(os.path.join(ROOT, 'portfolio.html'), encoding='utf-8').read(), 'lxml')
     hash_to_path = dict(PATHS); hash_to_path.update(OVERLAY_PATHS); hash_to_path['home-intro'] = '/'
     nav = ''.join('<a href="%s">%s</a>' % (PATHS[k], t) for k, t in (('top', 'Home'), ('education', 'Education'), ('research', 'Research'),
-                  ('sustainability-explorer', 'Explorer'), ('commentary', 'Commentary'), ('about', 'About me'), ('contact', 'Contact'))) + '<a href="/writing/">Writing</a>'
+                  ('sustainability-explorer', 'Explorer'), ('commentary', 'Commentary'), ('about', 'About me'), ('contact', 'Contact'), ('collaborate', 'Collaborate'))) + '<a href="/writing/">Writing</a>'
     out = {}
 
     def sec(i):
@@ -182,7 +183,7 @@ def main():
         html.escape(a.find('strong').get_text(' ', strip=True)), html.escape(a.find_all('span')[-1].get_text(' ', strip=True))) for a in tiles) + '</ul>'
     out['/'] = page('/', 'top', TITLES['top'], DESCRIPTIONS['top'], clean(home, hash_to_path) + '\n' + tile_list, nav, jsonld=person)
 
-    for key in ('education', 'commentary', 'about', 'contact'):
+    for key in ('education', 'commentary', 'about', 'contact', 'collaborate'):
         out[PATHS[key]] = page(PATHS[key], key, TITLES[key], DESCRIPTIONS[key], clean(sec(key), hash_to_path), nav)
 
     # research index and one page per project
