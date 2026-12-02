@@ -546,3 +546,14 @@ body #nav .nav-links a.nav-apply{height:32px!important;min-height:0!important;pa
 .nav-links a.nav-apply{text-decoration:none!important;border-bottom-width:1px!important}
 .ambient b{display:none!important}
 html[data-theme] body #nav .nav-links a.nav-apply,html[data-theme] body #nav .nav-links a.nav-apply[aria-current],html[data-theme] body #nav a.nav-apply-m{box-shadow:inset 0 1px 0 oklch(1 0 0 / 12%)!important;text-shadow:none!important}
+/* Top bar: no divider line, bold links spread across the full width (desktop) */
+html[data-theme] body #nav,[data-view] body #nav,[data-view]:not([data-view="home"]) body #nav{border-bottom:0!important;box-shadow:none!important}
+html[data-theme] body #nav::after,html[data-theme] body #nav::before{display:none!important}
+@media(min-width:1101px){
+ #nav .nav-in{max-width:none!important;padding-inline:clamp(20px,3vw,48px)!important}
+ #nav .nav-links{flex:1 1 auto;justify-content:space-between;align-items:center;margin:0 clamp(24px,3vw,56px)!important;gap:12px!important}
+ html[data-theme] body #nav .nav-links a{font-weight:700!important;font-size:14px}
+}
+html[data-theme][data-view] body nav#nav#nav{border-bottom:0!important}
+html[data-theme] body #nav .nav-links a[aria-current]:not(.nav-apply){box-shadow:none!important;color:var(--hue,var(--accent))!important}
+html body #nav .nav-links a::after{display:none!important}
