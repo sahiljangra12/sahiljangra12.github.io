@@ -557,3 +557,14 @@ html[data-theme] body #nav::after,html[data-theme] body #nav::before{display:non
 html[data-theme][data-view] body nav#nav#nav{border-bottom:0!important}
 html[data-theme] body #nav .nav-links a[aria-current]:not(.nav-apply){box-shadow:none!important;color:var(--hue,var(--accent))!important}
 html body #nav .nav-links a::after{display:none!important}
+/* Collaborate page banner: Gilman Hall, Johns Hopkins */
+#collaborate .section-head{position:relative;overflow:hidden;border-radius:22px;padding:clamp(70px,11vw,150px) 24px clamp(48px,7vw,90px)!important;margin-bottom:32px;isolation:isolate;background:url(/assets/collaborate/hopkins-gilman.webp) center 38%/cover no-repeat}
+#collaborate .section-head::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(5,8,14,.35) 0%,rgba(5,8,14,.55) 45%,rgba(5,8,14,.86) 100%)}
+#collaborate .section-head,#collaborate .section-head h2,#collaborate .section-head p,#collaborate .section-head .eyebrow{color:#fff!important;-webkit-text-fill-color:#fff}
+#collaborate .section-head p{color:rgba(255,255,255,.88)!important;-webkit-text-fill-color:rgba(255,255,255,.88);text-shadow:0 1px 12px rgba(0,0,0,.5)}
+#collaborate .section-head h2{text-shadow:0 2px 24px rgba(0,0,0,.45)}
+#collaborate .section-head::after{display:none!important}
+#collaborate .section-head>div::before,#collaborate .section-head>div::after,#collaborate .section-head h2::after{display:none!important}
+html body #collaborate .section-head{border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)!important;background-image:url(/assets/collaborate/hopkins-gilman.webp)!important}
+html[data-theme] body #collaborate .section-head::after{content:none!important;display:none!important;background:none!important}
+.edu-hopkins img.campus[src*="gilman-hall-quad"]{object-position:50% 18%!important}
