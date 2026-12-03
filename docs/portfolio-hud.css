@@ -591,3 +591,18 @@ html[data-theme] body #collaborate .section-head::after{content:none!important;d
 @media(max-width:600px){#collaborate .cp-grid{grid-template-columns:1fr}}
 html[data-theme] body #collaborate .cp-actions .button{padding:0 14px!important;min-height:36px!important;height:36px;font-size:13px!important;gap:8px!important;border-radius:999px!important}
 #collaborate .poster-group{margin:8px 0 14px}
+/* Collaborate buttons: calmer look, tidy on phones */
+html[data-theme] body #main-content #collaborate .cp-actions a.button{background-image:none!important;background-color:color-mix(in oklab,var(--c,var(--accent)) 16%,transparent)!important;color:var(--ink)!important;border:1px solid color-mix(in oklab,var(--c,var(--accent)) 55%,var(--line))!important;box-shadow:none!important;font-weight:600!important;-webkit-text-fill-color:currentColor}
+html[data-theme] body #main-content #collaborate .cp-actions a.button:hover{background-image:none!important;background-color:color-mix(in oklab,var(--c,var(--accent)) 28%,transparent)!important}
+@media(max-width:1100px){
+ html[data-theme] body #nav a.nav-apply-m{height:34px!important;min-height:0!important;padding:0 12px!important;font-size:11px!important;letter-spacing:.06em!important;gap:6px!important}
+ #nav .nav-apply-m .cfab-dot{width:6px;height:6px}
+}
+@media(max-width:600px){
+ #collaborate .cp-actions{gap:10px}
+ html[data-theme] body #collaborate .cp-actions .button{flex:1 1 auto;justify-content:center;height:40px;min-height:40px!important;font-size:14px!important}
+ #collaborate .cp-view{flex:0 0 auto}
+}
+@media(max-width:380px){html[data-theme] body #nav a.nav-apply-m{padding:0 10px!important;font-size:10px!important;letter-spacing:.03em!important}}
+@media(max-width:1100px){html[data-theme] body #nav a.nav-apply-m{text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;font-weight:600!important}}
+@media(max-width:380px){html[data-theme] body #nav a.nav-apply-m{font-size:11.5px!important;padding:0 9px!important}}
