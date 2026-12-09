@@ -13,7 +13,7 @@
 
   // Fields: every project belongs to one of four areas of work
   var FIELDS={ds:{n:'Data science',c:'var(--ds)'},su:{n:'Sustainability',c:'var(--su)'},he:{n:'Health',c:'var(--he)'},so:{n:'Social',c:'var(--so)'}};
-  var BY={'#s-flu':'he','#s-air':'he','#s-claimback':'he','#s-opendata':'ds','#s-asda':'ds','#s-neural':'ds','#s-aisearch':'ds',
+  var BY={'#s-medbio':'he','#s-replicaudit':'ds','#s-email':'ds','#s-academic':'ds','#s-studio':'ds','#s-flu':'he','#s-air':'he','#s-claimback':'he','#s-opendata':'ds','#s-asda':'ds','#s-neural':'ds','#s-aisearch':'ds',
     '#s-grid':'su','#s-charm':'su','#s-trees':'su','#s-heat':'su','#s-climate':'su','#sustainability-explorer':'su','#s-thesis':'su','#s-energy':'su','#s-krishi':'su','#s-sdg':'su',
     '#s-billback':'so','#s-policyaudit':'so','#s-basket':'so','#s-bluejay':'so'};
   function fieldOf(href){return FIELDS[BY[href]||'ds']}

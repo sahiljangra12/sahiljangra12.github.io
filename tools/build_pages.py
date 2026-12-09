@@ -21,12 +21,12 @@ OG_IMAGE = SITE + '/assets/social/sahil-preview-4.png'
 NAME = 'Sahil'
 
 PROJECTS = [  # id in the app, address slug
-    ('s-flu', 'flu-forecast'), ('s-air', 'baltimore-air'), ('s-opendata', 'open-data-company'), ('s-studio', 'data-ai-studio'), ('s-grid', 'grid-data-centers'), ('s-asda', 'asda-lab'), ('s-krishi', 'krishi-mitra-haryana'),
+    ('s-replicaudit', 'replicaudit'), ('s-flu', 'flu-forecast'), ('s-air', 'baltimore-air'), ('s-opendata', 'open-data-company'), ('s-studio', 'data-ai-studio'), ('s-medbio', 'medbio-research-assistant'), ('s-grid', 'grid-data-centers'), ('s-asda', 'asda-lab'), ('s-email', 'email-experiment'), ('s-krishi', 'krishi-mitra-haryana'),
     ('s-billback', 'billback-baltimore'), ('s-neural', 'neural-network-lab'), ('s-charm', 'charm-city-pulse'),
     ('s-policyaudit', 'policy-audit'), ('s-basket', 'basket-compare'), ('s-claimback', 'claimback'),
     ('s-trees', 'street-trees'), ('s-heat', 'baltimore-heat-atlas'), ('s-climate', 'social-shortfall-climate-overshoot'),
     ('s-thesis', 'planetary-boundaries'), ('s-energy', 'energy-transition'), ('s-sdg', 'sdg-explorer-india'),
-    ('s-bluejay', 'blue-jay-buddy'), ('s-aisearch', 'search-adversarial-agent'),
+    ('s-bluejay', 'blue-jay-buddy'), ('s-aisearch', 'search-adversarial-agent'), ('s-academic', 'academic-projects'),
 ]
 # app hash -> address
 PATHS = {'top': '/', 'education': '/education/', 'research': '/research/', 'sustainability-explorer': '/explorer/',
