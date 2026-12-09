@@ -218,3 +218,35 @@ html.look-f1[data-theme] body .section-head :is(h2,p,.eyebrow){text-align:left!i
   html.look-f1[data-theme] body .poster-index .pi-meta[data-no]::after{font-size:22px!important;right:8px!important}
   html.look-f1[data-theme] body .poster-index .pi-meta{padding-right:36px!important}
 }
+
+/* ---------- Rising statistics formulas ---------- */
+html.look-f1 .f1-math{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+html.look-f1 .f1-math .fm{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;color:var(--ink);opacity:0;transform:translateY(0) scale(var(--s,1));transform-origin:left bottom;animation:f1-rise 9s cubic-bezier(.25,.6,.3,1) forwards;white-space:nowrap}
+html.look-f1 .f1-math .fm .eq{font-size:20px;line-height:1;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--ink) 40%,transparent)}
+html.look-f1 .f1-math .fm .eq svg{display:block;height:1.5em;width:auto;overflow:visible}
+html.look-f1 .f1-math .fm small{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding-left:12px}
+html.look-f1 .f1-math .fm.hot{color:#fff}
+html.look-f1[data-theme=light] .f1-math .fm.hot{color:var(--f1-red)}
+html.look-f1 .f1-math .fm.hot .eq{border-left-color:var(--f1-red)}
+html.look-f1 .f1-math .fm.hot small{color:var(--f1-red)}
+@keyframes f1-rise{0%{opacity:0;translate:0 0}12%{opacity:var(--o,.42)}70%{opacity:var(--o,.42)}100%{opacity:0;translate:0 -440px}}
+html.look-f1 .f1-math .fm.hot{--o:.75}
+html.look-f1 .f1-math.intro .fm{--o:.3}
+html.look-f1 .f1-math.intro .fm.hot{--o:.6}
+html.look-f1 .logo-intro .f1-math{z-index:0}
+
+/* Telemetry readout in the hero */
+html.look-f1 #f1-readout{display:flex;align-items:stretch;margin:22px 0 0;border:1px solid var(--f1-line);border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--f1-carbon) 90%,transparent);max-width:560px}
+html.look-f1 #f1-readout .k{display:flex;align-items:center;padding:0 14px;background:var(--f1-red);color:#fff;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.06em;font-size:12px;flex:none}
+html.look-f1 #f1-readout .win{position:relative;flex:1;height:64px;overflow:hidden}
+html.look-f1 #f1-readout .fx{position:absolute;left:16px;right:12px;top:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--ink);transform:translateY(100%);opacity:0;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .4s}
+html.look-f1 #f1-readout .fx.in{transform:none;opacity:1}
+html.look-f1 #f1-readout .fx.out{transform:translateY(-100%);opacity:0}
+html.look-f1 #f1-readout .fx .eq svg{display:block;height:1.6em;width:auto;max-width:100%;font-size:19px}
+html.look-f1 #f1-readout .fx small{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--f1-red)}
+@media(max-width:900px){
+  html.look-f1 #f1-readout .fx .eq svg{font-size:15px}
+  html.look-f1 #f1-readout .fx small{display:none}
+  html.look-f1 .f1-math .fm .eq{font-size:15px}
+}
+html.look-f1 .f1-math.phone .fm{--o:.2}html.look-f1 .f1-math.phone .fm.hot{--o:.35}

@@ -56,6 +56,35 @@
     sp.innerHTML='<div><b>'+items.length+'</b><small>Projects</small></div>'+(live?'<div><b>'+live+'</b><small>Live tools</small></div>':'')+(groups>1?'<div><b>'+groups+'</b><small>Regions</small></div>':'')+'<div><b>2026–28</b><small>JHU MSE</small></div>';
     var act=copy.querySelector('.hero-actions');copy.insertBefore(sp,act||null)}
 
+
+  // 8. Statistics formulas rising through the hero and the logo intro, plus a live formula readout
+  (function(){var FM=window.F1_FORMULAS;if(!FM||!FM.items||!FM.items.length)return;
+    var holder=el('div');holder.innerHTML=FM.defs;document.body.appendChild(holder.firstChild);
+    var items=FM.items,phone=matchMedia('(max-width:900px)').matches;
+    // readout: one formula at a time slides up into place
+    if(body){var ro=el('div');ro.id='f1-readout';ro.setAttribute('aria-hidden','true');
+      ro.innerHTML='<span class="k">Telemetry</span><span class="win"></span>';
+      var sub=body.querySelector('.cine-sub');body.insertBefore(ro,sub?sub.nextSibling:null);
+      var win=ro.querySelector('.win'),ri=0;
+      function next(){var f=items[ri++%items.length],c=el('span','fx','<span class="eq">'+f.s+'</span><small>'+esc(f.l)+'</small>');
+        var old=win.querySelector('.fx.in');win.appendChild(c);void c.offsetWidth;c.classList.add('in');
+        if(old){old.classList.remove('in');old.classList.add('out');setTimeout(function(){old.remove()},700)}}
+      next();if(!reduce)setInterval(function(){if(!document.hidden)next()},3200)}
+    if(reduce)return;
+    // rising field
+    function field(host,max,cls,lanes,every){if(!host)return;var lay=el('div','f1-math'+(cls?' '+cls:''));lay.setAttribute('aria-hidden','true');host.insertBefore(lay,host.firstChild);
+      var on=false,live=0,k=Math.floor(Math.random()*items.length);
+      if('IntersectionObserver' in window){new IntersectionObserver(function(en){on=en[0].isIntersecting}).observe(host)}else on=true;
+      function spawn(){if(!on||document.hidden||live>=max)return;var f=items[k++%items.length],hot=Math.random()<.28;
+        var d=el('div','fm'+(hot?' hot':''),'<span class="eq">'+f.s+'</span><small>'+esc(f.l)+'</small>');
+        var ln=lanes[Math.floor(Math.random()*lanes.length)];d.style.left=(ln[0]+Math.random()*(ln[1]-ln[0])).toFixed(1)+'%';d.style.setProperty('--s',(0.75+Math.random()*0.7).toFixed(2));
+        var dur=7+Math.random()*5;d.style.animationDuration=dur.toFixed(1)+'s';
+        lay.appendChild(d);live++;setTimeout(function(){d.remove();live--},dur*1000+100)}
+      for(var i=0;i<Math.ceil(max/2);i++)setTimeout(spawn,i*every*0.6);
+      setInterval(spawn,every)}
+    field(top,phone?3:4,phone?'phone':'',phone?[[4,70]]:[[47,56]],phone?2800:2600);field(intro,phone?3:7,'intro',phone?[[2,60]]:[[2,26],[66,84]],phone?2800:1400);
+  })();
+
   // 7. Lights sequence: five reds, then lights out and the title launches
   function go(){R.classList.add('f1-go')}
   if(reduce){lights.classList.add('out');go();return}
