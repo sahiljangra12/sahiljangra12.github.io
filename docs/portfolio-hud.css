@@ -606,3 +606,9 @@ html[data-theme] body #main-content #collaborate .cp-actions a.button:hover{back
 @media(max-width:380px){html[data-theme] body #nav a.nav-apply-m{padding:0 10px!important;font-size:10px!important;letter-spacing:.03em!important}}
 @media(max-width:1100px){html[data-theme] body #nav a.nav-apply-m{text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;font-weight:600!important}}
 @media(max-width:380px){html[data-theme] body #nav a.nav-apply-m{font-size:11.5px!important;padding:0 9px!important}}
+/* Project explainer videos */
+.project-video{margin:22px auto 30px;max-width:960px;width:100%}
+.project-video video{display:block;width:100%;aspect-ratio:16/9;height:auto;border-radius:16px;border:1px solid var(--line);background:#05070b;box-shadow:0 24px 60px -34px rgba(0,0,0,.8)}
+.project-video figcaption{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}
+.project-video .pv-dot{width:7px;height:7px;border-radius:50%;background:#3ecf8e;flex:none}
+@media(max-width:600px){.project-video{margin:16px 0 22px}.project-video video{border-radius:12px}.project-video figcaption{font-size:12px}}
