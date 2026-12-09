@@ -70,6 +70,9 @@ with sync_playwright() as pw:
     check("hosted: what was read is listed", t.locator("details.evidence").count() == 1)
     check("hosted: follow-up buttons", t.locator(".quick button").count() == 2)
     t = fask(p, "are they related?"); check("hosted: two tools in one round (test and chart)", "correlation" in t.inner_text() and t.locator(".viz svg").count() == 1, t.inner_text()[:200])
+    t = fask(p, "give me python code for the mean by region")
+    check("hosted: answers render like a chat assistant: heading, code block with copy, list, maths", t.locator(".md-h").count() == 1 and t.locator(".md-code .md-copy").count() == 1 and t.locator(".md-code .tk-c").count() == 1 and t.locator("ol li").count() == 2 and "```" not in t.inner_text(), t.inner_text()[:200])
+    p.wait_for_function("document.querySelector('#fc-thread .md-math .katex') !== null", timeout=10000); check("hosted: maths is typeset", True)
     t = fask(p, "mean of nosuch"); check("hosted: a wrong column comes back as an error the model can read", "no column called" in t.inner_text(), t.inner_text()[:200])
     t = fask(p, "boom"); check("hosted: service failure falls back to built-in with a note", "could not answer just now" in t.inner_text(), t.inner_text()[:200])
     # ---- a PDF ----

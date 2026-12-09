@@ -24,6 +24,7 @@ http.createServer((req, res) => {
       if (last.passages) { const h = last.passages[0]; return send([{ type: "text", text: h ? `The report says the pilot cut water use (p. ${h.page}).\n\n>> What were the costs? | Summarise the report` : "The document does not say." }], "end_turn"); }
       return send([{ type: "text", text: "I read it." }], "end_turn");
     }
+    if (first.includes("python code")) return send([{ type: "text", text: "## Mean by group\n\nUse **pandas**:\n\n```python\nimport pandas as pd\n# read the file\ndf = pd.read_csv(\"shops.csv\")\nprint(df.groupby(\"region\")[\"sales\"].mean())\n```\n\n1. Read the file\n2. Group and average\n\nThe mean is $\\bar{x} = \\frac{1}{n}\\sum x_i$, the total divided by the count." }], "end_turn");
     if (first.includes("by region")) return send([use("aggregate", { stat: "mean", measure: "sales", group_by: "region" })], "tool_use");
     if (first.includes("related")) return send([use("run_test", { test: "relationship", y: "sales", x: "units" }), use("show_chart", { kind: "scatter", y: "sales", x: "units" })], "tool_use");
     if (first.includes("nosuch")) return send([use("aggregate", { stat: "mean", measure: "nosuchcolumn" })], "tool_use");

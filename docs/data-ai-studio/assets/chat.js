@@ -351,14 +351,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   /* ================= the chat window ================= */
   const thread = () => $("#fc-thread");
-  function mdLite(text) {
-    const outF = document.createDocumentFragment(), inline = (node, s) => { String(s).split(/(\*\*[^*]+\*\*)/g).forEach(part => { if (/^\*\*[^*]+\*\*$/.test(part)) node.append(el("strong", "", part.slice(2, -2))); else if (part) node.append(document.createTextNode(part)); }); return node; };
-    String(text).replace(/\r/g, "").split(/\n{2,}/).forEach(block => { let list = null, table = null;
-      block.split("\n").filter(x => x.trim()).forEach(line => { const b = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line), row = /^\s*\|(.+)\|\s*$/.exec(line), h = /^\s*#{1,6}\s+(.*)$/.exec(line);
-        if (row) { list = null; if (/^[\s:|-]+$/.test(row[1])) return; if (!table) { const w = el("div", "anstable"), t = el("table"); t.append(el("thead"), el("tbody")); w.append(t); outF.append(w); table = t; } const first = !table.tHead.rows.length, tr = el("tr"); row[1].split("|").forEach(c => inline(tr.appendChild(el(first ? "th" : "td")), c.trim())); (first ? table.tHead : table.tBodies[0]).append(tr); return; }
-        table = null; if (b) { if (!list) { list = el(/^\s*\d/.test(line) ? "ol" : "ul"); outF.append(list); } list.append(inline(el("li"), b[1])); } else { list = null; outF.append(inline(el("p", h ? "lead-line" : ""), h ? h[1] : line)); } }); });
-    return outF;
-  }
+  const mdLite = text => Markdown.render(text);                       // full Markdown: markdown.js
   function bubble(role) { const m = el("div", `msg ${role}`), col = el("div", "col"), b = el("div", "bubble"); if (role === "ai") m.append(Object.assign(el("span", "avatar", "AI"), { ariaHidden: "true" })); col.append(b); m.append(col); thread().append(m); return { m, col, b }; }
   function scrollDown() { const t = thread(); t.scrollTop = t.scrollHeight; }
   function passageList(hits, terms) {
