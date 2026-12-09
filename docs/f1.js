@@ -1,0 +1,69 @@
+/* Race look: builds the start lights, circuit, timing tower, lap ticker and stats from the projects already on the home page. */
+(function(){
+  var R=document.documentElement; if(!R.classList.contains('look-f1')) return;
+  var home=document.getElementById('home-intro'), top=document.getElementById('top');
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+  var links=home?[].slice.call(home.querySelectorAll('.home-posters a')):[];
+  var items=links.map(function(a,i){var sm=a.querySelector('small'),t=a.querySelector('.pi-title'),tag=sm?sm.textContent.trim():'';
+    return {href:a.getAttribute('href'),name:(t?t.textContent:a.getAttribute('aria-label')||'').trim(),isNew:/^New\b/i.test(tag),
+      tag:tag.replace(/^New\s*·\s*/i,''),c:(a.getAttribute('style')||'').replace(/.*--c:\s*([^;"]+).*/,'$1')||'#e10600'}});
+
+  // Car numbers on every project card (all poster grids, not only home)
+  [].slice.call(document.querySelectorAll('.poster-index')).forEach(function(ol){
+    [].slice.call(ol.querySelectorAll(':scope>li>a')).forEach(function(a,i){var m=a.querySelector('.pi-meta');if(m)m.setAttribute('data-no',(i+1<10?'0':'')+(i+1))})});
+
+  // 1. Speed streaks + chequered edge on the logo intro (logo itself untouched)
+  var intro=document.querySelector('.logo-intro');
+  if(intro){var sk=el('div');sk.id='f1-streaks';sk.setAttribute('aria-hidden','true');
+    for(var i=0;i<9;i++){var s=el('i',i%3===1?'r':'');s.style.top=(12+i*9.5)+'%';s.style.animationDelay=(i*0.37%2.6).toFixed(2)+'s';s.style.animationDuration=(1.8+(i*7%5)*0.25)+'s';sk.appendChild(s)}
+    intro.insertBefore(sk,intro.firstChild);var ch=el('div','f1-checker');ch.setAttribute('aria-hidden','true');intro.appendChild(ch)}
+
+  if(!top||!items.length) return;
+  var body=top.querySelector('.cine-body');
+
+  // 2. Start lights
+  var lights=el('div');lights.id='f1-lights';lights.setAttribute('aria-hidden','true');
+  lights.innerHTML=[0,1,2,3,4].map(function(){return '<span class="pod"><i></i><i></i></span>'}).join('')+'<span class="lo">Lights out</span>';
+  if(body)body.insertBefore(lights,body.firstChild);
+
+  // 3. Circuit (an original track shape) with a car lapping it
+  var path='M90 300 L90 150 Q90 96 144 96 L300 96 Q338 96 356 66 L374 40 Q394 14 436 26 L528 58 Q568 74 556 120 L524 224 Q510 262 466 262 L366 262 Q326 262 306 292 L284 332 Q268 362 226 362 L146 362 Q90 362 90 300 Z';
+  var trk=el('div');trk.id='f1-track';trk.setAttribute('aria-hidden','true');
+  trk.innerHTML='<svg viewBox="40 0 560 400" xmlns="http://www.w3.org/2000/svg"><path class="tr" d="'+path+'"/><path class="tr-r" d="'+path+'"/>'+(reduce?'':'<circle class="car" r="7"><animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="'+path+'"/></circle>')+'</svg>';
+  top.insertBefore(trk,top.firstChild);
+
+  // 4. Timing tower: the newest projects, in site order
+  var tw=el('aside');tw.id='f1-tower';tw.setAttribute('aria-label','Latest projects');
+  var rows=items.slice(0,10).map(function(it,i){var live=/live/i.test(it.tag),cls=live?'g':(i===0?'pu':'');
+    var label=live?'Live':(it.tag.split('·').pop().trim().split(' ').slice(-1)[0]||'Project');
+    return '<li><a href="'+esc(it.href)+'" style="--c:'+esc(it.c)+';transition-delay:'+(0.05*i).toFixed(2)+'s"><span class="p">'+(i+1)+'</span><span class="bar"></span><span class="n">'+esc(it.name)+'</span><span class="t '+cls+'">'+esc(label)+'</span></a></li>'}).join('');
+  tw.innerHTML='<header>Sahil Lab · Standings<span>Live</span></header><div class="sub"><span>Pos</span><span>Project</span><span>Status</span></div><ol>'+rows+'</ol><footer><span>'+items.length+' entries</span><a href="#research">Full grid →</a></footer>';
+  top.appendChild(tw);
+
+  // 5. Lap ticker under the hero
+  var tk=el('div');tk.id='f1-ticker';tk.setAttribute('aria-label','All projects');
+  var run=items.map(function(it){return '<a href="'+esc(it.href)+'">'+esc(it.name)+'<small>'+esc(it.tag)+'</small></a>'}).join('');
+  tk.innerHTML='<b>On track</b><div class="run">'+run+'<span aria-hidden="true" style="display:contents">'+run.replace(/<a /g,'<a tabindex="-1" ')+'</span></div>';
+  top.parentNode.insertBefore(tk,top.nextSibling);
+
+  // 6. Stats panel under the intro
+  var copy=home.querySelector('.home-copy');
+  if(copy){var live=items.filter(function(it){return /live/i.test(it.tag)}).length,groups=home.querySelectorAll('.home-group').length;
+    var sp=el('div');sp.id='f1-stats';
+    sp.innerHTML='<div><b>'+items.length+'</b><small>Projects</small></div>'+(live?'<div><b>'+live+'</b><small>Live tools</small></div>':'')+(groups>1?'<div><b>'+groups+'</b><small>Regions</small></div>':'')+'<div><b>2026–28</b><small>JHU MSE</small></div>';
+    var act=copy.querySelector('.hero-actions');copy.insertBefore(sp,act||null)}
+
+  // 7. Lights sequence: five reds, then lights out and the title launches
+  function go(){R.classList.add('f1-go')}
+  if(reduce){lights.classList.add('out');go();return}
+  R.classList.add('f1-ready');
+  var pods=lights.querySelectorAll('.pod'),started=false;
+  function start(){if(started)return;started=true;
+    for(var k=0;k<5;k++)(function(k){setTimeout(function(){pods[k].classList.add('on')},300+k*480)})(k);
+    setTimeout(function(){for(var k=0;k<5;k++)pods[k].classList.remove('on');lights.classList.add('out');go()},300+5*480+650)}
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(en){if(en.some(function(e){return e.isIntersecting})){io.disconnect();start()}},{threshold:.25});io.observe(top)}else start();
+  setTimeout(function(){if(!started)go()},9000); // never leave the title hidden
+})();
