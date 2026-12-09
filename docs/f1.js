@@ -32,7 +32,7 @@
   // 3. Circuit (an original track shape) with a car lapping it
   var path='M90 300 L90 150 Q90 96 144 96 L300 96 Q338 96 356 66 L374 40 Q394 14 436 26 L528 58 Q568 74 556 120 L524 224 Q510 262 466 262 L366 262 Q326 262 306 292 L284 332 Q268 362 226 362 L146 362 Q90 362 90 300 Z';
   var trk=el('div');trk.id='f1-track';trk.setAttribute('aria-hidden','true');
-  trk.innerHTML='<svg viewBox="40 0 560 400" xmlns="http://www.w3.org/2000/svg"><path class="tr" d="'+path+'"/><path class="tr-r" d="'+path+'"/>'+(reduce?'':'<circle class="car" r="7"><animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="'+path+'"/></circle>')+'</svg>';
+  trk.innerHTML='<svg viewBox="40 0 560 400" xmlns="http://www.w3.org/2000/svg"><path class="tr" d="'+path+'"/><path class="tr-r" d="'+path+'"/>'+'</svg>';
   top.insertBefore(trk,top.firstChild);
 
   // 4. Timing tower: the newest projects, in site order
@@ -75,15 +75,21 @@
     function field(host,max,cls,lanes,every){if(!host)return;var lay=el('div','f1-math'+(cls?' '+cls:''));lay.setAttribute('aria-hidden','true');host.insertBefore(lay,host.firstChild);
       var on=false,live=0,k=Math.floor(Math.random()*items.length);
       if('IntersectionObserver' in window){new IntersectionObserver(function(en){on=en[0].isIntersecting}).observe(host)}else on=true;
-      function spawn(){if(!on||document.hidden||live>=max)return;var f=items[k++%items.length],hot=Math.random()<.28;
-        var d=el('div','fm'+(hot?' hot':''),'<span class="eq">'+f.s+'</span><small>'+esc(f.l)+'</small>');
+      var pool=[];for(var q=0;q<max;q++){var d0=el('div','fm');d0.innerHTML='<span class="eq"></span><small></small>';d0.style.display='none';lay.appendChild(d0);
+        d0.addEventListener('animationend',function(){this.style.display='none';this.busy=false;live--});pool.push(d0)}
+      function spawn(){if(!on||document.hidden||live>=max)return;var d=null;for(var q=0;q<pool.length;q++)if(!pool[q].busy){d=pool[q];break}if(!d)return;
+        var f=items[k++%items.length],hot=Math.random()<.28;d.busy=true;live++;
+        d.className='fm'+(hot?' hot':'');d.firstChild.innerHTML=f.s;d.lastChild.textContent=f.l;
         var ln=lanes[Math.floor(Math.random()*lanes.length)];d.style.left=(ln[0]+Math.random()*(ln[1]-ln[0])).toFixed(1)+'%';d.style.setProperty('--s',(0.75+Math.random()*0.7).toFixed(2));
-        var dur=7+Math.random()*5;d.style.animationDuration=dur.toFixed(1)+'s';
-        lay.appendChild(d);live++;setTimeout(function(){d.remove();live--},dur*1000+100)}
+        d.style.animationDuration=(7+Math.random()*5).toFixed(1)+'s';d.style.display='';d.style.animationName='none';void d.offsetWidth;d.style.animationName=''}
       for(var i=0;i<Math.ceil(max/2);i++)setTimeout(spawn,i*every*0.6);
       setInterval(spawn,every)}
-    field(top,phone?3:4,phone?'phone':'',phone?[[4,70]]:[[47,56]],phone?2800:2600);field(intro,phone?3:7,'intro',phone?[[2,60]]:[[2,26],[66,84]],phone?2800:1400);
+    field(top,phone?3:4,phone?'phone':'',phone?[[4,70]]:[[47,56]],phone?2800:2600);field(intro,phone?3:7,'intro',phone?[[2,60]]:[[2,16],[70,84]],phone?2800:1400);
   })();
+
+  // Pause each part's animation while it is off screen
+  if('IntersectionObserver' in window){[['.logo-intro','f1-off-intro'],['#top','f1-off-hero']].forEach(function(p){var n=document.querySelector(p[0]);if(!n)return;
+    new IntersectionObserver(function(en){R.classList.toggle(p[1],!en[0].isIntersecting)},{rootMargin:'80px'}).observe(n)})}
 
   // 7. Lights sequence: five reds, then lights out and the title launches
   function go(){R.classList.add('f1-go')}

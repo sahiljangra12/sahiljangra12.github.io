@@ -25,7 +25,8 @@ html.look-f1[data-theme=light]{
 }
 
 /* ---------- Base ---------- */
-html.look-f1[data-theme] body{font-family:var(--font-system)!important;background:var(--f1-carbon-tex),var(--background)!important;background-attachment:fixed!important}
+html.look-f1[data-theme] body{font-family:var(--font-system)!important;background:var(--background)!important;background-attachment:scroll!important}
+html.look-f1[data-theme] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--f1-carbon-tex);transform:translateZ(0);will-change:transform}
 html.look-f1[data-theme] body :is(h1,h2,h3,h4,.cine-title){font-family:var(--font-system)!important;font-weight:900!important;font-style:italic;text-transform:uppercase;letter-spacing:-.01em!important}
 html.look-f1[data-theme] body h3{font-weight:700!important}
 html.look-f1[data-theme] body .eyebrow{font-family:var(--font-system)!important;font-weight:700!important;font-style:normal;letter-spacing:.16em!important;color:var(--f1-red)!important;display:inline-flex;align-items:center;gap:10px}
@@ -43,7 +44,7 @@ html.look-f1[data-theme] body .section-head p{margin-left:0!important;text-align
 html.look-f1[data-theme] body .section-head{background:linear-gradient(90deg,var(--f1-red) 0 64px,var(--f1-line) 64px) bottom/100% 3px no-repeat!important}
 
 /* ---------- Top bar ---------- */
-html.look-f1[data-theme] #nav{background:color-mix(in srgb,var(--f1-carbon) 92%,transparent)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html.look-f1[data-theme] #nav{background:color-mix(in srgb,var(--f1-carbon) 97%,transparent)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.look-f1[data-theme] #nav .nav-links a{font-family:var(--font-system)!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.05em;font-size:13px!important;white-space:nowrap}
 html.look-f1[data-theme] #nav .nav-links a:hover{color:var(--f1-red)!important}
 html.look-f1[data-theme] #nav .nav-links a[aria-current],html.look-f1[data-theme] #nav .nav-links a.active,html.look-f1[data-theme] #nav .nav-links a.is-active{color:var(--f1-red)!important}
@@ -106,7 +107,7 @@ html.look-f1 #f1-track .car{fill:#fff;filter:drop-shadow(0 0 6px var(--f1-red))}
 @keyframes f1-draw{to{stroke-dashoffset:0}}
 
 /* timing tower */
-html.look-f1 #f1-tower{position:relative;z-index:1;background:color-mix(in srgb,var(--f1-carbon) 94%,transparent);border:1px solid var(--f1-line);border-radius:6px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html.look-f1 #f1-tower{position:relative;z-index:1;background:color-mix(in srgb,var(--f1-carbon) 94%,transparent);border:1px solid var(--f1-line);border-radius:6px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(0,0,0,.8)}
 html.look-f1 #f1-tower header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--f1-red);color:#fff;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.04em;font-size:14px}
 html.look-f1 #f1-tower header span{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.14em;display:inline-flex;align-items:center;gap:6px}
 html.look-f1 #f1-tower header span::before{content:'';width:7px;height:7px;border-radius:50%;background:#fff;animation:f1-blink 1.2s steps(2) infinite}
@@ -221,7 +222,7 @@ html.look-f1[data-theme] body .section-head :is(h2,p,.eyebrow){text-align:left!i
 
 /* ---------- Rising statistics formulas ---------- */
 html.look-f1 .f1-math{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-html.look-f1 .f1-math .fm{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;color:var(--ink);opacity:0;transform:translateY(0) scale(var(--s,1));transform-origin:left bottom;animation:f1-rise 9s cubic-bezier(.25,.6,.3,1) forwards;white-space:nowrap}
+html.look-f1 .f1-math .fm{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;color:var(--ink);opacity:0;transform:translateY(0) scale(var(--s,1));transform-origin:left bottom;animation:f1-rise3d 9s cubic-bezier(.25,.6,.3,1) forwards;white-space:nowrap}
 html.look-f1 .f1-math .fm .eq{font-size:20px;line-height:1;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--ink) 40%,transparent)}
 html.look-f1 .f1-math .fm .eq svg{display:block;height:1.5em;width:auto;overflow:visible}
 html.look-f1 .f1-math .fm small{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding-left:12px}
@@ -250,3 +251,19 @@ html.look-f1 #f1-readout .fx small{flex:none;font-size:10.5px;font-weight:700;le
   html.look-f1 .f1-math .fm .eq{font-size:15px}
 }
 html.look-f1 .f1-math.phone .fm{--o:.2}html.look-f1 .f1-math.phone .fm.hot{--o:.35}
+
+/* ---------- Smoothness ---------- */
+/* everything that moves runs on the GPU and is kept to transform/opacity */
+html.look-f1 #f1-streaks i,html.look-f1 #f1-ticker .run,html.look-f1 .f1-math .fm,html.look-f1 #f1-readout .fx{will-change:transform,opacity;backface-visibility:hidden}
+html.look-f1 .f1-math,html.look-f1 #f1-streaks,html.look-f1 #f1-track,html.look-f1 #f1-ticker,html.look-f1 #f1-tower,html.look-f1 #f1-readout{contain:layout paint}
+@keyframes f1-rise3d{0%{opacity:0;transform:translate3d(0,0,0) scale(var(--s,1))}12%{opacity:var(--o,.42)}70%{opacity:var(--o,.42)}100%{opacity:0;transform:translate3d(0,-440px,0) scale(var(--s,1))}}
+@keyframes f1-streak{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:1}100%{transform:translate3d(420%,0,0);opacity:0}}
+@keyframes f1-tick{to{transform:translate3d(-50%,0,0)}}
+/* nothing animates while its part of the page is off screen, or while scrolling fast */
+html.look-f1.f1-off-intro .logo-intro *,html.look-f1.f1-off-hero #top *,html.look-f1.f1-off-hero #f1-ticker *{animation-play-state:paused!important}
+html.look-f1 #f1-track .car{display:none}
+/* cheaper shadows on the lights */
+html.look-f1 #f1-lights .pod.on i:last-child{box-shadow:0 0 14px 2px rgba(255,30,10,.8)}
+/* poster cards: lighter hover, no repaint of clip-path */
+html.look-f1[data-theme] body .poster-index>li>a{transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .2s!important;will-change:auto}
+html.look-f1[data-theme] body .poster-index>li>a:hover{will-change:transform}
