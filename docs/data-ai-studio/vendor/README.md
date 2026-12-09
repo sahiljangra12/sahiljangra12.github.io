@@ -1,0 +1,10 @@
+# Third-party code
+
+Loaded by the page only when a file needs it. Each is unchanged from its published build.
+
+| File | What it does here | Licence |
+|---|---|---|
+| `xlsx.full.min.js` | SheetJS: reads Excel, OpenDocument, Numbers and dBase files, and Word's zip container | Apache-2.0 (`xlsx.LICENSE`) |
+| `hyparquet.min.js` | Reads Parquet files | MIT (`hyparquet.LICENSE`) |
+| `pdf.min.mjs`, `pdf.worker.min.mjs` | PDF.js 6.5.438: reads the text of PDF files | Apache-2.0 (`pdfjs.LICENSE`) |
+| `web-llm.js` | WebLLM: runs the optional on-device model through WebGPU | Apache-2.0 (`web-llm.LICENSE`) |

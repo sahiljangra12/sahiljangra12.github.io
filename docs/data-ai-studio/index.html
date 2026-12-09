@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Data AI Studio: chat with your data</title>
+<meta name="description" content="Attach a spreadsheet or a PDF and ask it anything, typed or spoken. Data AI works out the figures, runs the right statistical test, draws the chart and cites the page. Your file stays in your browser.">
+<link rel="canonical" href="https://sahiljangra12.github.io/data-ai-studio/">
+<meta property="og:type" content="website"><meta property="og:title" content="Data AI Studio: chat with your data"><meta property="og:description" content="Attach a spreadsheet or a PDF and ask it anything. Your file stays in your browser."><meta property="og:url" content="https://sahiljangra12.github.io/data-ai-studio/">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/studio.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body>
+<a class="skip" href="#fc-q">Skip to the question box</a>
+<header class="sbar"><a class="brand" href="./"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset=".5" stop-color="#9b72f5"/><stop offset="1" stop-color="#ff6fa8"/></linearGradient></defs><path d="M24 2c1.6 11.6 10.4 20.4 22 22-11.6 1.6-20.4 10.4-22 22-1.6-11.6-10.4-20.4-22-22C13.6 22.4 22.4 13.6 24 2z" fill="url(#lg)"/></svg><span>Data AI <b>Studio</b></span></a>
+<nav class="slinks" aria-label="Site"><a href="#deeper" id="to-deeper" hidden>Deeper analysis</a><a href="https://sahiljangra12.github.io/open-data-company/" class="ext">Open Data Company<span aria-hidden="true"> ↗</span></a><button class="theme" id="theme" type="button">Dark</button></nav></header>
+<main>
+<section class="studio" id="filechat" aria-labelledby="fc-h">
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<h2 id="fc-h" class="sr">Chat with your data</h2>
+<header class="studio-bar">
+<div class="filechip" id="fc-chip"><span class="ficon" id="fc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<div class="fmeta"><h3 id="fc-file">No file yet</h3><p><span id="fc-meta"></span><span class="ai-state" id="fc-state" role="status">Checking the AI service.</span></p></div></div>
+<div class="studio-tools"><label class="brainpill" title="Who answers"><span class="sr">Who answers</span><select id="fc-brain"><option value="auto">Data AI</option><option value="local">On this device</option><option value="builtin">Built-in, no AI</option></select></label>
+<button class="ghost" id="fc-clear" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>New chat</span></button></div>
+</header>
+<div class="fc-device" id="fc-device" hidden><p class="hint" id="fc-device-note"></p><label class="pick">Model <select id="fc-model"></select></label><div class="bar" id="fc-bar" hidden><i></i></div><button class="btn" id="fc-device-go" type="button">Download and turn on</button></div>
+<div class="stage">
+<div class="welcome drop" id="drop" aria-label="Drop a file anywhere on this page">
+<svg class="spark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset=".5" stop-color="#9b72f5"/><stop offset="1" stop-color="#ff6fa8"/></linearGradient></defs><path d="M24 2c1.6 11.6 10.4 20.4 22 22-11.6 1.6-20.4 10.4-22 22-1.6-11.6-10.4-20.4-22-22C13.6 22.4 22.4 13.6 24 2z" fill="url(#sg)"/></svg>
+<h1 class="greet"><span class="grad">Hello.</span><br>What shall we find in your data?</h1>
+<p class="sub">Attach a spreadsheet or a PDF and ask anything, in plain words or out loud. Data AI works out the figures, runs the right test, draws the chart and cites the page.</p>
+</div>
+<p class="note" id="status" hidden aria-live="polite"></p>
+<div class="msgs" id="fc-thread" role="log" aria-live="polite" aria-label="Conversation about your file" tabindex="0"></div>
+</div>
+<div class="askbar">
+<p class="voice-note" id="fc-voice" role="alert" hidden></p>
+<form class="composer glass" id="fc-form"><button class="attach" id="fc-attach" type="button" aria-label="Attach a file" title="Attach a file"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><textarea id="fc-q" rows="1" autocomplete="off" enterkeyhint="send" maxlength="1100" placeholder="Attach a file, then ask anything about it" aria-label="Your question about the file"></textarea>
+<button class="mic" id="fc-mic" type="button" aria-label="Ask by voice" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button class="send" id="fc-go" type="submit" data-state="send" aria-label="Send"><span class="i-send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="i-stop" aria-hidden="true"></span></button></form>
+<p class="composer-note">Your file stays in your browser. Data AI sees only the parts it reads to answer and keeps nothing; pick "On this device" or "Built-in" to send nothing.</p>
+</div>
+<div class="starters" id="samples" role="group" aria-label="Ways to start">
+<button type="button" id="pick" class="starter"><span class="sic c1"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Upload a file</b><small>CSV, Excel, Parquet, SPSS, Stata, PDF, Word</small></button>
+<button type="button" id="s-countries" class="starter"><span class="sic c2"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5S9.4 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>217 countries, one year</b><small>Try a sample table</small></button>
+<button type="button" id="s-oil" class="starter"><span class="sic c3"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8M15 6h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>40 years of oil prices</b><small>A daily time series</small></button>
+<button type="button" id="paste-btn" class="starter"><span class="sic c4"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4.5h6M9 3.5h6v3H9zM7 5H5.5v15h13V5H17M8.5 11h7M8.5 14.5h7M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Paste a table</b><small>From a spreadsheet or CSV</small></button>
+</div>
+<div id="pastebox" class="pastebox glass" hidden><textarea id="paste" rows="6" aria-label="Table to read" placeholder="Paste rows copied from a spreadsheet, or CSV or JSON text"></textarea><button class="btn solid" id="paste-go" type="button">Read it</button></div>
+<input type="file" id="file" hidden>
+<div class="dropveil" aria-hidden="true"><div><svg class="spark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset=".5" stop-color="#9b72f5"/><stop offset="1" stop-color="#ff6fa8"/></linearGradient></defs><path d="M24 2c1.6 11.6 10.4 20.4 22 22-11.6 1.6-20.4 10.4-22 22-1.6-11.6-10.4-20.4-22-22C13.6 22.4 22.4 13.6 24 2z" fill="url(#sg)"/></svg><b>Drop to read it</b><span>It stays in your browser</span></div></div>
+</section>
+
+<div class="wrap">
+<div id="docwork" hidden>
+<div class="filebar" id="docbar"></div>
+<section class="docview"><h2>The document</h2>
+<p class="lead">The text your browser read from the file. The chat above searches all of it.</p>
+<label class="pick">Show <select id="docpage"></select></label>
+<pre class="doctext" id="doctext"></pre>
+</section>
+</div>
+
+<div id="work" hidden>
+<div class="deeper" id="deeper"><h2>Deeper analysis</h2><p class="lead">Everything Data AI can read in this table, laid out: a profile of every column and nine analysis tools that pick the right test for you.</p></div>
+<div class="filebar" id="filebar"></div>
+<section id="picture">
+<h2>The picture</h2>
+<div class="tiles" id="tiles"></div>
+<div id="worth"></div>
+<div class="tabs" id="ptabs"><button type="button" class="on" data-t="cols">Column by column</button><button type="button" data-t="rows">The rows</button></div>
+<div id="pane-cols"><div class="tablewrap"><table id="coltable"></table></div></div>
+<div id="pane-rows" hidden><div class="tablewrap"><table id="rowtable"></table></div><p class="legend" id="rownote"></p></div>
+</section>
+<section id="analyse">
+<h2>Analyse it</h2>
+<p class="lead">Start from a suggestion, or choose a tool and the columns yourself. Each tool picks the test that suits the shape of your data and says why.</p>
+<div class="quick" id="suggest"></div>
+<div class="tools" id="tooltabs" role="group" aria-label="Analysis tools"></div>
+<div class="toolform" id="toolform"></div>
+<div id="results" aria-live="polite"></div>
+</section>
+</div>
+</div>
+</main>
+<footer class="sfoot"><div class="wrap"><p><b>Data AI Studio</b> is a sister project of <a href="https://sahiljangra12.github.io/open-data-company/">Open Data Company</a>, where Data AI answers questions about the world's open data. Your file is read in your browser and never stored. Part of <a href="/">Sahil Lab</a>. <a href="https://github.com/sahiljangra12/sahiljangra12.github.io/tree/main/docs/data-ai-studio">Source on GitHub</a>.</p></div></footer>
+<script src="assets/core.js"></script><script src="assets/stats.js"></script><script src="assets/charts.js"></script><script src="assets/readers.js"></script><script src="assets/analyse.js"></script><script src="assets/chat.js"></script><script src="assets/brain-local.js"></script>
+</body></html>

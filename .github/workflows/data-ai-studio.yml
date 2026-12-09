@@ -1,0 +1,35 @@
+name: Data AI Studio checks
+on:
+  push:
+    branches: [main]
+    paths: ["docs/data-ai-studio/**", "tools/data-ai-studio/**", ".github/workflows/data-ai-studio.yml"]
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet playwright reportlab python-docx
+          python -m playwright install --with-deps chromium
+      - run: bash tools/data-ai-studio/browser/run.sh       # the studio in a real browser, against a stand-in AI service
+  readers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install numpy pandas openpyxl pyarrow pyreadstat
+      - run: python tools/data-ai-studio/check_readers.py   # every file format against pandas, pyarrow and pyreadstat

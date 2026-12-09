@@ -1,0 +1,22 @@
+/* Data AI Studio: the frame around the studio. Everything else comes from site.css (shared with Open Data Company). */
+:root{--rail:0px;--nav:64px;--tab:0px}
+body{padding-left:0;padding-bottom:0}
+.skip{position:absolute;left:-999px;top:8px;z-index:100;padding:10px 14px;background:var(--accent);color:#fff;border-radius:10px}
+.skip:focus{left:12px}
+.sbar{position:sticky;top:0;z-index:60;height:var(--nav);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 clamp(14px,3vw,30px);
+  background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sbar .brand{padding:0;gap:10px;font:600 19px/1 var(--body);letter-spacing:-.02em;color:var(--ink)}
+.sbar .brand b{font-weight:600;background:linear-gradient(90deg,#4f8cff,#9b72f5 55%,#ff6fa8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{width:28px;height:28px;filter:drop-shadow(0 4px 10px rgba(155,114,245,.4))}
+.slinks{display:flex;align-items:center;gap:6px}
+.slinks a{padding:8px 12px;border-radius:999px;font:500 14px/1 var(--body);color:var(--ink2);text-decoration:none}
+.slinks a:hover{background:var(--wash);color:var(--ink)}
+.slinks .theme{padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--ink);font:500 14px/1 var(--body);cursor:pointer;min-height:0;width:auto}
+.studio{height:calc(100dvh - var(--nav))}
+.sfoot{border-top:1px solid var(--line);margin-top:50px}
+.sfoot p{max-width:none}
+#work,#docwork{padding-bottom:10px}
+@media(max-width:600px){.slinks .ext{display:none}.sbar .brand{font-size:17px}}
+/* the deeper analysis below the studio, in the studio's type */
+.deeper h2,#work h2,.docview h2{font:600 clamp(26px,3vw,36px)/1.15 var(--body);letter-spacing:-.025em;text-transform:none}
+#work .filebar strong,#docbar strong{font:600 17px/1.2 var(--body);letter-spacing:-.01em;text-transform:none}

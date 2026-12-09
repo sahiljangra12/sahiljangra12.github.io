@@ -12,6 +12,7 @@ Live at **https://sahiljangra12.github.io**
 - After changing `docs/portfolio.html` or `docs/portfolio-hud.css`, run `python3 tools/build_pages.py` (needs `beautifulsoup4` and `lxml`) and commit the result. Addresses are listed in `ROUTES`/`PROJECTS` at the top of that script; add a new project there.
 - Keep `docs/portfolio.html` light: put images in `docs/assets/` and link them (no embedded `data:` images), and keep large data in `docs/assets/data/`.
 - Inside the app, links between pages are `#` links (`#education`, `#s-asda`, `#writing`); the app keeps the address bar on the matching real address. Old `/#education` style links still work.
+- `docs/data-ai-studio/` is Data AI Studio (chat with your own table or PDF), a self-contained app served at `/data-ai-studio/`; it is not touched by `build_pages.py`. Its checks are in `tools/data-ai-studio/` (`bash tools/data-ai-studio/browser/run.sh`, `python3 tools/data-ai-studio/check_readers.py`) and run on GitHub when it changes. Its hosted answers come from Open Data Company's Data AI service.
 - `docs/policyaudit/` and `docs/research/policyaudit/` are the separate PolicyAudit app. `docs/assets/index-*.js` and `styles-*.css` belong to it.
 - The `fui-redesign` branch keeps the earlier hand-built redesign.
 
