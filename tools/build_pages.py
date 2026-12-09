@@ -143,7 +143,7 @@ def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=
         '<meta name="twitter:image" content="%s">' % OG_IMAGE,
         '<link rel="preload" href="/portfolio-hud.css" as="style">',
         '<style>%s</style>' % SHELL_CSS,
-        "<script>try{if(localStorage.getItem('sahil-theme')==='light')document.documentElement.className='l'}catch(e){}</script>",
+        "<script>try{if(localStorage.getItem('sahil-mode')!=='dark')document.documentElement.className='l'}catch(e){}</script>",
     ]
     if jsonld:
         head.append('<script type="application/ld+json">%s</script>' % json.dumps(jsonld, ensure_ascii=False))

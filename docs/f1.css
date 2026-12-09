@@ -1,5 +1,6 @@
-/* Race look — inspired by Formula 1 broadcast graphics. Active only when <html class="look-f1">.
-   Carbon black, racing red, heavy italic capitals, timing-tower rows, start lights and a lap ticker.
+/* Motion look — speed and sharpness borrowed from motorsport graphics, everything else about the work:
+   data science (blue), sustainability (green), health (rose) and social research (amber).
+   Active only when <html class="look-f1">. Light mode is the default.
    The Sahil Lab logo art is never altered: only what sits around it changes. */
 
 @font-face{font-family:'Titillium Web';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/titillium-web-latin-400-normal.woff2) format('woff2')}
@@ -9,17 +10,18 @@
 @font-face{font-family:'Titillium Web';font-style:normal;font-weight:900;font-display:swap;src:url(/assets/fonts/titillium-web-latin-900-normal.woff2) format('woff2')}
 
 html.look-f1,html.look-f1[data-theme=dark]{
-  --f1-red:#e10600;--f1-red-2:#ff2d1f;--f1-carbon:#15151e;--f1-carbon-2:#1f1f29;--f1-line:rgba(255,255,255,.10);
+  --f1-red:#5b8cff;--f1-red-2:#7ea4ff;--ds:#5b8cff;--su:#34d399;--he:#fb7185;--so:#fbbf24;--g4:linear-gradient(90deg,var(--ds) 0 25%,var(--su) 25% 50%,var(--he) 50% 75%,var(--so) 75%);--f1-carbon:#141822;--f1-carbon-2:#1c2130;--f1-line:rgba(255,255,255,.10);
   --f1-purple:#b14dff;--f1-green:#16d36b;--f1-yellow:#ffd21a;
-  --background:#0b0b11;--surface:#15151e;--ink:#ffffff;--muted:#b9bac4;--accent:#e10600;
+  --background:#0b0d13;--surface:#141822;--ink:#ffffff;--muted:#b4bac8;--accent:#5b8cff;
   --hud-border:rgba(255,255,255,.12);
   --font-system:'Titillium Web',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   --font-label:'Titillium Web',-apple-system,sans-serif;
   --f1-carbon-tex:repeating-linear-gradient(45deg,rgba(255,255,255,.022) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(0,0,0,.25) 0 2px,transparent 2px 6px);
 }
 html.look-f1[data-theme=light]{
-  --f1-carbon:#ffffff;--f1-carbon-2:#f1f1f4;--f1-line:rgba(21,21,30,.12);
-  --background:#f4f4f6;--surface:#ffffff;--ink:#15151e;--muted:#4c4d59;--accent:#e10600;
+  --f1-carbon:#ffffff;--f1-carbon-2:#f1f3f7;--f1-line:rgba(18,21,28,.12);
+  --f1-red:#1d4ed8;--f1-red-2:#2563eb;--ds:#1d4ed8;--su:#059669;--he:#e11d48;--so:#d97706;
+  --background:#f6f7f9;--surface:#ffffff;--ink:#12151c;--muted:#4a5162;--accent:#1d4ed8;
   --hud-border:rgba(21,21,30,.14);
   --f1-carbon-tex:repeating-linear-gradient(45deg,rgba(21,21,30,.025) 0 2px,transparent 2px 6px);
 }
@@ -70,8 +72,6 @@ html.look-f1 #f1-streaks i.r{background:linear-gradient(90deg,transparent,var(--
 html.look-f1[data-theme=light] #f1-streaks i:not(.r){background:linear-gradient(90deg,transparent,rgba(21,21,30,.5),transparent)}
 @keyframes f1-streak{0%{transform:translateX(0);opacity:0}15%{opacity:1}100%{transform:translateX(420%);opacity:0}}
 html.look-f1 .logo-intro .intro-cue{font-family:var(--font-system)!important;font-weight:700;letter-spacing:.3em;color:var(--f1-red)!important}
-html.look-f1 .f1-checker{height:14px;background:conic-gradient(var(--ink) 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0) 0 0/14px 14px;opacity:.9;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-html.look-f1 .logo-intro .f1-checker{position:absolute;left:0;right:0;bottom:0;z-index:1;opacity:.55}
 
 /* ---------- Hero: start lights, title, timing tower, circuit ---------- */
 html.look-f1[data-view="home"] #top{position:relative;overflow:hidden;display:grid!important;max-width:1280px!important;margin:0 auto!important;padding-left:32px!important;padding-right:32px!important;box-sizing:border-box;width:100%;grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr);gap:48px;align-items:center;text-align:left!important;padding-top:88px!important;padding-bottom:64px!important;min-height:auto!important}
@@ -82,29 +82,14 @@ html.look-f1 #top .cine-kicker .dot{background:var(--f1-red)!important;box-shado
 html.look-f1 #top .cine-title{font-size:clamp(46px,6vw,96px)!important;line-height:.9!important;margin:18px 0 22px!important;text-align:left!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;background:none!important}
 html.look-f1 #top .cine-title em{display:block;font-style:italic;-webkit-text-fill-color:transparent!important;color:transparent!important;-webkit-text-stroke:2px var(--ink);background:none!important}
 html.look-f1 #top .cine-title em::after{display:none!important}
-html.look-f1 #top .cine-title::before{content:'';display:block;width:96px;height:10px;background:var(--f1-red);transform:skewX(-24deg);margin:0 0 22px 4px}
 html.look-f1 #top .cine-sub{text-align:left!important;margin-left:0!important;font-size:clamp(16px,1.4vw,20px)!important;max-width:54ch;color:var(--muted)!important}
 html.look-f1 #top .cine-link{margin-top:26px}
 
 /* intro choreography */
-html.look-f1.f1-ready #top .cine-title{opacity:0;transform:translateX(-40px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
-html.look-f1.f1-go #top .cine-title{opacity:1;transform:none}
 
 /* start lights */
-html.look-f1 #f1-lights{display:flex;align-items:center;gap:12px;margin:0 0 10px}
-html.look-f1 #f1-lights .pod{display:flex;flex-direction:column;gap:6px;padding:8px 7px;background:#0a0a0f;border:1px solid #2a2a33;border-radius:8px}
-html.look-f1 #f1-lights .pod i{display:block;width:20px;height:20px;border-radius:50%;background:#2a0606;box-shadow:inset 0 2px 4px rgba(0,0,0,.6);transition:background .08s,box-shadow .08s}
-html.look-f1 #f1-lights .pod.on i:last-child{background:var(--f1-red-2);box-shadow:0 0 18px 3px rgba(255,30,10,.85),inset 0 -2px 4px rgba(0,0,0,.3)}
-html.look-f1 #f1-lights .lo{margin-left:8px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.04em;font-size:15px;color:var(--f1-red);opacity:0;transform:translateX(-8px);transition:opacity .3s,transform .3s}
-html.look-f1 #f1-lights.out .lo{opacity:1;transform:none}
 
 /* circuit drawn behind the hero */
-html.look-f1 #f1-track{position:absolute;right:-60px;top:50%;width:min(780px,62vw);transform:translateY(-50%) rotate(-6deg);opacity:.32;z-index:0;pointer-events:none}
-html.look-f1[data-theme=light] #f1-track{opacity:.22}
-html.look-f1 #f1-track .tr{fill:none;stroke:var(--ink);stroke-width:9;stroke-linejoin:round;stroke-linecap:round;opacity:.35}
-html.look-f1 #f1-track .tr-r{fill:none;stroke:var(--f1-red);stroke-width:3;stroke-linejoin:round;stroke-dasharray:1400;stroke-dashoffset:1400;animation:f1-draw 3.6s .8s cubic-bezier(.4,0,.2,1) forwards}
-html.look-f1 #f1-track .car{fill:#fff;filter:drop-shadow(0 0 6px var(--f1-red))}
-@keyframes f1-draw{to{stroke-dashoffset:0}}
 
 /* timing tower */
 html.look-f1 #f1-tower{position:relative;z-index:1;background:color-mix(in srgb,var(--f1-carbon) 94%,transparent);border:1px solid var(--f1-line);border-radius:6px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(0,0,0,.8)}
@@ -184,25 +169,18 @@ html.look-f1[data-theme] body .clean-project-preview,html.look-f1[data-theme] bo
 html.look-f1[data-theme] body .sl{border-radius:2px!important}
 
 /* footer gets a chequered flag */
-html.look-f1 footer.wrap{position:relative;padding-top:34px!important}
-html.look-f1 footer.wrap::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:conic-gradient(var(--ink) 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0) 0 0/14px 14px;opacity:.5;-webkit-mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
 
 /* ---------- Phones ---------- */
 @media(max-width:900px){
   html.look-f1[data-view="home"] #top{grid-template-columns:1fr;gap:30px;padding-top:56px!important}
-  html.look-f1 #f1-track{width:520px;right:-180px;top:22%;opacity:.18}
   html.look-f1 #f1-tower li:nth-child(n+7){display:none}
-  html.look-f1 #f1-lights .pod i{width:15px;height:15px}
-  html.look-f1 #f1-lights{gap:7px}
   html.look-f1 #f1-streaks i:nth-child(n+6){display:none}
   html.look-f1 #f1-stats{width:auto}
   html.look-f1 #f1-stats div{padding:9px 14px}
   html.look-f1[data-theme] body .section-head h2{font-size:clamp(36px,11vw,60px)!important}
 }
 @media(prefers-reduced-motion:reduce){
-  html.look-f1 #f1-streaks,html.look-f1 #f1-track .car{display:none}
   html.look-f1 #f1-ticker .run{animation:none}
-  html.look-f1 #f1-track .tr-r{animation:none;stroke-dashoffset:0}
 }
 
 /* fixes */
@@ -255,15 +233,98 @@ html.look-f1 .f1-math.phone .fm{--o:.2}html.look-f1 .f1-math.phone .fm.hot{--o:.
 /* ---------- Smoothness ---------- */
 /* everything that moves runs on the GPU and is kept to transform/opacity */
 html.look-f1 #f1-streaks i,html.look-f1 #f1-ticker .run,html.look-f1 .f1-math .fm,html.look-f1 #f1-readout .fx{will-change:transform,opacity;backface-visibility:hidden}
-html.look-f1 .f1-math,html.look-f1 #f1-streaks,html.look-f1 #f1-track,html.look-f1 #f1-ticker,html.look-f1 #f1-tower,html.look-f1 #f1-readout{contain:layout paint}
 @keyframes f1-rise3d{0%{opacity:0;transform:translate3d(0,0,0) scale(var(--s,1))}12%{opacity:var(--o,.42)}70%{opacity:var(--o,.42)}100%{opacity:0;transform:translate3d(0,-440px,0) scale(var(--s,1))}}
 @keyframes f1-streak{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:1}100%{transform:translate3d(420%,0,0);opacity:0}}
 @keyframes f1-tick{to{transform:translate3d(-50%,0,0)}}
 /* nothing animates while its part of the page is off screen, or while scrolling fast */
 html.look-f1.f1-off-intro .logo-intro *,html.look-f1.f1-off-hero #top *,html.look-f1.f1-off-hero #f1-ticker *{animation-play-state:paused!important}
-html.look-f1 #f1-track .car{display:none}
 /* cheaper shadows on the lights */
-html.look-f1 #f1-lights .pod.on i:last-child{box-shadow:0 0 14px 2px rgba(255,30,10,.8)}
 /* poster cards: lighter hover, no repaint of clip-path */
 html.look-f1[data-theme] body .poster-index>li>a{transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .2s!important;will-change:auto}
 html.look-f1[data-theme] body .poster-index>li>a:hover{will-change:transform}
+
+/* ---------- Fields: data science · sustainability · health · social ---------- */
+html.look-f1[data-theme] body .eyebrow{color:var(--muted)!important}
+html.look-f1[data-theme] body .eyebrow::before{width:28px;height:8px;background:var(--g4);transform:skewX(-24deg)}
+html.look-f1[data-theme] body .section-head{background:linear-gradient(90deg,var(--ds) 0 16px,var(--su) 16px 32px,var(--he) 32px 48px,var(--so) 48px 64px,var(--f1-line) 64px) bottom/100% 3px no-repeat!important}
+html.look-f1[data-theme] body .poster-group::before{background:var(--g4);width:8px}
+html.look-f1 #top .cine-kicker .dot{background:var(--su)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--su) 25%,transparent)!important}
+html.look-f1 #top .cine-body::before{content:'';display:block;width:120px;height:10px;background:var(--g4);transform:skewX(-24deg);margin:0 0 20px 4px}
+html.look-f1 #top .cine-title{margin-top:14px!important}
+html.look-f1 #top .cine-body{animation:f1-in .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes f1-in{from{opacity:0;transform:translate3d(-30px,0,0)}to{opacity:1;transform:none}}
+
+/* buttons: ink primary, field-colour hover */
+html.look-f1[data-theme] body:not(#f1x) :is(.button.primary,.cine-link){background:var(--ink)!important;border-color:var(--ink)!important;color:var(--background)!important}
+html.look-f1[data-theme] body:not(#f1x) :is(.button.primary,.cine-link):hover{background:var(--ds)!important;border-color:var(--ds)!important;color:#fff!important;box-shadow:0 10px 26px -12px var(--ds)!important}
+html.look-f1[data-theme] body:not(#f1x) :is(.button,.cine-link,.vd-open,.cp-view):hover{border-color:var(--ds)!important}
+html.look-f1[data-theme] #nav .nav-apply{background:linear-gradient(100deg,var(--ds),var(--su))!important;box-shadow:0 6px 18px -8px var(--ds)!important}
+html.look-f1[data-theme] #nav .nav-apply:hover{background:linear-gradient(100deg,var(--su),var(--ds))!important}
+html.look-f1[data-theme] #nav .nav-links a:hover,html.look-f1[data-theme] body #nav .nav-links a[aria-current]:not(.nav-apply){color:var(--ds)!important}
+
+/* data streams on the logo intro, in the four field colours */
+html.look-f1 .logo-intro{background:radial-gradient(ellipse 60% 55% at 50% 50%,color-mix(in srgb,var(--ds) 12%,transparent),transparent 70%)}
+html.look-f1 #f1-streaks i,html.look-f1[data-theme=light] #f1-streaks i:not(.r){background:linear-gradient(90deg,transparent,var(--k,var(--ds)),transparent);height:2px}
+html.look-f1 .logo-intro .intro-cue{color:var(--muted)!important}
+
+/* trend chart drawn behind the hero */
+html.look-f1 #f1-trend{position:absolute;right:-40px;top:52%;width:min(820px,64vw);transform:translateY(-50%);z-index:0;pointer-events:none;opacity:.55}
+html.look-f1 #f1-trend .grid line{stroke:var(--f1-line);stroke-width:1}
+html.look-f1 #f1-trend .band{fill:var(--ds);opacity:.12}
+html.look-f1 #f1-trend .fband{fill:var(--su);opacity:.14}
+html.look-f1 #f1-trend .obs{fill:none;stroke:var(--ds);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:f1-line 2.6s .3s cubic-bezier(.4,0,.2,1) forwards}
+html.look-f1 #f1-trend .fc{fill:none;stroke:var(--su);stroke-width:3;stroke-dasharray:.012 .012;stroke-linecap:round;opacity:0;animation:f1-fade .8s 2.7s forwards}
+html.look-f1 #f1-trend .fband{opacity:0;animation:f1-fade14 .8s 2.7s forwards}
+html.look-f1 #f1-trend .pt{fill:var(--he);opacity:0;animation:f1-fade .4s 2.8s forwards}
+html.look-f1 #f1-trend .dots circle{fill:var(--ink);opacity:.25}
+@keyframes f1-line{to{stroke-dashoffset:0}}
+@keyframes f1-fade{to{opacity:1}}
+@keyframes f1-fade14{to{opacity:.14}}
+
+/* research index (was the timing tower) */
+html.look-f1 #f1-tower header{background:var(--ink);color:var(--background);position:relative}
+html.look-f1 #f1-tower header::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--g4)}
+html.look-f1 #f1-tower header span::before{display:none}
+html.look-f1 #f1-tower li:first-child .p,html.look-f1 #f1-tower .p{background:transparent;color:var(--muted);font-size:13px}
+html.look-f1 #f1-tower li a{grid-template-columns:28px 4px 1fr auto}
+html.look-f1 #f1-tower .bar{background:var(--fc)}
+html.look-f1 #f1-tower .t{background:color-mix(in srgb,var(--fc) 16%,transparent)!important;color:var(--fc)!important;border:1px solid color-mix(in srgb,var(--fc) 45%,transparent)}
+html.look-f1 #f1-tower li a:hover{background:color-mix(in srgb,var(--fc) 10%,transparent)}
+html.look-f1 #f1-tower footer a{color:var(--ds)}
+html.look-f1 #f1-tower .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 0;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+html.look-f1 #f1-tower .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--fc);vertical-align:0}
+
+/* ticker */
+html.look-f1 #f1-ticker{background:var(--ink);color:var(--background)}
+html.look-f1 #f1-ticker .run a{color:var(--background)}
+html.look-f1 #f1-ticker .run a::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fc,var(--ds));margin-right:10px;vertical-align:1px}
+html.look-f1 #f1-ticker b{background:var(--ds);color:#fff}
+html.look-f1 #f1-ticker b::after{background:var(--ds)}
+
+/* readout + stats */
+html.look-f1 #f1-readout .k{background:var(--ds)}
+html.look-f1 #f1-readout .fx small{color:var(--fc,var(--ds))}
+html.look-f1 #f1-stats div:first-child b{color:var(--ds)}
+html.look-f1 #f1-stats div:nth-child(2) b{color:var(--su)}
+html.look-f1 #f1-stats div:nth-child(3) b{color:var(--he)}
+
+/* rising formulas pick up a field colour */
+html.look-f1 .f1-math .fm.hot,html.look-f1[data-theme=light] .f1-math .fm.hot{color:var(--fc,var(--ds))}
+html.look-f1 .f1-math .fm.hot .eq{border-left-color:var(--fc,var(--ds))}
+html.look-f1 .f1-math .fm.hot small{color:var(--fc,var(--ds))}
+html.look-f1[data-theme=light] .f1-math .fm{--o:.5}
+html.look-f1[data-theme=light] .f1-math .fm.hot{--o:.85}
+
+/* cards: field colour stripe, softer corners */
+html.look-f1[data-theme] body .poster-index>li>a{clip-path:none;border-radius:8px!important}
+html.look-f1[data-theme] body .poster-index>li>a::before{background:var(--fc,var(--c))}
+html.look-f1[data-theme] body .poster-index .pi-meta small{color:var(--fc,var(--c))!important}
+html.look-f1[data-theme] body .poster-index .pi-meta[data-no]::after{-webkit-text-stroke:1.2px var(--fc,var(--c));font-size:28px;opacity:.7}
+html.look-f1[data-view="home"] #home-intro .home-photo{clip-path:none;border-radius:10px!important}
+html.look-f1[data-theme=light] #f1-tower{box-shadow:0 30px 60px -36px rgba(18,21,28,.35)}
+html.look-f1[data-theme=light] body:not(#f1x) :is(.edu-card,.vd-card,.cp-card,.cert-card,.teaser-card,.writing-entry),html.look-f1[data-theme=light] body .poster-index>li>a{box-shadow:0 14px 34px -26px rgba(18,21,28,.35)!important}
+@media(max-width:900px){html.look-f1 #f1-trend{width:560px;right:-200px;top:30%;opacity:.3}}
+html.look-f1 .logo-intro :is(.f1-math,#f1-streaks){left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;height:auto!important;margin:0!important;max-width:none!important}
+html.look-f1 .logo-intro .f1-math{transform:none!important}
+html.look-f1[data-theme] body #nav{background:color-mix(in srgb,var(--f1-carbon) 98%,transparent)!important;box-shadow:0 1px 0 transparent!important}
+html.look-f1[data-theme=light] #top .f1-math .fm{--o:.32}html.look-f1[data-theme=light] #top .f1-math .fm.hot{--o:.7}
