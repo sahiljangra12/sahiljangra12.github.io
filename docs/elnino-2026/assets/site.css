@@ -304,3 +304,4 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .phone-only{display:none}@media (max-width:760px){.phone-only{display:block}}
 .top .wrap{max-width:1320px}
 @media (min-width:1181px){.nav{margin-left:auto}.nav a{padding:10px 11px;font-size:.88rem}}
+@media (min-width:761px) and (max-width:860px){.nav a{padding:10px 6px;font-size:.8rem}.nav{gap:0}}

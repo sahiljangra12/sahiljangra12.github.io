@@ -10,7 +10,7 @@ import os, html
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'elnino-2026')
 R = '/elnino-2026/'
 SITE = 'https://sahiljangra12.github.io' + R
-V = '10'   # bump to refresh cached css/js
+V = '11'   # bump to refresh cached css/js
 
 NAV = [('', 'Overview', 'home'), ('where/', 'Where you live', 'where'), ('myths/', 'Myths', 'myths'), ('numbers/', 'Two numbers', 'numbers'),
        ('food/', 'Food and farming', 'food'), ('tracker/', 'Live tracker', 'tracker'), ('analysis/', 'Our analysis', 'analysis'), ('sources/', 'Sources', 'sources')]
