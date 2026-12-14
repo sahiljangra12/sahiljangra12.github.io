@@ -20,12 +20,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="El Niño 2026">
 <link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=11">
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=16">
 
-<script defer src="/elnino-2026/assets/site.js?v=11"></script>
+<script defer src="/elnino-2026/assets/site.js?v=16"></script>
+<script defer src="/elnino-2026/assets/universe.js?v=16"></script>
 <script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-page="tracker">
+<canvas id="universe" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
@@ -48,7 +50,7 @@
 <div class="meter" id="meter" aria-label="Strength meter"></div>
 <div class="chart-box reveal"><h3>The Pacific, week by week</h3><p class="sub">Difference from normal. Red zone: El Niño. Blue zone: La Niña. Choose a time span and switch regions on or off.</p>
 <div class="ctrl"><div class="seg" id="s-weekly" role="group" aria-label="Time span"><button data-v="52" aria-pressed="false">1 year</button><button data-v="104" aria-pressed="true">2 years</button><button data-v="260" aria-pressed="false">5 years</button></div>
-<div id="g-weekly" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="nino34" aria-pressed="true" style="--c:#d8361a"><i></i>Niño-3.4</button><button class="tog" data-v="nino12" aria-pressed="false" style="--c:#b3540b"><i></i>Niño-1+2</button><button class="tog" data-v="nino3" aria-pressed="false" style="--c:#8a6fd1"><i></i>Niño-3</button><button class="tog" data-v="nino4" aria-pressed="false" style="--c:#1f6fd6"><i></i>Niño-4</button></div></div>
+<div id="g-weekly" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="nino34" aria-pressed="true" style="--c:#ff5a3c"><i></i>Niño-3.4</button><button class="tog" data-v="nino12" aria-pressed="false" style="--c:#ffb347"><i></i>Niño-1+2</button><button class="tog" data-v="nino3" aria-pressed="false" style="--c:#b9a2f5"><i></i>Niño-3</button><button class="tog" data-v="nino4" aria-pressed="false" style="--c:#60a8ff"><i></i>Niño-4</button></div></div>
 <div class="chart" id="c-weekly"></div><p class="src">SOURCE: NOAA CPC WEEKLY OISST INDICES</p></div>
 <h2 style="margin-top:48px">The four ocean regions this week</h2>
 <p class="lede">Warmth in the far east, off South America, drives the coastal floods. The central Pacific drives the worldwide pattern.</p>

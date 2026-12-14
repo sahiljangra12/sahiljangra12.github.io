@@ -10,7 +10,7 @@ import os, html
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'elnino-2026')
 R = '/elnino-2026/'
 SITE = 'https://sahiljangra12.github.io' + R
-V = '11'   # bump to refresh cached css/js
+V = '16'   # bump to refresh cached css/js
 
 NAV = [('', 'Overview', 'home'), ('where/', 'Where you live', 'where'), ('myths/', 'Myths', 'myths'), ('numbers/', 'Two numbers', 'numbers'),
        ('food/', 'Food and farming', 'food'), ('tracker/', 'Live tracker', 'tracker'), ('analysis/', 'Our analysis', 'analysis'), ('sources/', 'Sources', 'sources')]
@@ -68,9 +68,11 @@ def page(slug, key, title, desc, body, math=False):
 <link rel="stylesheet" href="{R}assets/site.css?v={V}">
 {katex}
 <script defer src="{R}assets/site.js?v={V}"></script>
+<script defer src="{R}assets/universe.js?v={V}"></script>
 <script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-page="{key}">
+<canvas id="universe" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="{R}">SAHIL LAB <span>EL NIÑO 2026</span></a>
@@ -107,7 +109,7 @@ def hero(kicker, h1, lede):
 # ---------------------------------------------------------------- home
 home = f'''
 <section class="dark hero">
-<img class="globe" src="{R}assets/img/globe.webp" alt="" width="1080" height="1180">
+<canvas id="earth" aria-hidden="true"></canvas>
 <div class="wrap"><div class="copy">
 <p class="live" data-live hidden><i></i><span>LIVE · Niño-3.4 this week <b data-v="week">…</b> · week of <span data-v="week-date">…</span></span></p>
 <p class="kicker">Earth science brief · from our lab</p>
@@ -305,9 +307,9 @@ numbers = hero('03 · Two numbers', '"Strongest since 1950" and "1 in 4 odds of 
 <label for="d-s" style="font-weight:700">How much warmer than normal is the rest of the tropics?</label>
 <input id="d-s" type="range" min="0" max="120" value="50">
 <div class="bars">
-<div><span>The patch (ONI)</span><i id="d-p" style="--c:#10131a"></i><b id="d-pv">…</b></div>
+<div><span>The patch (ONI)</span><i id="d-p" style="--c:#e8ecf5"></i><b id="d-pv">…</b></div>
 <div><span>Rest of the tropics</span><i id="d-t" style="--c:#8b94a6"></i><b id="d-tv">…</b></div>
-<div><span>Contrast</span><i id="d-c" style="--c:#d8361a"></i><b id="d-cv">…</b></div>
+<div><span>Contrast</span><i id="d-c" style="--c:#ff5a3c"></i><b id="d-cv">…</b></div>
 </div>
 <div class="btns" style="margin-top:16px"><button class="btn line" id="d-reset">Reset to today's gap</button></div>
 <p class="basis" style="margin:12px 0 0">Today's gap between the two indices is <span id="d-gap">…</span>. A simplified picture. The real Relative ONI also rescales the result, so the slider only approximates it.</p>
@@ -337,7 +339,7 @@ food = hero('04 · Food and farming', 'What a strong El Niño does to food.', 'H
 <h2>Soybeans tend to gain. Maize, rice and wheat mostly lose.</h2>
 <p class="lede">A global study of yields over several decades mapped how each El Niño phase moved the four main crops.</p>
 <div class="stats">
-<div class="stat light"><span class="tag cited-l">Study</span><b style="color:#167a45">+2.1 to +5.4%</b><span>Soybean: global average yield in El Niño years</span><small>IIZUMI ET AL. 2014</small></div>
+<div class="stat light"><span class="tag cited-l">Study</span><b style="color:#3fd3a6">+2.1 to +5.4%</b><span>Soybean: global average yield in El Niño years</span><small>IIZUMI ET AL. 2014</small></div>
 <div class="stat light"><span class="tag cited-l">Study</span><b>−4.3 to +0.8%</b><span>Maize, rice and wheat: range of change in El Niño years</span><small>IIZUMI ET AL. 2014</small></div>
 <div class="stat light"><span class="tag cited-l">Study</span><b>~60%</b><span>Share of cropland calories these four crops provide</span><small>IIZUMI ET AL. 2014</small></div>
 <div class="stat light"><span class="tag cited-l">Early estimate</span><b>49 million</b><span>More people in acute food insecurity by the end of 2027</span><small>FAO · WFP, VIA WMO</small></div>
@@ -384,7 +386,7 @@ tracker = hero('05 · Live tracker', 'The El Niño tracker.', 'Every NOAA index 
 <div class="meter" id="meter" aria-label="Strength meter"></div>
 <div class="chart-box reveal"><h3>The Pacific, week by week</h3><p class="sub">Difference from normal. Red zone: El Niño. Blue zone: La Niña. Choose a time span and switch regions on or off.</p>
 <div class="ctrl"><div class="seg" id="s-weekly" role="group" aria-label="Time span"><button data-v="52" aria-pressed="false">1 year</button><button data-v="104" aria-pressed="true">2 years</button><button data-v="260" aria-pressed="false">5 years</button></div>
-<div id="g-weekly" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="nino34" aria-pressed="true" style="--c:#d8361a"><i></i>Niño-3.4</button><button class="tog" data-v="nino12" aria-pressed="false" style="--c:#b3540b"><i></i>Niño-1+2</button><button class="tog" data-v="nino3" aria-pressed="false" style="--c:#8a6fd1"><i></i>Niño-3</button><button class="tog" data-v="nino4" aria-pressed="false" style="--c:#1f6fd6"><i></i>Niño-4</button></div></div>
+<div id="g-weekly" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="nino34" aria-pressed="true" style="--c:#ff5a3c"><i></i>Niño-3.4</button><button class="tog" data-v="nino12" aria-pressed="false" style="--c:#ffb347"><i></i>Niño-1+2</button><button class="tog" data-v="nino3" aria-pressed="false" style="--c:#b9a2f5"><i></i>Niño-3</button><button class="tog" data-v="nino4" aria-pressed="false" style="--c:#60a8ff"><i></i>Niño-4</button></div></div>
 <div class="chart" id="c-weekly"></div><p class="src">SOURCE: NOAA CPC WEEKLY OISST INDICES</p></div>
 <h2 style="margin-top:48px">The four ocean regions this week</h2>
 <p class="lede">Warmth in the far east, off South America, drives the coastal floods. The central Pacific drives the worldwide pattern.</p>
@@ -417,7 +419,7 @@ analysis = hero('06 · Our analysis', 'This event against the three before it.',
 <ul class="prose" id="findings" style="font-size:1.08rem;max-width:50em;padding-left:1.2em"><li>Loading…</li></ul>
 <div class="chart-box reveal"><h3>Four very strong El Niños, side by side (<span id="ruler-name">ONI</span>)</h3>
 <div class="ctrl"><div class="seg" id="s-ruler" role="group" aria-label="Which index"><button data-v="oni" aria-pressed="true">ONI</button><button data-v="roni" aria-pressed="false">Relative ONI</button></div>
-<div id="g-events" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="1982" aria-pressed="true" style="--c:#8a6fd1"><i></i>1982–83</button><button class="tog" data-v="1997" aria-pressed="true" style="--c:#1f6fd6"><i></i>1997–98</button><button class="tog" data-v="2015" aria-pressed="true" style="--c:#0f9d76"><i></i>2015–16</button></div>
+<div id="g-events" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="1982" aria-pressed="true" style="--c:#b9a2f5"><i></i>1982–83</button><button class="tog" data-v="1997" aria-pressed="true" style="--c:#60a8ff"><i></i>1997–98</button><button class="tog" data-v="2015" aria-pressed="true" style="--c:#3fd3a6"><i></i>2015–16</button></div>
 <label for="pick-year">Add another El Niño:</label><select id="pick-year"><option value="0">None</option></select></div><p class="sub">ONI through the onset year and the year after ("+1"). Each point is a three-month average, labelled by its middle month. The red line is 2026–27 so far.</p><div class="chart" id="c-events"></div><div class="legend" id="l-events"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX · COMPUTED BY SAHIL LAB · REFRESHED <span data-v="updated">…</span></p></div>
 <h2 style="margin-top:48px">The four events in numbers</h2>
 <div class="tbl-wrap"><table><thead><tr><th>Event</th><th class="num">Peak ONI (°C)</th><th>Peak season</th><th class="num">Peak RONI (°C)</th><th class="num">ONI − RONI</th><th class="num">Spring-to-autumn rise</th><th class="num">One year later</th></tr></thead><tbody id="t-events"><tr><td colspan="7">Loading…</td></tr></tbody></table></div>

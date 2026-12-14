@@ -5,7 +5,7 @@
   var SEAS = ['DJF', 'JFM', 'FMA', 'MAM', 'AMJ', 'MJJ', 'JJA', 'JAS', 'ASO', 'SON', 'OND', 'NDJ'];
   var SEAS_LONG = { DJF: 'Dec–Feb', JFM: 'Jan–Mar', FMA: 'Feb–Apr', MAM: 'Mar–May', AMJ: 'Apr–Jun', MJJ: 'May–Jul', JJA: 'Jun–Aug', JAS: 'Jul–Sep', ASO: 'Aug–Oct', SON: 'Sep–Nov', OND: 'Oct–Dec', NDJ: 'Nov–Jan' };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var C = { red: '#d8361a', blue: '#1f6fd6', ink: '#10131a', mute: '#5a6375', line: '#dfe3ea', e82: '#8a6fd1', e97: '#1f6fd6', e15: '#0f9d76', now: '#d8361a' };
+  var C = { red: '#ff5a3c', blue: '#60a8ff', ink: '#e8ecf5', mute: '#9aa4b8', line: '#243049', e82: '#b9a2f5', e97: '#60a8ff', e15: '#3fd3a6', now: '#ff5a3c' };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -88,7 +88,7 @@
       var step = cfg.yStep || ((hi - lo) > 4 ? 1 : 0.5);
       for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
         var yy = Y(v), zero = Math.abs(v) < 1e-9;
-        h += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="' + (zero ? '#8b94a6' : C.line) + '" stroke-width="' + (zero ? 1.5 : 1) + '"/>';
+        h += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="' + (zero ? '#6b7791' : C.line) + '" stroke-width="' + (zero ? 1.5 : 1) + '"/>';
         h += '<text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="12" fill="' + C.mute + '">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(step < 1 ? 1 : 0) + '</text>';
       }
       (cfg.hlines || []).forEach(function (l) {
@@ -108,15 +108,15 @@
         var d = '', pen = false;
         s.data.forEach(function (v, i) { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; });
         h += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="' + (s.width || 2) + '" stroke-linejoin="round" stroke-linecap="round"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : '') + ' opacity="' + (s.opacity || 1) + '"/>';
-        if (s.dot) { var li = -1; s.data.forEach(function (v, i) { if (v != null) li = i; }); if (li >= 0) h += '<circle cx="' + X(li) + '" cy="' + Y(s.data[li]) + '" r="5" fill="' + s.color + '" stroke="#fff" stroke-width="2"/>'; }
+        if (s.dot) { var li = -1; s.data.forEach(function (v, i) { if (v != null) li = i; }); if (li >= 0) h += '<circle cx="' + X(li) + '" cy="' + Y(s.data[li]) + '" r="5" fill="' + s.color + '" stroke="#05070d" stroke-width="2"/>'; }
       });
-      h += '<line class="cur" x1="0" x2="0" y1="' + m.t + '" y2="' + (H - m.b) + '" stroke="' + C.ink + '" stroke-width="1" opacity="0"/></svg><div class="tip" role="status"></div>';
+      h += '<line class="cur" x1="0" x2="0" y1="' + m.t + '" y2="' + (H - m.b) + '" stroke="#ffffff" stroke-width="1" opacity="0"/></svg><div class="tip" role="status"></div>';
       el.innerHTML = h;
       var cur = $('.cur', el), tip = $('.tip', el);
       function move(ev) {
         var r = el.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
         var i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / iw * (n - 1))));
-        var rows = cfg.series.filter(function (s) { return s.data[i] != null && !s.noTip; }).map(function (s) { return '<span style="color:' + (s.tipColor || '#fff') + '">' + s.name + ':</span> <b>' + sgn(s.data[i], cfg.dec == null ? 2 : cfg.dec) + (cfg.unit || ' °C') + '</b>'; });
+        var rows = cfg.series.filter(function (s) { return s.data[i] != null && !s.noTip; }).map(function (s) { return '<span style="color:#4a5468">' + s.name + ':</span> <b>' + sgn(s.data[i], cfg.dec == null ? 2 : cfg.dec) + (cfg.unit || ' °C') + '</b>'; });
         if (!rows.length) { hide(); return; }
         cur.setAttribute('x1', X(i)); cur.setAttribute('x2', X(i)); cur.setAttribute('opacity', '.35');
         tip.innerHTML = '<div style="opacity:.75">' + (cfg.xLong ? cfg.xLong(i, cfg.x[i]) : cfg.x[i]) + '</div>' + rows.join('<br>');
@@ -239,7 +239,7 @@
   }
   function fail(e) {
     $$('[data-v]').forEach(function (x) { if (!x.textContent || x.textContent === '…') x.textContent = '–'; });
-    $$('.chart').forEach(function (c) { c.innerHTML = '<p style="color:#5a6375;padding:24px 0">The live data could not be loaded just now. Please reload in a moment.</p>'; });
+    $$('.chart').forEach(function (c) { c.innerHTML = '<p style="color:#9aa4b8;padding:24px 0">The live data could not be loaded just now. Please reload in a moment.</p>'; });
     if (window.console) console.error(e);
   }
 
@@ -251,16 +251,16 @@
     home: function (d) {
       var w = d.weekly.slice(-104);
       line('#c-home', { label: 'Weekly Niño-3.4 anomaly, last two years', x: w.map(function (r) { return r.d; }), series: [{ name: 'Niño-3.4', color: C.red, width: 2.5, data: w.map(function (r) { return r.nino34; }), dot: true }],
-        bands: [{ from: 0.5, to: 99, color: 'rgba(216,54,26,.06)' }, { from: -99, to: -0.5, color: 'rgba(31,111,214,.06)' }], hlines: [{ v: 0.5, text: 'El Niño threshold', color: C.red }, { v: -0.5, text: 'La Niña threshold', color: C.blue }],
+        bands: [{ from: 0.5, to: 99, color: 'rgba(255,90,60,.09)' }, { from: -99, to: -0.5, color: 'rgba(96,168,255,.09)' }], hlines: [{ v: 0.5, text: 'El Niño threshold', color: C.red }, { v: -0.5, text: 'La Niña threshold', color: C.blue }],
         xShort: function (i, l) { return MON[+l.slice(5, 7) - 1] + ' ' + l.slice(2, 4); }, xLong: function (i, l) { return 'Week of ' + fmtDate(l); }, dec: 1 });
     },
     tracker: function (d) {
-      var L = d.latest, REGS = [['nino34', 'Niño-3.4', C.red], ['nino12', 'Niño-1+2', '#b3540b'], ['nino3', 'Niño-3', '#8a6fd1'], ['nino4', 'Niño-4', C.blue]];
+      var L = d.latest, REGS = [['nino34', 'Niño-3.4', C.red], ['nino12', 'Niño-1+2', '#ffb347'], ['nino3', 'Niño-3', '#b9a2f5'], ['nino4', 'Niño-4', C.blue]];
       var ws = { n: 104, on: { nino34: true } };
       function drawWeekly() {
         var w = d.weekly.slice(-ws.n);
         line('#c-weekly', { label: 'Weekly Niño indices', x: w.map(function (r) { return r.d; }), series: REGS.filter(function (g) { return ws.on[g[0]]; }).map(function (g) { return { name: g[1], color: g[2], tipColor: g[0] === 'nino34' ? '#ff8f7a' : g[2] === C.blue ? '#8fc0ff' : '#d9c8ff', width: g[0] === 'nino34' ? 2.8 : 2, data: w.map(function (r) { return r[g[0]]; }), dot: true }; }),
-          bands: [{ from: 0.5, to: 99, color: 'rgba(216,54,26,.06)' }, { from: -99, to: -0.5, color: 'rgba(31,111,214,.06)' }], hlines: [{ v: 0.5, text: 'El Niño threshold', color: C.red }, { v: -0.5, text: 'La Niña threshold', color: C.blue }],
+          bands: [{ from: 0.5, to: 99, color: 'rgba(255,90,60,.09)' }, { from: -99, to: -0.5, color: 'rgba(96,168,255,.09)' }], hlines: [{ v: 0.5, text: 'El Niño threshold', color: C.red }, { v: -0.5, text: 'La Niña threshold', color: C.blue }],
           xShort: function (i, l) { return MON[+l.slice(5, 7) - 1] + ' ' + l.slice(2, 4); }, xLong: function (i, l) { return 'Week of ' + fmtDate(l); }, dec: 1 });
       }
       drawWeekly();
@@ -269,7 +269,7 @@
       function drawOni(from) {
         var o = d.oni.filter(function (r) { return r.y >= from; }), stepY = from <= 1950 ? 10 : from <= 1980 ? 5 : 2;
         line('#c-oni', { label: 'Oceanic Niño Index', x: o.map(seasLabel), series: [{ name: 'ONI', color: C.ink, width: 1.6, data: o.map(function (r) { return r.a; }), dot: true }],
-          bands: [{ from: 0.5, to: 99, color: 'rgba(216,54,26,.07)' }, { from: -99, to: -0.5, color: 'rgba(31,111,214,.07)' }], hlines: [{ v: 2.0, text: 'Very strong', color: C.red }],
+          bands: [{ from: 0.5, to: 99, color: 'rgba(255,90,60,.09)' }, { from: -99, to: -0.5, color: 'rgba(96,168,255,.09)' }], hlines: [{ v: 2.0, text: 'Very strong', color: C.red }],
           xTicks: function (i) { return o[i].s === 'DJF' && o[i].y % stepY === 0; }, xShort: function (i) { return o[i].y; } });
       }
       drawOni(1950); seg('#s-oni', function (v) { drawOni(+v); });
@@ -340,11 +340,11 @@
       var st = { ruler: 'oni', on: { 1982: true, 1997: true, 2015: true }, extra: 0 };
       function drawEvents() {
         var rows = d[st.ruler], series = EVENTS.filter(function (e) { return st.on[e[0]]; }).map(function (e) { return { name: e[1], color: e[2], tipColor: '#cfd6e4', width: 2, data: eventTrack(rows, e[0]) }; });
-        if (st.extra) series.push({ name: st.extra + '–' + String(st.extra + 1).slice(2), color: '#8b94a6', tipColor: '#cfd6e4', width: 2, dash: '5 4', data: eventTrack(rows, st.extra) });
+        if (st.extra) series.push({ name: st.extra + '–' + String(st.extra + 1).slice(2), color: '#c9d0dd', tipColor: '#cfd6e4', width: 2, dash: '5 4', data: eventTrack(rows, st.extra) });
         series.push({ name: '2026–27', color: C.now, tipColor: '#ff8f7a', width: 3.5, data: eventTrack(rows, y0), dot: true });
         line('#c-events', { label: 'Index through the two years of each El Niño', x: POS, series: series, hlines: [{ v: 2.0, text: 'Very strong', color: C.mute }, { v: 0.5, text: 'El Niño threshold', color: C.mute }],
           xTicks: function (i) { return i % 3 === 1; }, xShort: function (i) { return MON[(i + 1) % 12] + (i >= 11 ? ' +1' : ''); }, xLong: function (i, l) { return SEAS_LONG[l.slice(0, 3)] + (i >= 11 ? ', following year' : ', onset year'); } });
-        legend('#l-events', EVENTS.filter(function (e) { return st.on[e[0]]; }).map(function (e) { return [e[1], e[2]]; }).concat(st.extra ? [[st.extra + '–' + String(st.extra + 1).slice(2), '#8b94a6', true]] : []).concat([['2026–27 (so far)', C.now]]));
+        legend('#l-events', EVENTS.filter(function (e) { return st.on[e[0]]; }).map(function (e) { return [e[1], e[2]]; }).concat(st.extra ? [[st.extra + '–' + String(st.extra + 1).slice(2), '#c9d0dd', true]] : []).concat([['2026–27 (so far)', C.now]]));
         set('#ruler-name', st.ruler === 'oni' ? 'ONI' : 'Relative ONI');
       }
       drawEvents();

@@ -20,12 +20,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="El Niño 2026">
 <link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=11">
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=16">
 
-<script defer src="/elnino-2026/assets/site.js?v=11"></script>
+<script defer src="/elnino-2026/assets/site.js?v=16"></script>
+<script defer src="/elnino-2026/assets/universe.js?v=16"></script>
 <script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-page="home">
+<canvas id="universe" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
@@ -35,7 +37,7 @@
 <main id="main">
 
 <section class="dark hero">
-<img class="globe" src="/elnino-2026/assets/img/globe.webp" alt="" width="1080" height="1180">
+<canvas id="earth" aria-hidden="true"></canvas>
 <div class="wrap"><div class="copy">
 <p class="live" data-live hidden><i></i><span>LIVE · Niño-3.4 this week <b data-v="week">…</b> · week of <span data-v="week-date">…</span></span></p>
 <p class="kicker">Earth science brief · from our lab</p>

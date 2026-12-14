@@ -20,12 +20,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="El Niño 2026">
 <link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=11">
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=16">
 <link rel="stylesheet" href="/elnino-2026/assets/vendor/katex/katex.min.css"><script defer src="/elnino-2026/assets/vendor/katex/katex.min.js"></script><script defer src="/elnino-2026/assets/vendor/katex/auto-render.min.js"></script>
-<script defer src="/elnino-2026/assets/site.js?v=11"></script>
+<script defer src="/elnino-2026/assets/site.js?v=16"></script>
+<script defer src="/elnino-2026/assets/universe.js?v=16"></script>
 <script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-page="numbers">
+<canvas id="universe" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
@@ -58,9 +60,9 @@
 <label for="d-s" style="font-weight:700">How much warmer than normal is the rest of the tropics?</label>
 <input id="d-s" type="range" min="0" max="120" value="50">
 <div class="bars">
-<div><span>The patch (ONI)</span><i id="d-p" style="--c:#10131a"></i><b id="d-pv">…</b></div>
+<div><span>The patch (ONI)</span><i id="d-p" style="--c:#e8ecf5"></i><b id="d-pv">…</b></div>
 <div><span>Rest of the tropics</span><i id="d-t" style="--c:#8b94a6"></i><b id="d-tv">…</b></div>
-<div><span>Contrast</span><i id="d-c" style="--c:#d8361a"></i><b id="d-cv">…</b></div>
+<div><span>Contrast</span><i id="d-c" style="--c:#ff5a3c"></i><b id="d-cv">…</b></div>
 </div>
 <div class="btns" style="margin-top:16px"><button class="btn line" id="d-reset">Reset to today's gap</button></div>
 <p class="basis" style="margin:12px 0 0">Today's gap between the two indices is <span id="d-gap">…</span>. A simplified picture. The real Relative ONI also rescales the result, so the slider only approximates it.</p>

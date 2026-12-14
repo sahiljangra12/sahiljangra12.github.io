@@ -20,12 +20,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="El Niño 2026">
 <link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=11">
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=16">
 <link rel="stylesheet" href="/elnino-2026/assets/vendor/katex/katex.min.css"><script defer src="/elnino-2026/assets/vendor/katex/katex.min.js"></script><script defer src="/elnino-2026/assets/vendor/katex/auto-render.min.js"></script>
-<script defer src="/elnino-2026/assets/site.js?v=11"></script>
+<script defer src="/elnino-2026/assets/site.js?v=16"></script>
+<script defer src="/elnino-2026/assets/universe.js?v=16"></script>
 <script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-page="analysis">
+<canvas id="universe" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
@@ -40,7 +42,7 @@
 <ul class="prose" id="findings" style="font-size:1.08rem;max-width:50em;padding-left:1.2em"><li>Loading…</li></ul>
 <div class="chart-box reveal"><h3>Four very strong El Niños, side by side (<span id="ruler-name">ONI</span>)</h3>
 <div class="ctrl"><div class="seg" id="s-ruler" role="group" aria-label="Which index"><button data-v="oni" aria-pressed="true">ONI</button><button data-v="roni" aria-pressed="false">Relative ONI</button></div>
-<div id="g-events" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="1982" aria-pressed="true" style="--c:#8a6fd1"><i></i>1982–83</button><button class="tog" data-v="1997" aria-pressed="true" style="--c:#1f6fd6"><i></i>1997–98</button><button class="tog" data-v="2015" aria-pressed="true" style="--c:#0f9d76"><i></i>2015–16</button></div>
+<div id="g-events" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="1982" aria-pressed="true" style="--c:#b9a2f5"><i></i>1982–83</button><button class="tog" data-v="1997" aria-pressed="true" style="--c:#60a8ff"><i></i>1997–98</button><button class="tog" data-v="2015" aria-pressed="true" style="--c:#3fd3a6"><i></i>2015–16</button></div>
 <label for="pick-year">Add another El Niño:</label><select id="pick-year"><option value="0">None</option></select></div><p class="sub">ONI through the onset year and the year after ("+1"). Each point is a three-month average, labelled by its middle month. The red line is 2026–27 so far.</p><div class="chart" id="c-events"></div><div class="legend" id="l-events"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX · COMPUTED BY SAHIL LAB · REFRESHED <span data-v="updated">…</span></p></div>
 <h2 style="margin-top:48px">The four events in numbers</h2>
 <div class="tbl-wrap"><table><thead><tr><th>Event</th><th class="num">Peak ONI (°C)</th><th>Peak season</th><th class="num">Peak RONI (°C)</th><th class="num">ONI − RONI</th><th class="num">Spring-to-autumn rise</th><th class="num">One year later</th></tr></thead><tbody id="t-events"><tr><td colspan="7">Loading…</td></tr></tbody></table></div>
