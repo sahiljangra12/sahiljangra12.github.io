@@ -279,3 +279,10 @@ body{background:transparent}
 .ns-list .ns-day{font:600 11px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:14px 8px 6px;padding:0;border:0}
 .ns-list .ns-day:first-child{margin-top:4px}
 .ns-item{margin:1px 0}
+/* Data AI Studio's own mark: an orbit around rising bars, with one point in orbit (img/logo.svg) */
+.dmark{display:block;flex:none;width:30px;height:30px}
+.sbar .brand{display:inline-flex;align-items:center;gap:9px}
+.dmark.big{width:58px;height:58px;margin:0 auto;filter:drop-shadow(0 8px 22px rgba(155,114,245,.45))}
+:root[data-theme=dark] .studio .avatar{filter:drop-shadow(0 0 10px rgba(155,114,245,.35))}
+@media(max-width:600px){.sbar .brand{display:none}}
+@media(prefers-reduced-motion:reduce){.studio .msg.ai:has(.thinking) .avatar{animation:none}}

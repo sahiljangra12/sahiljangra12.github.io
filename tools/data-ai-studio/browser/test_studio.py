@@ -176,8 +176,8 @@ with sync_playwright() as pw:
     check("history: a deleted chat leaves the list, and the page if it was open", "describe it" not in titles() and p.locator(".greet").is_visible(), titles())
     p.reload(); p.wait_for_function("() => document.querySelectorAll('#side-list .ns-go').length >= 2", timeout=10000)
     check("history: chats are still there after the page is reloaded", "show sales month by month" in titles() and "describe it" not in titles(), titles())
-    p.click("#side-close"); p.wait_for_timeout(400); check("shell: the sidebar closes, the logo moves to the top bar, and it opens again", p.locator("#side").is_hidden() and p.locator(".sbar .lablink.inbar").is_visible() and p.locator("#side-open").is_visible())
-    p.click("#side-open"); p.wait_for_timeout(400); check("shell: the sidebar opens again", p.locator("#side").is_visible())
+    p.click("#side-close"); p.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'hidden'", timeout=5000); check("shell: the sidebar closes, the logo moves to the top bar, and it opens again", p.locator("#side").is_hidden() and p.locator(".sbar .lablink.inbar").is_visible() and p.locator("#side-open").is_visible())
+    p.click("#side-open"); p.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'visible'", timeout=5000); check("shell: the sidebar opens again", p.locator("#side").is_visible())
     # ---- back to a table resets the chat ----
     opn(p, CSV); check("table again: document view hidden, fresh chat", p.locator("#docwork").is_hidden() and p.locator("#fc-thread .msg.user").count() == 0)
     # ---- a phone ----
