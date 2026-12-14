@@ -70,7 +70,7 @@
   // 8. Statistics formulas rising through the hero and the logo intro, plus a live formula readout
   (function(){var FM=window.F1_FORMULAS;if(!FM||!FM.items||!FM.items.length)return;
     var holder=el('div');holder.innerHTML=FM.defs;document.body.appendChild(holder.firstChild);
-    var items=FM.items,phone=matchMedia('(max-width:900px)').matches;
+    var items=FM.items,phone=matchMedia('(max-width:600px)').matches;
     // readout: one formula at a time slides up into place
     if(body){var ro=el('div');ro.id='f1-readout';ro.setAttribute('aria-hidden','true');
       ro.innerHTML='<span class="k">Toolkit</span><span class="win"></span>';
@@ -82,19 +82,29 @@
       next();if(!reduce)setInterval(function(){if(!document.hidden)next()},3200)}
     if(reduce)return;
     // rising field
-    function field(host,max,cls,lanes,every){if(!host)return;var lay=el('div','f1-math'+(cls?' '+cls:''));lay.setAttribute('aria-hidden','true');host.insertBefore(lay,host.firstChild);
+    // A formula only rises where it will not cross text, the logo or the index: free horizontal gaps are measured each time
+    function field(host,max,cls,avoid,every){if(!host)return;var lay=el('div','f1-math'+(cls?' '+cls:''));lay.setAttribute('aria-hidden','true');host.insertBefore(lay,host.firstChild);
       var on=false,live=0,k=Math.floor(Math.random()*items.length);
       if('IntersectionObserver' in window){new IntersectionObserver(function(en){on=en[0].isIntersecting}).observe(host)}else on=true;
       var pool=[];for(var q=0;q<max;q++){var d0=el('div','fm');d0.innerHTML='<span class="eq"></span><small></small>';d0.style.display='none';lay.appendChild(d0);
         d0.addEventListener('animationend',function(){this.style.display='none';this.busy=false;live--});pool.push(d0)}
+      function gaps(w){var hr=host.getBoundingClientRect(),W=hr.width,pad=12,iv=[[pad,W-pad]];
+        avoid().concat(pool.filter(function(p){return p.busy})).forEach(function(n){if(!n)return;var r=n.getBoundingClientRect();if(!r.width)return;var a=r.left-hr.left-14,b=r.right-hr.left+14,out=[];
+          iv.forEach(function(g){if(b<=g[0]||a>=g[1])out.push(g);else{if(a>g[0])out.push([g[0],a]);if(b<g[1])out.push([b,g[1]])}});iv=out});
+        return iv.filter(function(g){return g[1]-g[0]>=w})}
       function spawn(){if(!on||document.hidden||live>=max)return;var d=null;for(var q=0;q<pool.length;q++)if(!pool[q].busy){d=pool[q];break}if(!d)return;
-        var f=items[k++%items.length],hot=Math.random()<.28;d.busy=true;live++;
-        d.className='fm'+(hot?' hot':'');d.style.setProperty('--fc',cols[k%4]);d.firstChild.innerHTML=f.s;d.lastChild.textContent=f.l;
-        var ln=lanes[Math.floor(Math.random()*lanes.length)];d.style.left=(ln[0]+Math.random()*(ln[1]-ln[0])).toFixed(1)+'%';d.style.setProperty('--s',(0.75+Math.random()*0.7).toFixed(2));
-        d.style.animationDuration=(7+Math.random()*5).toFixed(1)+'s';d.style.display='';d.style.animationName='none';void d.offsetWidth;d.style.animationName=''}
+        var f=items[k%items.length],hot=Math.random()<.28,sc=0.75+Math.random()*0.5;
+        d.className='fm'+(hot?' hot':'');d.style.setProperty('--fc',cols[k%4]);d.firstChild.innerHTML=f.s;d.lastChild.textContent=f.l;d.style.setProperty('--s',sc.toFixed(2));
+        d.style.visibility='hidden';d.style.animationName='none';d.style.display='';var w=d.offsetWidth*sc+6;
+        var g=gaps(w);if(!g.length){d.style.display='none';d.style.visibility='';k++;return}
+        var gg=g[Math.floor(Math.random()*g.length)];d.style.left=(gg[0]+Math.random()*(gg[1]-gg[0]-w)).toFixed(0)+'px';
+        k++;d.busy=true;live++;d.style.visibility='';d.style.animationDuration=(7+Math.random()*5).toFixed(1)+'s';void d.offsetWidth;d.style.animationName=''}
       for(var i=0;i<Math.ceil(max/2);i++)setTimeout(spawn,i*every*0.6);
       setInterval(spawn,every)}
-    field(top,phone?3:4,phone?'phone':'',phone?[[4,70]]:[[50,55]],phone?2800:2600);field(intro,phone?3:7,'intro',phone?[[2,60]]:[[2,20],[68,84]],phone?2800:1400);
+    var heroText=function(){return [].slice.call(top.querySelectorAll('.cine-body>*')).concat([document.getElementById('f1-tower')])};
+    var logoArea=function(){return [document.querySelector('.float-logo .silver-logo'),intro&&intro.querySelector('.intro-cue')]};
+    // phones: the screen is all text, so formulas stay in the Toolkit readout only
+    if(!phone){field(top,4,'',heroText,2600);field(intro,7,'intro',logoArea,1400)}
   })();
 
   // Pause each part's animation while it is off screen

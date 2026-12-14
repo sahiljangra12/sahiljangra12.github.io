@@ -191,7 +191,7 @@ html.look-f1:not([data-view="home"]) #f1-ticker{display:none!important}
 html.look-f1[data-theme] body .section-head{display:flex!important;justify-content:flex-start!important}
 html.look-f1[data-theme] body .section-head>div{width:100%;text-align:left!important}
 html.look-f1[data-theme] body .section-head :is(h2,p,.eyebrow){text-align:left!important;margin-left:0!important;margin-right:auto!important}
-@media(max-width:900px){
+@media(max-width:600px){
   html.look-f1 #f1-stats{display:grid;grid-template-columns:1fr 1fr;width:100%}
   html.look-f1 #f1-stats div{border-bottom:1px solid var(--f1-line)}
   html.look-f1[data-theme] body .poster-index .pi-meta[data-no]::after{font-size:22px!important;right:8px!important}
@@ -223,7 +223,7 @@ html.look-f1 #f1-readout .fx.in{transform:none;opacity:1}
 html.look-f1 #f1-readout .fx.out{transform:translateY(-100%);opacity:0}
 html.look-f1 #f1-readout .fx .eq svg{display:block;height:1.6em;width:auto;max-width:100%;font-size:19px}
 html.look-f1 #f1-readout .fx small{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--f1-red)}
-@media(max-width:900px){
+@media(max-width:600px){
   html.look-f1 #f1-readout .fx .eq svg{font-size:15px}
   html.look-f1 #f1-readout .fx small{display:none}
   html.look-f1 .f1-math .fm .eq{font-size:15px}
@@ -328,3 +328,81 @@ html.look-f1 .logo-intro :is(.f1-math,#f1-streaks){left:0!important;right:0!impo
 html.look-f1 .logo-intro .f1-math{transform:none!important}
 html.look-f1[data-theme] body #nav{background:color-mix(in srgb,var(--f1-carbon) 98%,transparent)!important;box-shadow:0 1px 0 transparent!important}
 html.look-f1[data-theme=light] #top .f1-math .fm{--o:.32}html.look-f1[data-theme=light] #top .f1-math .fm.hot{--o:.7}
+
+/* ================= Phones (up to 600px) ================= */
+@media(max-width:600px){
+  html.look-f1 #f1-trend{display:none}
+  html.look-f1[data-view="home"] #top{padding-left:20px!important;padding-right:20px!important;padding-top:40px!important;gap:26px}
+  html.look-f1 #top .cine-title{font-size:clamp(40px,11.5vw,56px)!important}
+  html.look-f1 #top .cine-body::before{width:84px;height:8px;margin-bottom:16px}
+  html.look-f1 #f1-readout{max-width:100%}
+  html.look-f1 #f1-readout .win{height:56px}
+  html.look-f1 #f1-tower li a{padding:9px 12px;gap:8px;font-size:13px;min-height:44px}
+  html.look-f1 #f1-tower .t{font-size:9.5px;padding:3px 6px}
+  html.look-f1 #f1-tower .legend{padding:10px 12px 0;gap:6px 12px}
+  html.look-f1 #f1-ticker{font-size:12px}
+  html.look-f1 #f1-ticker b{padding:0 12px;font-size:12px}
+  html.look-f1[data-theme] body .poster-index .pi-meta small{font-size:9.5px!important;letter-spacing:.08em!important;line-height:1.35}
+  html.look-f1[data-theme] body .poster-index .pi-title{font-size:13px!important;line-height:1.2}
+  html.look-f1[data-theme] body .section-head h2{font-size:clamp(34px,10vw,48px)!important}
+  html.look-f1[data-theme] body .poster-group{font-size:17px!important}
+  html.look-f1[data-view="home"] #home-intro .home-copy h2{font-size:clamp(40px,12vw,56px)!important}
+  html.look-f1[data-view="home"] #home-intro .home-work-head h2{font-size:clamp(34px,10vw,48px)!important}
+}
+/* ================= Tablets: iPad mini, iPad, iPad Air, iPad Pro (601–1180px) ================= */
+@media(min-width:601px) and (max-width:1180px){
+  html.look-f1 #f1-tower li a{min-height:44px}
+  html.look-f1 #f1-ticker .run a{padding:0 22px}
+}
+/* iPad portrait (and iPad mini/Air/Pro portrait): stacked hero, three-column projects */
+@media(min-width:601px) and (max-width:900px){
+  html.look-f1[data-view="home"] #top{padding:64px 40px 56px!important;gap:36px}
+  html.look-f1 #top .cine-title{font-size:clamp(64px,10vw,92px)!important}
+  html.look-f1 #top .cine-sub{font-size:19px!important;max-width:58ch}
+  html.look-f1 #f1-readout{max-width:620px}
+  html.look-f1 #f1-trend{width:440px;right:-60px;top:auto;bottom:-10px;transform:none;opacity:.3}
+  html.look-f1 #f1-tower{max-width:100%}
+  html.look-f1 #f1-tower li:nth-child(n+7){display:list-item}
+  html.look-f1 #f1-tower li a{font-size:14.5px;padding:10px 16px}
+  html.look-f1 #f1-stats{display:flex;width:max-content}
+  html.look-f1[data-theme] body:not(#f1x) .poster-index{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+  html.look-f1[data-theme] body .poster-index .pi-meta small{font-size:10px!important;letter-spacing:.1em!important}
+  html.look-f1[data-theme] body .poster-index .pi-title{font-size:14px!important}
+  html.look-f1[data-theme] body .section-head h2{font-size:clamp(52px,8vw,72px)!important}
+}
+/* iPad landscape and iPad Pro portrait (901–1180px): two-column hero, tighter top bar */
+@media(min-width:901px) and (max-width:1180px){
+  html.look-f1[data-view="home"] #top{grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:32px;padding-left:36px!important;padding-right:36px!important}
+  html.look-f1 #top .cine-title{font-size:clamp(56px,6.4vw,76px)!important}
+  html.look-f1[data-theme] #nav .nav-links a{font-size:12px!important;letter-spacing:.03em}
+  html.look-f1[data-theme] body:not(#f1x) .poster-index{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  html.look-f1 #f1-tower li a{font-size:13.5px}
+}
+/* touch screens: no hover lift that sticks after a tap */
+@media(hover:none){
+  html.look-f1[data-theme] body .poster-index>li>a:hover{transform:none!important}
+  html.look-f1[data-theme] body:not(#f1x) :is(.button,.cine-link,.vd-open,.cp-view):hover{transform:skewX(-12deg)!important}
+}
+/* phones: full-width buttons stay straight (a slant pushes their corners past the screen edge) */
+@media(max-width:600px){
+  html.look-f1[data-theme] body:not(#f1x) :is(.button,.cine-link,.vd-open,.cp-view),
+  html.look-f1[data-theme] body:not(#f1x) :is(.button,.cine-link,.vd-open,.cp-view):hover{transform:none!important;border-radius:6px!important}
+  html.look-f1[data-theme] body:not(#f1x) :is(.button,.cine-link,.vd-open,.cp-view)>*{transform:none}
+  html.look-f1[data-theme] #nav .nav-apply{transform:none;border-radius:6px!important}
+  html.look-f1[data-theme] #nav .nav-apply>*{transform:none}
+  html.look-f1[data-theme] body .page-links{flex-wrap:wrap!important;overflow:visible!important;justify-content:center!important;gap:8px!important;-webkit-mask:none!important;mask:none!important}
+  html.look-f1[data-theme] body .page-links>span{flex-basis:100%;text-align:center}
+}
+@media(min-width:601px) and (max-width:1180px){
+  html.look-f1[data-theme] body .page-links{flex-wrap:wrap!important;overflow:visible!important;justify-content:center!important;gap:8px!important;-webkit-mask:none!important;mask:none!important}
+}
+/* the Collaborate banner keeps its night-scene background, so its heading stays white */
+html.look-f1[data-theme] body #collaborate .section-head h2,html.look-f1[data-theme] body #collaborate .section-head h2 *{-webkit-text-fill-color:#fff!important;color:#fff!important}
+html.look-f1[data-theme] body #collaborate .section-head :is(h2,p,.eyebrow){text-align:center!important;margin-left:auto!important;margin-right:auto!important}
+html.look-f1[data-theme] body #collaborate .section-head>div{align-items:center!important;text-align:center!important}
+html.look-f1[data-theme] body #collaborate .section-head{display:block!important;text-align:center!important}
+html.look-f1[data-theme] body #nav .nav-apply[aria-current],html.look-f1[data-theme] body #nav .nav-apply[aria-current] *{color:#fff!important}
+html.look-f1[data-theme] body #collaborate .section-head .eyebrow{color:rgba(255,255,255,.8)!important}
+html.look-f1[data-theme] body #collaborate .section-head{background:#05070b url(/assets/collaborate/hero.webp) center 60%/cover no-repeat!important;padding:clamp(70px,11vw,150px) 24px clamp(48px,7vw,90px)!important}
+html.look-f1[data-theme] body #collaborate .section-head p{max-width:56ch;color:rgba(255,255,255,.9)!important;-webkit-text-fill-color:rgba(255,255,255,.9)!important}
+html.look-f1[data-theme] body #collaborate .section-head p{margin-top:20px!important}
