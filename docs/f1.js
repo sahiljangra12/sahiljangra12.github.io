@@ -25,7 +25,7 @@
 
   // 1. Data streams on the logo intro (logo itself untouched)
   var intro=document.querySelector('.logo-intro'),cols=['var(--ds)','var(--su)','var(--he)','var(--so)'];
-  if(intro){var sk=el('div');sk.id='f1-streaks';sk.setAttribute('aria-hidden','true');
+  if(intro&&!R.classList.contains('has-film')){var sk=el('div');sk.id='f1-streaks';sk.setAttribute('aria-hidden','true');
     for(var i=0;i<9;i++){var s=el('i');s.style.top=(12+i*9.5)+'%';s.style.setProperty('--k',cols[i%4]);s.style.animationDelay=(i*0.37%2.6).toFixed(2)+'s';s.style.animationDuration=(2.2+(i*7%5)*0.3)+'s';sk.appendChild(s)}
     intro.insertBefore(sk,intro.firstChild)}
 
@@ -104,7 +104,7 @@
     var heroText=function(){return [].slice.call(top.querySelectorAll('.cine-body>*')).concat([document.getElementById('f1-tower')])};
     var logoArea=function(){return [document.querySelector('.float-logo .silver-logo'),intro&&intro.querySelector('.intro-cue')]};
     // phones: the screen is all text, so formulas stay in the Toolkit readout only
-    if(!phone){field(top,4,'',heroText,2600);field(intro,7,'intro',logoArea,1400)}
+    if(!phone){field(top,4,'',heroText,2600);if(!R.classList.contains('has-film'))field(intro,7,'intro',logoArea,1400)}
   })();
 
   // Pause each part's animation while it is off screen
