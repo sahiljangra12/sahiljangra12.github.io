@@ -207,3 +207,75 @@ body{background:transparent}
 @media(max-width:600px){.lablogo{width:98px;height:49px;margin:-9px -7px}}
 .studio .composer textarea{scrollbar-width:none}
 .studio .composer textarea::-webkit-scrollbar{display:none}
+
+/* ================= the app shell: sidebar of chats, slim top bar (history.js) ================= */
+:root{--side:272px}
+.pane{margin-left:var(--side);min-width:0;transition:margin-left .28s cubic-bezier(.3,.7,.2,1)}
+.navside{position:fixed;left:0;top:0;bottom:0;z-index:70;width:var(--side);display:flex;flex-direction:column;gap:10px;padding:10px 12px 14px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);transition:transform .28s cubic-bezier(.3,.7,.2,1),visibility .28s}
+:root[data-theme=dark] .navside{background:rgba(5,8,17,.78);border-right-color:rgba(140,165,235,.16)}
+.ns-off .navside{transform:translateX(-102%);visibility:hidden}
+.ns-off .pane{margin-left:0}
+.ns-top{display:flex;align-items:center;justify-content:space-between;height:44px;padding-left:6px}
+.navside .lablogo{width:124px;height:62px;margin:-12px -8px}
+.iconbtn{flex:none;display:grid;place-items:center;width:38px;height:38px;min-height:0;padding:0;border:0;border-radius:11px;background:none;color:var(--ink2);cursor:pointer}
+.iconbtn:hover{background:var(--wash);color:var(--ink)}
+.iconbtn:focus-visible,.ns-new:focus-visible,.ns-go:focus-visible,.ns-del:focus-visible{outline:2px solid #9b72f5;outline-offset:2px}
+.ns-new{display:flex;align-items:center;gap:10px;width:100%;min-height:0;padding:11px 14px;border-radius:14px;border:1px solid var(--line2);background:linear-gradient(135deg,color-mix(in srgb,#4f8cff 16%,transparent),color-mix(in srgb,#9b72f5 16%,transparent));color:var(--ink);font:600 14.5px/1.2 var(--body);cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.ns-new:hover{border-color:color-mix(in srgb,#9b72f5 70%,var(--line2));box-shadow:0 8px 26px rgba(110,90,255,.2)}
+.ns-search{display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;border:1px solid var(--line);color:var(--ink3);background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.ns-search:focus-within{border-color:color-mix(in srgb,#9b72f5 60%,var(--line2))}
+.ns-search input{flex:1;min-width:0;width:auto;height:38px;padding:0;border:0;background:none;color:var(--ink);font:400 14px/1.2 var(--body);outline:0;border-radius:0}
+.ns-search input::-webkit-search-cancel-button{display:none}
+.ns-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px;scrollbar-width:thin}
+.ns-day{margin:14px 8px 6px;font:600 11px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.ns-day:first-child{margin-top:4px}
+.ns-empty{margin:10px 8px;font-size:13.5px;line-height:1.5;color:var(--ink3)}
+.ns-item{position:relative;display:flex;align-items:center;border-radius:12px}
+.ns-item:hover,.ns-item.on,.ns-item:focus-within{background:var(--wash)}
+.ns-item.on{background:color-mix(in srgb,#9b72f5 15%,transparent)}
+.ns-go{flex:1;min-width:0;min-height:0;display:flex;align-items:center;gap:10px;padding:9px 6px 9px 10px;border:0;background:none;color:var(--ink2);text-align:left;cursor:pointer;border-radius:12px;font:inherit}
+.ns-go svg{flex:none;color:var(--ink3)}
+.ns-item.on .ns-go svg{color:#9b72f5}
+.ns-go span{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ns-go b{font:500 14px/1.3 var(--body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ns-go small{font-size:12px;line-height:1.3;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ns-del{flex:none;display:grid;place-items:center;width:32px;height:32px;min-height:0;margin-right:4px;padding:0;border:0;border-radius:9px;background:none;color:var(--ink3);cursor:pointer;opacity:0}
+.ns-item:hover .ns-del,.ns-item:focus-within .ns-del,.ns-item.on .ns-del{opacity:1}
+.ns-del:hover{background:color-mix(in srgb,#e5484d 16%,transparent);color:#e5484d}
+.ns-confirm{position:absolute;inset:0;z-index:2;display:flex;align-items:center;gap:6px;padding:0 8px 0 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);font-size:13px;color:var(--ink)}
+.ns-confirm span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ns-confirm button{min-height:0;padding:6px 11px;border-radius:9px;border:1px solid var(--line2);background:none;color:var(--ink);font:600 12.5px/1.2 var(--body);cursor:pointer}
+.ns-confirm .ns-yes{background:#e5484d;border-color:#e5484d;color:#fff}
+.ns-foot{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 8px 0;border-top:1px solid var(--line)}
+.ns-foot p{flex:1 1 100%;margin:0 0 4px;font-size:12px;line-height:1.45;color:var(--ink3)}
+.ns-foot a{font:500 13px/1.6 var(--body);color:var(--ink2);text-decoration:none}
+.ns-foot a:hover{color:var(--ink)}
+.scrim{display:none}
+/* top bar: sidebar button, name, who answers */
+.sbar{padding:0 clamp(10px,2vw,22px)}
+.sbar .brandrow{gap:10px}
+.sbar .lablink.inbar{display:none}
+.ns-off .sbar .lablink.inbar{display:block}
+.ns-on #side-open{display:none}
+.sbar .brainpill{margin-left:6px}
+.sbar .brainpill select{padding:8px 34px 8px 14px;font-weight:600}
+:root[data-theme=dark] .sbar .brainpill select{background-color:rgba(11,16,32,.62);border-color:rgba(140,165,235,.24)}
+.sfoot .lablink{display:block}
+/* Copy and Regenerate under an answer */
+.mact{display:flex;gap:4px;margin-top:10px}
+.mact button{display:inline-flex;align-items:center;gap:6px;min-height:0;padding:6px 10px;border:0;border-radius:9px;background:none;color:var(--ink3);font:500 12.5px/1.2 var(--body);cursor:pointer}
+.mact button:hover{background:var(--wash);color:var(--ink)}
+@media(max-width:900px){
+  :root{--side:0px}
+  .navside{width:min(310px,86vw);box-shadow:0 0 70px rgba(0,0,0,.5)}
+  .ns-on .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(2,4,10,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  .ns-on #side-open{display:grid}
+  .sbar .lablink.inbar{display:block}
+  .ns-del{opacity:1}
+}
+@media(max-width:600px){.sbar .brand{display:none}.sbar .brainpill{margin-left:2px}.sbar .lablink.inbar .lablogo{width:92px;height:46px;margin:-8px -6px}.mact button span{display:inline}}
+@media print{.navside,.scrim{display:none!important}.pane{margin-left:0!important}.print-chat .mact{display:none!important}}
+.ns-list{display:block;position:static;height:auto;border:0;background:none}
+.ns-list .ns-day{font:600 11px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:14px 8px 6px;padding:0;border:0}
+.ns-list .ns-day:first-child{margin-top:4px}
+.ns-item{margin:1px 0}

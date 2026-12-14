@@ -26,6 +26,7 @@ questions about the world's open data. The studio started there as the "Your dat
 - **Saves** the table as CSV, Excel, OpenDocument, tab-separated text, JSON or Stata; any chart as PNG or SVG; any result
   table as CSV or Excel; and the conversation as PDF, Word or Markdown (with the code).
 - **Pictures**: describes them, reads their text and numbers, and can turn a table in a picture into a real table.
+- **Works like a chat app.** A sidebar of saved chats with search, New chat, and Copy and Regenerate under each answer. Chats and their files stay in the browser.
 - **Deeper analysis** below the chat: a profile of every column and nine analysis tools that pick the right test.
 
 ## Who answers
@@ -61,6 +62,7 @@ visitor's data, not a formal sandbox. A run is stopped after a minute, or when t
 |---|---|
 | `index.html` | The page: the studio (greeting, glass composer, starters, chat) and the deeper analysis |
 | `assets/chat.js` | The chat: document readers, the tools, the three brains, pictures, saving, the window |
+| `assets/history.js` | The sidebar and saved chats. A chat is kept in the browser's IndexedDB with its file (up to 60 MB) once its first question is answered; the 40 most recent are kept. Opening one reads the file again and replays each answer's steps (the same tools and Python code), so charts, tables and table changes come back without any AI call |
 | `assets/pyengine.js`, `assets/py-worker.js`, `assets/engine.py` | The Python analysis engine: the page's side, the worker, and the Python that checks and runs the code |
 | `assets/analyse.js` | Reading a table, the column profile and the nine analysis tools |
 | `assets/readers.js`, `stats.js`, `charts.js`, `brain-local.js`, `core.js` | File readers, statistics, charts, the on-device model, small helpers (from Open Data Company) |

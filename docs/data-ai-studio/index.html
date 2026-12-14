@@ -7,12 +7,21 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/studio.css">
-<script>(function(){var t="dark";try{t=localStorage.getItem("studio-theme")||"dark"}catch(e){}document.documentElement.dataset.theme=t==="light"?"light":"dark"})()</script>
+<script>(function(){var t="dark",s="on",r=document.documentElement;try{t=localStorage.getItem("studio-theme")||"dark";s=localStorage.getItem("studio-side")||"on"}catch(e){}r.dataset.theme=t==="light"?"light":"dark";r.classList.add(s==="off"||!matchMedia("(min-width: 901px)").matches?"ns-off":"ns-on")})()</script>
 </head><body>
 <a class="skip" href="#fc-q">Skip to the question box</a>
 <canvas id="universe" aria-hidden="true"></canvas>
-<header class="sbar"><div class="brandrow"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><i class="brandsep" aria-hidden="true"></i><a class="brand" href="./"><span>Data AI <b>Studio</b></span></a></div>
-<nav class="slinks" aria-label="Site"><a href="#deeper" id="to-deeper" hidden>Deeper analysis</a><a href="https://sahiljangra12.github.io/open-data-company/" class="ext">Open Data Company<span aria-hidden="true"> ↗</span></a><button class="theme" id="theme" type="button">Dark</button></nav></header>
+<aside class="navside" id="side" aria-label="Chats">
+<div class="ns-top"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><button class="iconbtn" id="side-close" type="button" aria-label="Close the sidebar" title="Close the sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13M15.5 10l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<button class="ns-new" id="side-new" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>New chat</span></button>
+<label class="ns-search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="side-q" type="search" placeholder="Search chats" aria-label="Search your chats" autocomplete="off"></label>
+<nav class="ns-list" id="side-list" aria-label="Your chats"></nav>
+<div class="ns-foot"><p>Chats and their files are kept in this browser only. Delete any of them from this list.</p><a href="https://sahiljangra12.github.io/open-data-company/">Open Data Company<span aria-hidden="true"> ↗</span></a><a href="/">Sahil Lab<span aria-hidden="true"> ↗</span></a></div>
+</aside>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<div class="pane">
+<header class="sbar"><div class="brandrow"><button class="iconbtn" id="side-open" type="button" aria-label="Show or hide the sidebar" aria-controls="side" aria-expanded="true" title="Sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><a class="lablink inbar" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><a class="brand" href="./"><span>Data AI <b>Studio</b></span></a><label class="brainpill" title="Who answers"><span class="sr">Who answers</span><select id="fc-brain"><option value="auto">Data AI</option><option value="local">On this device</option><option value="builtin">Built-in, no AI</option></select></label></div>
+<nav class="slinks" aria-label="Site"><a href="#deeper" id="to-deeper" hidden>Deeper analysis</a><button class="theme" id="theme" type="button">Dark</button></nav></header>
 <main>
 <section class="studio" id="filechat" aria-labelledby="fc-h">
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -20,9 +29,9 @@
 <header class="studio-bar">
 <div class="filechip" id="fc-chip"><span class="ficon" id="fc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 <div class="fmeta"><h3 id="fc-file">No file yet</h3><p><span id="fc-meta"></span><span class="ai-state" id="fc-state" role="status">Checking the AI service.</span><span class="ai-state py-state" id="fc-py" role="status" hidden></span></p></div></div>
-<div class="studio-tools"><label class="brainpill" title="Who answers"><span class="sr">Who answers</span><select id="fc-brain"><option value="auto">Data AI</option><option value="local">On this device</option><option value="builtin">Built-in, no AI</option></select></label>
+<div class="studio-tools">
 <div class="savewrap"><button class="ghost" id="fc-save" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="fc-savemenu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Save</span></button><div class="savemenu glass" id="fc-savemenu" role="menu" aria-label="Save" hidden></div></div>
-<button class="ghost" id="fc-clear" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>New chat</span></button></div>
+<button class="ghost" id="fc-clear" type="button" title="Start this file's conversation again" aria-label="Clear this conversation"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button></div>
 </header>
 <div class="fc-device" id="fc-device" hidden><p class="hint" id="fc-device-note"></p><label class="pick">Model <select id="fc-model"></select></label><div class="bar" id="fc-bar" hidden><i></i></div><button class="btn" id="fc-device-go" type="button">Download and turn on</button></div>
 <div class="stage">
@@ -87,5 +96,6 @@
 </div>
 </main>
 <footer class="sfoot"><div class="wrap"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><p><b>Data AI Studio</b> is built by <a href="/">Sahil Lab</a>, which makes tools that turn large and mixed datasets into plain answers. Your data is analysed in your browser and never stored. Sister project of <a href="https://sahiljangra12.github.io/open-data-company/">Open Data Company</a>. <a href="https://github.com/sahiljangra12/sahiljangra12.github.io/tree/main/docs/data-ai-studio">Source on GitHub</a>.</p><p class="copy">© 2026 Sahil Lab</p></div></footer>
-<script src="assets/core.js"></script><script src="assets/universe.js"></script><script src="assets/stats.js"></script><script src="assets/charts.js"></script><script src="assets/readers.js"></script><script src="assets/pyengine.js"></script><script src="assets/analyse.js"></script><script src="assets/markdown.js"></script><script src="assets/chat.js"></script><script src="assets/brain-local.js"></script>
+</div>
+<script src="assets/core.js"></script><script src="assets/universe.js"></script><script src="assets/stats.js"></script><script src="assets/charts.js"></script><script src="assets/readers.js"></script><script src="assets/pyengine.js"></script><script src="assets/analyse.js"></script><script src="assets/markdown.js"></script><script src="assets/chat.js"></script><script src="assets/history.js"></script><script src="assets/brain-local.js"></script>
 </body></html>

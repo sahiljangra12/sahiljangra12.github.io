@@ -23,7 +23,7 @@ const FileChat = (() => {
   const DOC_EXT = /\.(pdf|docx|md|markdown|html?|rtf|txt|text|py|ipynb|r|rmd|qmd|sql|do|sas|sps|jl|m|js|ts|c|cpp|java|go|rs|sh|tex|ya?ml|toml|ini|cfg|log)$/i;
   const isImage = f => !!f && (IMG_EXT.test(f.name || "") || /^image\//.test(f.type || ""));
   const isDocument = f => !!f && DOC_EXT.test(f.name || "") && !/\.(txt|text)$/i.test(f.name || "");    // .txt is tried as a table first
-  const S = { kind: null, doc: null, img: null, memory: [], log: [], busy: false, brain: "auto", can: null, caps: {}, turns: 0 };
+  const S = { kind: null, doc: null, img: null, memory: [], log: [], busy: false, brain: "auto", can: null, caps: {}, turns: 0, chat: null, restoring: null };   // chat: { id, created, name, kind, source } of the conversation on screen
   try { const b = localStorage.getItem("filechat-brain"); if (["auto", "builtin", "local"].includes(b)) S.brain = b; } catch (e) { /* storage blocked: keep the default */ }
 
   /* ================= reading documents ================= */
@@ -64,7 +64,7 @@ const FileChat = (() => {
     pages = pages.map(t => t.trim());
     const all = pages.join("\n"); if (!all.trim()) throw new Error("No text was found in that file.");
     const chunks = []; pages.forEach((t, i) => { let buf = ""; const flush = () => { if (buf.trim()) chunks.push({ page: i + 1, text: buf.trim() }); buf = ""; }; t.split(/\n(?=\s*\n)|\n(?=[A-Z0-9•\-–*#])/).forEach(par => { if (buf.length + par.length > 900 && buf.length > 200) flush(); buf += (buf ? "\n" : "") + par; while (buf.length > 1400) { const cut = buf.lastIndexOf(". ", 1100); const at = cut > 300 ? cut + 1 : 1100; chunks.push({ page: i + 1, text: buf.slice(0, at).trim() }); buf = buf.slice(at); } }); flush(); });
-    const doc = { name, format, label, bytes: file.size || 0, pages, chunks, words: (all.match(/\S+/g) || []).length };
+    const doc = { name, format, label, bytes: file.size || 0, pages, chunks, words: (all.match(/\S+/g) || []).length, file };
     index(doc); return doc;
   }
   function split(text) { const out = []; let at = 0; while (at < text.length) { let end = Math.min(text.length, at + 3000); if (end < text.length) { const nl = text.lastIndexOf("\n", end); if (nl > at + 1500) end = nl; } out.push(text.slice(at, end)); at = end; } return out.length ? out : [""]; }
@@ -237,7 +237,7 @@ const FileChat = (() => {
   function changeNote(ch, box) {
     const n = v => v.toLocaleString("en-US"), p = el("div", "changed"), extra = [ch.added.length ? `added ${ch.added.slice(0, 4).join(", ")}${ch.added.length > 4 ? "…" : ""}` : "", ch.removed.length ? `removed ${ch.removed.slice(0, 4).join(", ")}${ch.removed.length > 4 ? "…" : ""}` : ""].filter(Boolean).join("; ");
     p.append(el("b", "", "Your table was updated"), el("span", "", `${n(ch.rows)} rows × ${ch.columns} columns (was ${n(ch.rows_before)} × ${ch.columns_before})${extra ? "; " + extra : ""}.`));
-    if (ch.can_undo) { const u = el("button", "", "Undo"); u.type = "button"; u.onclick = async () => { u.disabled = true; try { const r = await Py.undo(); if (r && r.table) { await adopt(r.table, T.name, T.format, false); header(); p.replaceChildren(el("b", "", "Undone"), el("span", "", `The table is back to ${n(T.n)} rows × ${T.cols.length} columns.`)); S.memory = [...S.memory, { role: "user", content: "(I pressed Undo: the table is back to how it was before the last change.)" }, { role: "assistant", content: "Understood. The table is as it was before that change." }].slice(-6); } else u.remove(); } catch (e) { u.disabled = false; } }; p.append(u); }
+    if (ch.can_undo) { const u = el("button", "", "Undo"); u.type = "button"; u.onclick = async () => { u.disabled = true; try { const r = await Py.undo(); if (r && r.table) { await adopt(r.table, T.name, T.format, false); header(); p.replaceChildren(el("b", "", "Undone"), el("span", "", `The table is back to ${n(T.n)} rows × ${T.cols.length} columns.`)); S.memory = [...S.memory, { role: "user", content: "(I pressed Undo: the table is back to how it was before the last change.)" }, { role: "assistant", content: "Understood. The table is as it was before that change." }].slice(-6); const lastTurn = S.log[S.log.length - 1]; if (lastTurn) { lastTurn.steps.push({ name: "_undo" }); persist(); } } else u.remove(); } catch (e) { u.disabled = false; } }; p.append(u); }
     const sv = el("button", "", "Save as…"); sv.type = "button"; sv.onclick = e => { e.stopPropagation(); saveMenu(true); }; p.append(sv);
     box.append(p);
   }
@@ -481,7 +481,70 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
   const typing = () => { const p = el("p", "thinking"), d = el("span", "dots"); d.append(el("i"), el("i"), el("i")); p.append(d, el("span", "shimmer", "Reading your file")); return p; };
 
-  function reset() { S.kind = null; S.doc = null; S.img = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
+  /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
+  const hostedNote = (used, picture) => (picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "Every figure was computed in your browser by the Python code below, which the AI wrote; the AI then worded the answer. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
+  const HOW_NOTE = { local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
+  function source(kind) {                                               // the file itself when it is a file, else the table's cells
+    const BIG = 60e6, f = kind === "document" ? S.doc.file : kind === "image" ? S.img.file : T.file;
+    if (typeof Blob !== "undefined" && f instanceof Blob) return f.size <= BIG ? { blob: f, name: f.name || fileName() } : { tooBig: true };
+    if (kind !== "table" || T.n * T.cols.length > 3e6) return { tooBig: true };
+    const rows = new Array(T.n); for (let i = 0; i < T.n; i++) rows[i] = T.cols.map(c => { const v = c.v[i]; return c.kind === "date" ? (isNaN(v) ? null : new Date(v)) : c.kind === "num" ? (isNaN(v) ? null : v) : v; });
+    return { raw: { columns: T.cols.map(c => c.name), rows, name: T.name, format: T.format, notes: [], labels: {} } };
+  }
+  function persist() {
+    if (!S.chat || !S.log.length || typeof Chats === "undefined") return;
+    Chats.save({ id: S.chat.id, created: S.chat.created, updated: Date.now(), title: S.log[0].q.slice(0, 90), name: S.chat.name, kind: S.chat.kind, source: S.chat.source, turns: S.log });
+  }
+  /* Copy and Regenerate under an answer, as chat apps have them */
+  function actions(ai, turn, used) {
+    thread().querySelectorAll(".mact .regen").forEach(b => b.remove());      // only the latest answer can be asked again
+    const row = el("div", "mact"), icon = d => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const copy = el("button"); copy.type = "button"; copy.innerHTML = icon("M9 9h10v11H9zM5 15V4h10") + "<span>Copy</span>"; copy.setAttribute("aria-label", "Copy this answer");
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(turn.a); copy.lastChild.textContent = "Copied"; } catch (e) { copy.lastChild.textContent = "Select and copy"; } setTimeout(() => { copy.lastChild.textContent = "Copy"; }, 1600); };
+    row.append(copy);
+    const changed = used.reads.some(x => x.r && x.r.table_changed) || turn.steps.some(x => x.name === "make_table" || x.name === "_undo");
+    if (!changed && turn.how !== "none") { const again = el("button", "regen"); again.type = "button"; again.innerHTML = icon("M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5") + "<span>Regenerate</span>"; again.setAttribute("aria-label", "Ask this again for a fresh answer");
+      again.onclick = () => { if (S.busy || S.log[S.log.length - 1] !== turn) return; const ms = [...thread().querySelectorAll(".msg")]; ms.slice(-2).forEach(m => m.remove()); S.log.pop(); S.memory = S.memory.slice(0, -2); S.turns = Math.max(0, S.turns - 1); ask(turn.q); };
+      row.append(again); }
+    ai.col.append(row);
+  }
+  /* a saved chat, opened again: read the file afresh, then replay each answer's steps on it. No AI call. */
+  async function restore(chat) {
+    if (S.busy || !chat) return;
+    fresh(); const src = chat.source || {}, go = $("#fc-go");
+    S.busy = true; S.restoring = chat; go.disabled = true;
+    try {
+      if (src.blob) await open(new File([src.blob], src.name || chat.name || "file", { type: src.blob.type || "" }));
+      else if (src.raw) await open({ name: chat.name, size: 0 }, { table: src.raw });
+      if (!S.kind) {                                                    // the file was too large to keep, or could not be read again: the words are still here
+        $("#filechat").classList.add("has-file"); $("#drop").classList.add("small"); $("#fc-file").textContent = chat.name || "Saved chat"; $("#fc-meta").textContent = "Saved chat, without its file";
+        const w = bubble("ai"); w.b.append(mdLite(`This chat was about **${chat.name || "a file"}**, which was too large to keep in the browser. Its answers are below. Attach the file again to carry on.`));
+        chat.turns.forEach(t => { const me = bubble("user"); me.b.append(el("p", "you", t.q)); const ai = bubble("ai"), text = el("div", "aitext"); ai.b.classList.add("roomy"); text.append(mdLite(t.a)); ai.b.append(text); });
+        if (typeof Chats !== "undefined") Chats.setActive(chat.id); return;
+      }
+      const wait = typing(); wait.lastChild.textContent = "Opening this chat"; thread().append(wait);
+      for (const t of chat.turns) {
+        const me = bubble("user"); me.b.append(el("p", "you", t.q));
+        const ai = bubble("ai"), viz = el("div", "vizzes"), text = el("div", "aitext"), used = { reads: [], usd: 0, box: viz, say: s => { wait.lastChild.textContent = s; } }; ai.b.classList.add("roomy"); ai.b.append(viz, text); thread().append(wait);
+        if (t.how === "builtin" && S.kind === "table") { try { builtinTable(t.q, viz); } catch (e) { /* the words below still stand */ } }
+        for (const st of t.steps || []) {
+          if (st.name === "_undo") { try { const r = await Py.undo(); if (r && r.table) { await adopt(r.table, T.name, T.format, false); header(); const c = viz.querySelector(".changed"); if (c) c.replaceChildren(el("b", "", "Undone"), el("span", "", `The table is back to ${T.n.toLocaleString("en-US")} rows × ${T.cols.length} columns.`)); } } catch (e) { /* left as it is */ } }
+          else await runTool(st.name, st.args, used);
+        }
+        text.append(mdLite(t.a)); if (t.note) ai.b.prepend(el("p", "ainote", t.note));
+        if (t.how !== "none") ai.b.append(el("p", "ainote", t.how === "hosted" ? hostedNote(used, !!t.picture) : HOW_NOTE[t.how] || HOW_NOTE.builtin));
+        evidence(ai.col, used); S.log.push(t); actions(ai, t, used);
+      }
+      wait.remove(); S.turns = S.log.length;
+      S.memory = S.log.slice(-3).flatMap(t => [{ role: "user", content: t.q.slice(0, 1150) }, { role: "assistant", content: String(t.a).slice(0, 7000) }]).slice(-6);
+      if (typeof Chats !== "undefined") Chats.setActive(chat.id); scrollDown();
+    } catch (e) { console.warn("chat not reopened", e); }
+    finally { S.busy = false; S.restoring = null; go.disabled = false; }
+  }
+  /* a clean page: the greeting, no file */
+  function fresh() { if (S.busy && AI.stop) AI.stop.abort(); reset(); T = null; $("#work").hidden = true; $("#docwork").hidden = true; const st = $("#status"); if (st) { st.hidden = true; st.textContent = ""; } const py = $("#fc-py"); if (py) py.hidden = true; }
+
+  function reset() { S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
     if (!S.kind) {                                                      // no file yet: say how, and offer the world's data instead
@@ -510,10 +573,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       }
       wait.remove(); text.replaceChildren(mdLite(res.text)); if (res.after) text.append(res.after);
       if (note) ai.b.prepend(el("p", "ainote", note));
-      const py = used.reads.some(x => x.name === "run_python" && !x.r.error);
-      if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? (S.kind === "image" || used.reads.some(x => x.name === "make_table") ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : py ? "Every figure was computed in your browser by the Python code below, which the AI wrote; the AI then worded the answer. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.") : how === "local" ? "Written by the small model on this device, with every figure checked against your file. Nothing left this device." : "Read straight from your file, with no AI. Nothing left this device."));
+      if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : how === "local" ? HOW_NOTE.local : HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
-      S.log.push({ q: question, a: res.text, how, code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()) });
+      const turn = { q: question, a: res.text, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => ({ name: x.name, args: x.args })) };
+      S.log.push(turn); actions(ai, turn, used); persist();
     } catch (e) {
       wait.remove();
       if (e.reason === "stopped") { if (!text.textContent) text.replaceChildren(el("p", "hint", "Stopped.")); else text.append(el("p", "hint", "Stopped.")); }
@@ -558,6 +621,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
   function start(kind) {
     S.kind = kind; S.memory = []; S.log = []; S.brief = null; S.turns = 0; AI.memory = []; saveMenu(false);
+    const name0 = kind === "document" ? S.doc.name : kind === "image" ? S.img.name : T.name;
+    S.chat = S.restoring ? { id: S.restoring.id, created: S.restoring.created, name: S.restoring.name, kind: S.restoring.kind, source: S.restoring.source } : { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), created: Date.now(), name: name0, kind, source: source(kind) };
+    if (!S.restoring && typeof Chats !== "undefined") Chats.setActive(null);
     const sec = $("#filechat"); sec.hidden = false; sec.classList.add("has-file"); thread().replaceChildren(); $("#drop").classList.add("small");
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
     if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
@@ -584,7 +650,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       }
       if (!data || data.length > 1500000) throw new Error("That image is too large to send. Crop it or save a smaller copy and try again.");
       if (S.img && S.img.url) URL.revokeObjectURL(S.img.url);
-      S.img = { name: file.name || "image", w, h, ow: im.naturalWidth, oh: im.naturalHeight, data, type: "image/jpeg", format: "JPEG", url, bytes: file.size || 0 }; S.doc = null; T = null;
+      S.img = { name: file.name || "image", w, h, ow: im.naturalWidth, oh: im.naturalHeight, data, type: "image/jpeg", format: "JPEG", url, bytes: file.size || 0, file }; S.doc = null; T = null;
       st(""); $("#work").hidden = true; $("#docwork").hidden = true;
       start("image"); $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     } catch (e) { console.warn("image not opened", e && e.message); st(e && e.message && /\.$/.test(e.message) ? e.message : "That image could not be opened.", true); }
@@ -654,5 +720,5 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     badge();
   })();
 
-  return { isDocument, isImage, openDocument, openImage, onTable, reset, search, readDocument, builtinTable, TOOLS, brief, S, ask, reportMarkdown };
+  return { isDocument, isImage, openDocument, openImage, onTable, reset, fresh, restore, search, readDocument, builtinTable, TOOLS, brief, S, ask, reportMarkdown };
 })();

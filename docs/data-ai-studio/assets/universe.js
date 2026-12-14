@@ -57,7 +57,7 @@
     var want = studio && studio.classList.contains("has-file") ? 0 : 1; show += (want - show) * (want ? 0.08 : 0.16); if (show < 0.01 || !greet) return;
     if (want) {
       var g = (kick || greet).getBoundingClientRect(), g2 = greet.getBoundingClientRect(), nav = 64, room = g.top - nav;
-      if (g.height) at = { cx: W / 2, cy: Math.max(nav + 46, g.top - Math.max(40, Math.min(92, room * 0.52))), R: Math.min(W * (PHONE ? 0.62 : 0.4), 520), dim: room < 70 ? 0.6 : 1, y0: g.top - 34, y1: g.top + 10, sy: sy };
+      if (g.height) at = { cx: g2.left + g2.width / 2, cy: Math.max(nav + 46, g.top - Math.max(40, Math.min(92, room * 0.52))), R: Math.min(Math.max(g2.width, 300) * (PHONE ? 0.66 : 0.6), W * 0.5, 520), dim: room < 70 ? 0.6 : 1, y0: g.top - 34, y1: g.top + 10, sy: sy };
     }
     if (!at || at.cy < -200 || at.cy > H + 200) return;
     var R = at.R, cx = at.cx, cy = at.cy - (sy - at.sy), alpha = show * at.dim * (dark ? 1 : 0.6), y0 = at.y0, y1 = at.y1;
