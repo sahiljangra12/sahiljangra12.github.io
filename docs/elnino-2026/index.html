@@ -14,10 +14,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/elnino-2026/assets/img/icon-180.png">
+<link rel="manifest" href="/elnino-2026/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="El Niño 2026">
 <link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=6">
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=10">
 
-<script defer src="/elnino-2026/assets/site.js?v=6"></script>
+<script defer src="/elnino-2026/assets/site.js?v=10"></script>
 <script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-page="home">
@@ -25,6 +30,7 @@
 <header class="top"><div class="wrap">
 <a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
 <nav class="nav" aria-label="Sections"><a href="/elnino-2026/" aria-current=page>Overview</a><a href="/elnino-2026/where/">Where you live</a><a href="/elnino-2026/myths/">Myths</a><a href="/elnino-2026/numbers/">Two numbers</a><a href="/elnino-2026/food/">Food and farming</a><a href="/elnino-2026/tracker/">Live tracker</a><a href="/elnino-2026/analysis/">Our analysis</a><a href="/elnino-2026/sources/">Sources</a></nav>
+<span class="here">Overview</span>
 </div></header>
 <main id="main">
 
@@ -56,6 +62,49 @@
 <div class="btns"><a class="btn line" href="/elnino-2026/tracker/">See every index</a><a class="btn line" href="/elnino-2026/analysis/">How it compares with 1982, 1997 and 2015</a></div>
 </div></section>
 
+<section class="dark band"><div class="wrap">
+<p class="kicker">How it works</p>
+<h2>Slide from a normal year to El Niño.</h2>
+<p class="lede">A cut through the Pacific along the equator, Asia on the left and the Americas on the right. Drag the slider or tap a button and watch three things change.</p>
+<div class="mech reveal" id="mech" style="margin-top:28px">
+<svg viewBox="0 0 400 270" role="img" aria-label="Cross-section of the equatorial Pacific showing winds, warm water and rain">
+<defs><linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1730"/><stop offset="1" stop-color="#1b3358"/></linearGradient><linearGradient id="g-warm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8a4c"/><stop offset="1" stop-color="#f0b267"/></linearGradient><radialGradient id="g-pool"><stop offset="0" stop-color="#ff3b1f" stop-opacity=".95"/><stop offset="1" stop-color="#ff3b1f" stop-opacity="0"/></radialGradient></defs>
+<rect width="400" height="150" fill="url(#g-sky)"/>
+<rect y="150" width="400" height="120" fill="#123a6b"/>
+<path id="m-warm" fill="url(#g-warm)" opacity=".92"/>
+<ellipse id="m-pool" cy="176" ry="24" fill="url(#g-pool)"/>
+<rect y="148" width="400" height="3" fill="#cfe3ff" opacity=".5"/>
+<g id="m-up"><path d="M372 246 L372 196 M364 206 L372 196 L380 206" stroke="#8fc0ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text id="m-cold" x="356" y="262" font-size="10" fill="#b9d4ff" text-anchor="end" font-family="Inter,sans-serif" font-weight="600">cold water rises</text>
+<g id="m-cloud"><ellipse cx="14" cy="52" rx="26" ry="13" fill="#dfe7f5"/><ellipse cx="36" cy="46" rx="22" ry="15" fill="#eef2fa"/><ellipse cx="54" cy="54" rx="20" ry="11" fill="#d5deee"/><path d="M12 72 L8 86 M28 72 L24 86 M44 72 L40 86 M58 72 L54 86" stroke="#8fc0ff" stroke-width="2.4" stroke-linecap="round"/></g>
+<g id="m-wind"></g>
+<text x="8" y="18" font-size="10.5" fill="#c9d0dd" font-family="Inter,sans-serif" font-weight="700" letter-spacing="1">ASIA · AUSTRALIA</text>
+<text x="392" y="18" font-size="10.5" fill="#c9d0dd" text-anchor="end" font-family="Inter,sans-serif" font-weight="700" letter-spacing="1">THE AMERICAS</text>
+<text x="8" y="140" font-size="9.5" fill="#9aa4b8" font-family="Inter,sans-serif">surface wind</text>
+<text x="8" y="262" font-size="9.5" fill="#b9d4ff" font-family="Inter,sans-serif">deep, cold ocean</text>
+</svg>
+<div class="row"><div class="seg" role="group" aria-label="Choose a state"><button data-v="0" aria-pressed="true">Normal year</button><button data-v="1" aria-pressed="false">El Niño</button></div><input type="range" min="0" max="100" value="0" aria-label="Slide from a normal year to El Niño"></div>
+<div class="read"><div><b>Trade winds</b><span id="m-r1">Strong, east to west</span></div><div><b>Warm water</b><span id="m-r2">Piled up in the west</span></div><div><b>Heavy rain</b><span id="m-r3">Over Indonesia and Australia</span></div></div>
+</div>
+<p style="color:#9aa4b8;font-size:.88rem;margin-top:14px">A simplified diagram, not to scale and not plotted from data.</p>
+</div></section>
+
+<section class="band soft"><div class="wrap">
+<p class="kicker">How 2026 unfolded</p>
+<h2>From a neutral start to a record index.</h2>
+<p class="lede">Each card shows what was reported at the time and what NOAA's three-month index stood at.</p>
+<div class="tl" tabindex="0" aria-label="Timeline of the 2026 El Niño">
+<article><time>January 2026</time><h3>A neutral start</h3><p>After a La Niña year, the tropical Pacific began 2026 near neutral.</p><p class="basis"><a href="https://wmo.int/media/news/wmo-likelihood-increases-of-el-nino" rel="noopener">WMO news, 24 April 2026</a></p><p class="then">Index then: <span data-oni="DJF-2026">…</span></p></article>
+<article><time>March–April</time><h3>Westerly wind bursts</h3><p>A run of westerly bursts in the western Pacific, helped by twin cyclones, began pushing warm water east.</p><p class="basis"><a href="https://yaleclimateconnections.org/2026/04/a-powerhouse-el-nino-event-appears-to-be-brewing-for-2026-27/" rel="noopener">Yale Climate Connections, April 2026</a></p><p class="then">Index then: <span data-oni="MAM-2026">…</span></p></article>
+<article><time>24 April</time><h3>WMO: El Niño is coming</h3><p>WMO said an El Niño was expected to develop from mid-2026, with models strongly aligned.</p><p class="basis"><a href="https://wmo.int/media/news/wmo-likelihood-increases-of-el-nino" rel="noopener">WMO news, 24 April 2026</a></p><p class="then">Index then: <span data-oni="AMJ-2026">…</span></p></article>
+<article><time>3 September</time><h3>"Very strong" on the way</h3><p>WMO said El Niño was firmly established and would intensify into a very strong event.</p><p class="basis"><a href="https://wmo.int/news/media-centre/el-nino-set-become-very-strong-raising-risks-of-extreme-weather-2027" rel="noopener">WMO El Niño/La Niña Update, September 2026</a></p><p class="then">Index then: <span data-oni="JAS-2026">…</span></p></article>
+<article><time>October</time><h3>Winds reversed for months</h3><p>Some western Pacific islands reported westerly winds for months, not the usual short bursts.</p><p class="basis"><a href="https://www.swellnet.com/news/swellnet-analysis/2026/10/06/el-nino-flips-trade-winds-their-head" rel="noopener">Swellnet, October 2026</a></p><p class="then">Index then: <span data-oni="ASO-2026">…</span></p></article>
+<article><time>12 November</time><h3>NOAA: still strengthening</h3><p>NOAA said El Niño continued to strengthen, with a strong to very strong event likely.</p><p class="basis"><a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" rel="noopener">NOAA CPC discussion</a></p><p class="then">Index then: <span data-oni="SON-2026">…</span></p></article>
+<article><time>10 December</time><h3>Near the peak</h3><p>NOAA expects the peak within a month or two. WMO says the event will last until at least March 2027.</p><p class="basis"><a href="https://wmo.int/media/press-release/record-breaking-el-nino-set-continue-until-least-march-2027" rel="noopener">WMO press release, December 2026</a></p><p class="then">Latest index: <span data-oni="latest">…</span></p></article>
+</div>
+<p class="swipe">Swipe or scroll sideways for more.</p>
+</div></section>
+
 <section class="dark band"><div class="wrap split">
 <div>
 <p class="kicker">The film</p>
@@ -79,7 +128,22 @@
 </div>
 </div></section>
 
-<section class="band"><div class="wrap narrow prose">
+<section class="band"><div class="wrap">
+<p class="kicker">Words you will see</p>
+<h2>A one-minute glossary.</h2>
+<div class="gloss">
+<details><summary>El Niño</summary><p>A months-long warming of the central and eastern tropical Pacific, with weaker trade winds above it. It shifts rainfall and temperature patterns around the world.</p></details>
+<details><summary>Trade winds</summary><p>The steady winds that blow from east to west along the equator. When they weaken or reverse, warm water spreads east.</p></details>
+<details><summary>Niño-3.4</summary><p>The patch of the central Pacific (5°N–5°S, 170°W–120°W) that scientists use as the main thermometer for El Niño.</p></details>
+<details><summary>Anomaly</summary><p>The difference from normal. "+2 °C" means two degrees warmer than the long-term average for that time of year.</p></details>
+<details><summary>ONI</summary><p>The Oceanic Niño Index: the Niño-3.4 anomaly averaged over three months. 0.5 °C or more is El Niño. 2.0 °C or more is very strong.</p></details>
+<details><summary>Relative ONI</summary><p>The ONI with the warmth of the whole tropical ocean taken out, leaving only how much warmer the patch is than its surroundings.</p></details>
+<details><summary>Jet stream</summary><p>A fast river of air high above the ground that steers storms. El Niño tends to pull it south over North America in winter.</p></details>
+<details><summary>La Niña</summary><p>The opposite phase: a cooler central Pacific and stronger trade winds. It often follows a strong El Niño.</p></details>
+</div>
+</div></section>
+
+<section class="band soft"><div class="wrap narrow prose">
 <p class="kicker">What to do</p>
 <h2>Three things worth doing this month.</h2>
 <ul>
@@ -90,6 +154,7 @@
 <div class="note"><b>How to read this site</b>Numbers marked <span class="tag live-l">Live</span> are read from NOAA files every day. Everything else is cited to its source on the <a href="/elnino-2026/sources/">sources page</a>. The three actions above are our own general suggestions.</div>
 </div></section>
 
+<section class="band tight soft"><div class="wrap"><div class="pager"><span></span><a class="next" href="/elnino-2026/where/"><small>Next →</small><b>Where you live</b></a></div><div class="btns"><button class="btn line" data-share>Share this page</button><a class="btn line" href="#main">Back to top</a></div></div></section>
 </main>
 <footer class="foot"><div class="wrap">
 <div>
@@ -102,5 +167,8 @@
 <small><a href="/">sahiljangra12.github.io</a> · Sahil Lab, Baltimore</small>
 </div>
 </div></footer>
+<nav class="tabbar" aria-label="Quick sections"><a href="/elnino-2026/" aria-current=page><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a><a href="/elnino-2026/where/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Regions</a><a href="/elnino-2026/tracker/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 4-8 5 9"/><path d="M3 21h18"/></svg>Tracker</a><a href="/elnino-2026/analysis/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Analysis</a><button id="more" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button></nav>
+<div class="sheet-bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="All sections"><a href="/elnino-2026/" aria-current=page>Overview<span>→</span></a><a href="/elnino-2026/where/">Where you live<span>→</span></a><a href="/elnino-2026/myths/">Myths<span>→</span></a><a href="/elnino-2026/numbers/">Two numbers<span>→</span></a><a href="/elnino-2026/food/">Food and farming<span>→</span></a><a href="/elnino-2026/tracker/">Live tracker<span>→</span></a><a href="/elnino-2026/analysis/">Our analysis<span>→</span></a><a href="/elnino-2026/sources/">Sources<span>→</span></a><button data-share>Share this page <span>↗</span></button></div>
 </body>
 </html>

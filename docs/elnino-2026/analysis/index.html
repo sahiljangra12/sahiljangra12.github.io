@@ -14,10 +14,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/elnino-2026/assets/img/icon-180.png">
+<link rel="manifest" href="/elnino-2026/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="El Niño 2026">
 <link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=6">
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=10">
 <link rel="stylesheet" href="/elnino-2026/assets/vendor/katex/katex.min.css"><script defer src="/elnino-2026/assets/vendor/katex/katex.min.js"></script><script defer src="/elnino-2026/assets/vendor/katex/auto-render.min.js"></script>
-<script defer src="/elnino-2026/assets/site.js?v=6"></script>
+<script defer src="/elnino-2026/assets/site.js?v=10"></script>
 <script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-page="analysis">
@@ -25,6 +30,7 @@
 <header class="top"><div class="wrap">
 <a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
 <nav class="nav" aria-label="Sections"><a href="/elnino-2026/">Overview</a><a href="/elnino-2026/where/">Where you live</a><a href="/elnino-2026/myths/">Myths</a><a href="/elnino-2026/numbers/">Two numbers</a><a href="/elnino-2026/food/">Food and farming</a><a href="/elnino-2026/tracker/">Live tracker</a><a href="/elnino-2026/analysis/" aria-current=page>Our analysis</a><a href="/elnino-2026/sources/">Sources</a></nav>
+<span class="here">Our analysis</span>
 </div></header>
 <main id="main">
 <section class="dark page-hero"><div class="wrap"><p class="kicker">06 · Our analysis</p><h1>This event against the three before it.</h1><p class="lede" style="margin-top:20px">Only three El Niños since 1950 reached "very strong": 1982–83, 1997–98 and 2015–16. We lined this one up against them using NOAA's raw index. Everything on this page is computed in your browser from today's data.</p></div></section>
@@ -32,7 +38,10 @@
 <p class="kicker">What we found</p>
 <h2>Findings, written from today's numbers</h2>
 <ul class="prose" id="findings" style="font-size:1.08rem;max-width:50em;padding-left:1.2em"><li>Loading…</li></ul>
-<div class="chart-box reveal"><h3>Four very strong El Niños, side by side</h3><p class="sub">ONI through the onset year and the year after ("+1"). Each point is a three-month average, labelled by its middle month. The red line is 2026–27 so far.</p><div class="chart" id="c-events"></div><div class="legend" id="l-events"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX · COMPUTED BY SAHIL LAB · REFRESHED <span data-v="updated">…</span></p></div>
+<div class="chart-box reveal"><h3>Four very strong El Niños, side by side (<span id="ruler-name">ONI</span>)</h3>
+<div class="ctrl"><div class="seg" id="s-ruler" role="group" aria-label="Which index"><button data-v="oni" aria-pressed="true">ONI</button><button data-v="roni" aria-pressed="false">Relative ONI</button></div>
+<div id="g-events" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="1982" aria-pressed="true" style="--c:#8a6fd1"><i></i>1982–83</button><button class="tog" data-v="1997" aria-pressed="true" style="--c:#1f6fd6"><i></i>1997–98</button><button class="tog" data-v="2015" aria-pressed="true" style="--c:#0f9d76"><i></i>2015–16</button></div>
+<label for="pick-year">Add another El Niño:</label><select id="pick-year"><option value="0">None</option></select></div><p class="sub">ONI through the onset year and the year after ("+1"). Each point is a three-month average, labelled by its middle month. The red line is 2026–27 so far.</p><div class="chart" id="c-events"></div><div class="legend" id="l-events"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX · COMPUTED BY SAHIL LAB · REFRESHED <span data-v="updated">…</span></p></div>
 <h2 style="margin-top:48px">The four events in numbers</h2>
 <div class="tbl-wrap"><table><thead><tr><th>Event</th><th class="num">Peak ONI (°C)</th><th>Peak season</th><th class="num">Peak RONI (°C)</th><th class="num">ONI − RONI</th><th class="num">Spring-to-autumn rise</th><th class="num">One year later</th></tr></thead><tbody id="t-events"><tr><td colspan="7">Loading…</td></tr></tbody></table></div>
 <h2 style="margin-top:48px">The ten highest ONI values on record</h2>
@@ -58,6 +67,7 @@
 </ul>
 <p class="basis">These two are planned and not yet published.</p>
 </div></section>
+<section class="band tight soft"><div class="wrap"><div class="pager"><a href="/elnino-2026/tracker/"><small>← Previous</small><b>Live tracker</b></a><a class="next" href="/elnino-2026/sources/"><small>Next →</small><b>Sources</b></a></div><div class="btns"><button class="btn line" data-share>Share this page</button><a class="btn line" href="#main">Back to top</a></div></div></section>
 </main>
 <footer class="foot"><div class="wrap">
 <div>
@@ -70,5 +80,8 @@
 <small><a href="/">sahiljangra12.github.io</a> · Sahil Lab, Baltimore</small>
 </div>
 </div></footer>
+<nav class="tabbar" aria-label="Quick sections"><a href="/elnino-2026/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a><a href="/elnino-2026/where/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Regions</a><a href="/elnino-2026/tracker/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 4-8 5 9"/><path d="M3 21h18"/></svg>Tracker</a><a href="/elnino-2026/analysis/" aria-current=page><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Analysis</a><button id="more" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button></nav>
+<div class="sheet-bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="All sections"><a href="/elnino-2026/">Overview<span>→</span></a><a href="/elnino-2026/where/">Where you live<span>→</span></a><a href="/elnino-2026/myths/">Myths<span>→</span></a><a href="/elnino-2026/numbers/">Two numbers<span>→</span></a><a href="/elnino-2026/food/">Food and farming<span>→</span></a><a href="/elnino-2026/tracker/">Live tracker<span>→</span></a><a href="/elnino-2026/analysis/" aria-current=page>Our analysis<span>→</span></a><a href="/elnino-2026/sources/">Sources<span>→</span></a><button data-share>Share this page <span>↗</span></button></div>
 </body>
 </html>

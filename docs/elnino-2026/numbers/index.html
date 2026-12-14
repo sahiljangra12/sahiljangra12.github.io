@@ -14,10 +14,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/elnino-2026/assets/img/icon-180.png">
+<link rel="manifest" href="/elnino-2026/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="El Niño 2026">
 <link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=6">
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=10">
 <link rel="stylesheet" href="/elnino-2026/assets/vendor/katex/katex.min.css"><script defer src="/elnino-2026/assets/vendor/katex/katex.min.js"></script><script defer src="/elnino-2026/assets/vendor/katex/auto-render.min.js"></script>
-<script defer src="/elnino-2026/assets/site.js?v=6"></script>
+<script defer src="/elnino-2026/assets/site.js?v=10"></script>
 <script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body data-page="numbers">
@@ -25,6 +30,7 @@
 <header class="top"><div class="wrap">
 <a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
 <nav class="nav" aria-label="Sections"><a href="/elnino-2026/">Overview</a><a href="/elnino-2026/where/">Where you live</a><a href="/elnino-2026/myths/">Myths</a><a href="/elnino-2026/numbers/" aria-current=page>Two numbers</a><a href="/elnino-2026/food/">Food and farming</a><a href="/elnino-2026/tracker/">Live tracker</a><a href="/elnino-2026/analysis/">Our analysis</a><a href="/elnino-2026/sources/">Sources</a></nav>
+<span class="here">Two numbers</span>
 </div></header>
 <main id="main">
 <section class="dark page-hero"><div class="wrap"><p class="kicker">03 · Two numbers</p><h1>"Strongest since 1950" and "1 in 4 odds of a record". Both are right.</h1><p class="lede" style="margin-top:20px">The World Meteorological Organization and NOAA are describing the same ocean with two different rulers. Here is how each ruler works, with the live values.</p></div></section>
@@ -46,6 +52,19 @@
 <p>The whole tropical ocean is warmer than it used to be. So part of any big ONI number is warmth the patch shares with the rest of the tropics. The Relative ONI, or RONI, takes that part out:</p>
 <div class="formula">$$\mathrm{RONI}_t = c\,\big(\mathrm{ONI}_t - \bar{A}^{\,\text{tropics}}_t\big)$$<p class="plain"><b>In plain words:</b> RONI = patch warmth minus the average warmth of the whole tropical ocean belt (20°S to 20°N), then rescaled by a constant \(c\) so that it swings about as widely as the ONI.</p></div>
 <p>The atmosphere responds to contrast: a patch that is warmer than its surroundings. That is why NOAA now leans on the relative index to judge strength.</p>
+<h2>Try it</h2>
+<p>The top bar is today's real ONI. Drag the slider to change how warm the rest of the tropics is, and watch the contrast shrink or grow.</p>
+<div class="demo" id="demo">
+<label for="d-s" style="font-weight:700">How much warmer than normal is the rest of the tropics?</label>
+<input id="d-s" type="range" min="0" max="120" value="50">
+<div class="bars">
+<div><span>The patch (ONI)</span><i id="d-p" style="--c:#10131a"></i><b id="d-pv">…</b></div>
+<div><span>Rest of the tropics</span><i id="d-t" style="--c:#8b94a6"></i><b id="d-tv">…</b></div>
+<div><span>Contrast</span><i id="d-c" style="--c:#d8361a"></i><b id="d-cv">…</b></div>
+</div>
+<div class="btns" style="margin-top:16px"><button class="btn line" id="d-reset">Reset to today's gap</button></div>
+<p class="basis" style="margin:12px 0 0">Today's gap between the two indices is <span id="d-gap">…</span>. A simplified picture. The real Relative ONI also rescales the result, so the slider only approximates it.</p>
+</div>
 </div></section>
 
 <section class="band soft"><div class="wrap">
@@ -62,6 +81,7 @@
 <p class="lede" id="verdict" style="color:var(--text)"></p>
 <div class="note"><b>One more difference</b>WMO's headline also draws on forecasts of sea-surface temperature for the coming months, while the table above uses only values already measured. A forecast and a measurement can differ.</div>
 </div></section>
+<section class="band tight soft"><div class="wrap"><div class="pager"><a href="/elnino-2026/myths/"><small>← Previous</small><b>Myths</b></a><a class="next" href="/elnino-2026/food/"><small>Next →</small><b>Food and farming</b></a></div><div class="btns"><button class="btn line" data-share>Share this page</button><a class="btn line" href="#main">Back to top</a></div></div></section>
 </main>
 <footer class="foot"><div class="wrap">
 <div>
@@ -74,5 +94,8 @@
 <small><a href="/">sahiljangra12.github.io</a> · Sahil Lab, Baltimore</small>
 </div>
 </div></footer>
+<nav class="tabbar" aria-label="Quick sections"><a href="/elnino-2026/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a><a href="/elnino-2026/where/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Regions</a><a href="/elnino-2026/tracker/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 4-8 5 9"/><path d="M3 21h18"/></svg>Tracker</a><a href="/elnino-2026/analysis/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Analysis</a><button id="more" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button></nav>
+<div class="sheet-bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="All sections"><a href="/elnino-2026/">Overview<span>→</span></a><a href="/elnino-2026/where/">Where you live<span>→</span></a><a href="/elnino-2026/myths/">Myths<span>→</span></a><a href="/elnino-2026/numbers/" aria-current=page>Two numbers<span>→</span></a><a href="/elnino-2026/food/">Food and farming<span>→</span></a><a href="/elnino-2026/tracker/">Live tracker<span>→</span></a><a href="/elnino-2026/analysis/">Our analysis<span>→</span></a><a href="/elnino-2026/sources/">Sources<span>→</span></a><button data-share>Share this page <span>↗</span></button></div>
 </body>
 </html>

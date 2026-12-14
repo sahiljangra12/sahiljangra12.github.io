@@ -10,7 +10,7 @@ import os, html
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'elnino-2026')
 R = '/elnino-2026/'
 SITE = 'https://sahiljangra12.github.io' + R
-V = '6'   # bump to refresh cached css/js
+V = '10'   # bump to refresh cached css/js
 
 NAV = [('', 'Overview', 'home'), ('where/', 'Where you live', 'where'), ('myths/', 'Myths', 'myths'), ('numbers/', 'Two numbers', 'numbers'),
        ('food/', 'Food and farming', 'food'), ('tracker/', 'Live tracker', 'tracker'), ('analysis/', 'Our analysis', 'analysis'), ('sources/', 'Sources', 'sources')]
@@ -26,11 +26,19 @@ S = {  # sources used across pages
     'swe': ('Severe Weather Europe, November 2026 (ERA5 wind ranking)', 'https://www.severe-weather.eu/long-range-2/super-el-nino-2026-2027-breaking-records-pacific-anomaly-seasonal-impact-winter-forecast-explorer-united-states-canada-europe-fa/'),
     'iir': ('Industrial Info Resources, winter energy outlook', 'https://www.industrialinfo.com/news/article/powerful-el-nio-shapes-north-american-winter-energy-outlook--365377'),
     'iizumi': ('Iizumi et al. (2014), Nature Communications 5:3712', 'https://www.doi.org/10.1038/ncomms4712'),
+    'wmo_apr': ('WMO news, 24 April 2026', 'https://wmo.int/media/news/wmo-likelihood-increases-of-el-nino'),
     'snow': ('SnowBrains report on the 10 December 2026 NOAA update', 'https://snowbrains.com/noaa-el-nino-update-december-2026/'),
 }
 def a(k, text=None): return f'<a href="{S[k][1]}" rel="noopener">{text or S[k][0]}</a>'
 
 def page(slug, key, title, desc, body, math=False):
+    here = next(t for s_, t, k in NAV if k == key)
+    ICON = {'home': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', 'where': '<path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', 'tracker': '<path d="M3 17l5-6 4 3 4-8 5 9"/><path d="M3 21h18"/>', 'analysis': '<path d="M5 20V10M12 20V4M19 20v-7"/>'}
+    TAB = [('', 'Home', 'home'), ('where/', 'Regions', 'where'), ('tracker/', 'Tracker', 'tracker'), ('analysis/', 'Analysis', 'analysis')]
+    tabs = ''.join(f'<a href="{R}{s_}"{" aria-current=page" if k == key else ""}><svg viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>{t}</a>' for s_, t, k in TAB)
+    sheet = ''.join(f'<a href="{R}{s_}"{" aria-current=page" if k == key else ""}>{t}<span>→</span></a>' for s_, t, k in NAV)
+    idx = [k for _, _, k in NAV].index(key); prv = NAV[idx - 1] if idx > 0 else None; nxt = NAV[idx + 1] if idx < len(NAV) - 1 else None
+    pager = '<section class="band tight soft"><div class="wrap"><div class="pager">' + (f'<a href="{R}{prv[0]}"><small>← Previous</small><b>{prv[1]}</b></a>' if prv else '<span></span>') + (f'<a class="next" href="{R}{nxt[0]}"><small>Next →</small><b>{nxt[1]}</b></a>' if nxt else '<span></span>') + '</div><div class="btns"><button class="btn line" data-share>Share this page</button><a class="btn line" href="#main">Back to top</a></div></div></section>'
     nav = ''.join(f'<a href="{R}{s}"{" aria-current=page" if k == key else ""}>{t}</a>' for s, t, k in NAV)
     katex = (f'<link rel="stylesheet" href="{R}assets/vendor/katex/katex.min.css">'
              f'<script defer src="{R}assets/vendor/katex/katex.min.js"></script>'
@@ -51,6 +59,11 @@ def page(slug, key, title, desc, body, math=False):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="{R}assets/img/icon-180.png">
+<link rel="manifest" href="{R}manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="El Niño 2026">
 <link rel="preload" href="{R}assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{R}assets/site.css?v={V}">
 {katex}
@@ -62,9 +75,11 @@ def page(slug, key, title, desc, body, math=False):
 <header class="top"><div class="wrap">
 <a class="brand" href="{R}">SAHIL LAB <span>EL NIÑO 2026</span></a>
 <nav class="nav" aria-label="Sections">{nav}</nav>
+<span class="here">{here}</span>
 </div></header>
 <main id="main">
 {body}
+{pager}
 </main>
 <footer class="foot"><div class="wrap">
 <div>
@@ -77,6 +92,9 @@ def page(slug, key, title, desc, body, math=False):
 <small><a href="/">sahiljangra12.github.io</a> · Sahil Lab, Baltimore</small>
 </div>
 </div></footer>
+<nav class="tabbar" aria-label="Quick sections">{tabs}<button id="more" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button></nav>
+<div class="sheet-bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="All sections">{sheet}<button data-share>Share this page <span>↗</span></button></div>
 </body>
 </html>
 '''
@@ -116,6 +134,49 @@ home = f'''
 <div class="btns"><a class="btn line" href="{R}tracker/">See every index</a><a class="btn line" href="{R}analysis/">How it compares with 1982, 1997 and 2015</a></div>
 </div></section>
 
+<section class="dark band"><div class="wrap">
+<p class="kicker">How it works</p>
+<h2>Slide from a normal year to El Niño.</h2>
+<p class="lede">A cut through the Pacific along the equator, Asia on the left and the Americas on the right. Drag the slider or tap a button and watch three things change.</p>
+<div class="mech reveal" id="mech" style="margin-top:28px">
+<svg viewBox="0 0 400 270" role="img" aria-label="Cross-section of the equatorial Pacific showing winds, warm water and rain">
+<defs><linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1730"/><stop offset="1" stop-color="#1b3358"/></linearGradient><linearGradient id="g-warm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8a4c"/><stop offset="1" stop-color="#f0b267"/></linearGradient><radialGradient id="g-pool"><stop offset="0" stop-color="#ff3b1f" stop-opacity=".95"/><stop offset="1" stop-color="#ff3b1f" stop-opacity="0"/></radialGradient></defs>
+<rect width="400" height="150" fill="url(#g-sky)"/>
+<rect y="150" width="400" height="120" fill="#123a6b"/>
+<path id="m-warm" fill="url(#g-warm)" opacity=".92"/>
+<ellipse id="m-pool" cy="176" ry="24" fill="url(#g-pool)"/>
+<rect y="148" width="400" height="3" fill="#cfe3ff" opacity=".5"/>
+<g id="m-up"><path d="M372 246 L372 196 M364 206 L372 196 L380 206" stroke="#8fc0ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text id="m-cold" x="356" y="262" font-size="10" fill="#b9d4ff" text-anchor="end" font-family="Inter,sans-serif" font-weight="600">cold water rises</text>
+<g id="m-cloud"><ellipse cx="14" cy="52" rx="26" ry="13" fill="#dfe7f5"/><ellipse cx="36" cy="46" rx="22" ry="15" fill="#eef2fa"/><ellipse cx="54" cy="54" rx="20" ry="11" fill="#d5deee"/><path d="M12 72 L8 86 M28 72 L24 86 M44 72 L40 86 M58 72 L54 86" stroke="#8fc0ff" stroke-width="2.4" stroke-linecap="round"/></g>
+<g id="m-wind"></g>
+<text x="8" y="18" font-size="10.5" fill="#c9d0dd" font-family="Inter,sans-serif" font-weight="700" letter-spacing="1">ASIA · AUSTRALIA</text>
+<text x="392" y="18" font-size="10.5" fill="#c9d0dd" text-anchor="end" font-family="Inter,sans-serif" font-weight="700" letter-spacing="1">THE AMERICAS</text>
+<text x="8" y="140" font-size="9.5" fill="#9aa4b8" font-family="Inter,sans-serif">surface wind</text>
+<text x="8" y="262" font-size="9.5" fill="#b9d4ff" font-family="Inter,sans-serif">deep, cold ocean</text>
+</svg>
+<div class="row"><div class="seg" role="group" aria-label="Choose a state"><button data-v="0" aria-pressed="true">Normal year</button><button data-v="1" aria-pressed="false">El Niño</button></div><input type="range" min="0" max="100" value="0" aria-label="Slide from a normal year to El Niño"></div>
+<div class="read"><div><b>Trade winds</b><span id="m-r1">Strong, east to west</span></div><div><b>Warm water</b><span id="m-r2">Piled up in the west</span></div><div><b>Heavy rain</b><span id="m-r3">Over Indonesia and Australia</span></div></div>
+</div>
+<p style="color:#9aa4b8;font-size:.88rem;margin-top:14px">A simplified diagram, not to scale and not plotted from data.</p>
+</div></section>
+
+<section class="band soft"><div class="wrap">
+<p class="kicker">How 2026 unfolded</p>
+<h2>From a neutral start to a record index.</h2>
+<p class="lede">Each card shows what was reported at the time and what NOAA's three-month index stood at.</p>
+<div class="tl" tabindex="0" aria-label="Timeline of the 2026 El Niño">
+<article><time>January 2026</time><h3>A neutral start</h3><p>After a La Niña year, the tropical Pacific began 2026 near neutral.</p><p class="basis">{a('wmo_apr')}</p><p class="then">Index then: <span data-oni="DJF-2026">…</span></p></article>
+<article><time>March–April</time><h3>Westerly wind bursts</h3><p>A run of westerly bursts in the western Pacific, helped by twin cyclones, began pushing warm water east.</p><p class="basis">{a('yale')}</p><p class="then">Index then: <span data-oni="MAM-2026">…</span></p></article>
+<article><time>24 April</time><h3>WMO: El Niño is coming</h3><p>WMO said an El Niño was expected to develop from mid-2026, with models strongly aligned.</p><p class="basis">{a('wmo_apr')}</p><p class="then">Index then: <span data-oni="AMJ-2026">…</span></p></article>
+<article><time>3 September</time><h3>"Very strong" on the way</h3><p>WMO said El Niño was firmly established and would intensify into a very strong event.</p><p class="basis">{a('wmo_sep')}</p><p class="then">Index then: <span data-oni="JAS-2026">…</span></p></article>
+<article><time>October</time><h3>Winds reversed for months</h3><p>Some western Pacific islands reported westerly winds for months, not the usual short bursts.</p><p class="basis">{a('swell')}</p><p class="then">Index then: <span data-oni="ASO-2026">…</span></p></article>
+<article><time>12 November</time><h3>NOAA: still strengthening</h3><p>NOAA said El Niño continued to strengthen, with a strong to very strong event likely.</p><p class="basis">{a('cpc', 'NOAA CPC discussion')}</p><p class="then">Index then: <span data-oni="SON-2026">…</span></p></article>
+<article><time>10 December</time><h3>Near the peak</h3><p>NOAA expects the peak within a month or two. WMO says the event will last until at least March 2027.</p><p class="basis">{a('wmo')}</p><p class="then">Latest index: <span data-oni="latest">…</span></p></article>
+</div>
+<p class="swipe">Swipe or scroll sideways for more.</p>
+</div></section>
+
 <section class="dark band"><div class="wrap split">
 <div>
 <p class="kicker">The film</p>
@@ -139,7 +200,22 @@ home = f'''
 </div>
 </div></section>
 
-<section class="band"><div class="wrap narrow prose">
+<section class="band"><div class="wrap">
+<p class="kicker">Words you will see</p>
+<h2>A one-minute glossary.</h2>
+<div class="gloss">
+<details><summary>El Niño</summary><p>A months-long warming of the central and eastern tropical Pacific, with weaker trade winds above it. It shifts rainfall and temperature patterns around the world.</p></details>
+<details><summary>Trade winds</summary><p>The steady winds that blow from east to west along the equator. When they weaken or reverse, warm water spreads east.</p></details>
+<details><summary>Niño-3.4</summary><p>The patch of the central Pacific (5°N–5°S, 170°W–120°W) that scientists use as the main thermometer for El Niño.</p></details>
+<details><summary>Anomaly</summary><p>The difference from normal. "+2 °C" means two degrees warmer than the long-term average for that time of year.</p></details>
+<details><summary>ONI</summary><p>The Oceanic Niño Index: the Niño-3.4 anomaly averaged over three months. 0.5 °C or more is El Niño. 2.0 °C or more is very strong.</p></details>
+<details><summary>Relative ONI</summary><p>The ONI with the warmth of the whole tropical ocean taken out, leaving only how much warmer the patch is than its surroundings.</p></details>
+<details><summary>Jet stream</summary><p>A fast river of air high above the ground that steers storms. El Niño tends to pull it south over North America in winter.</p></details>
+<details><summary>La Niña</summary><p>The opposite phase: a cooler central Pacific and stronger trade winds. It often follows a strong El Niño.</p></details>
+</div>
+</div></section>
+
+<section class="band soft"><div class="wrap narrow prose">
 <p class="kicker">What to do</p>
 <h2>Three things worth doing this month.</h2>
 <ul>
@@ -167,8 +243,16 @@ REG = [
  ('dry', 'asia dry', 'South-east Asia and the Pacific islands', 'Hotter and drier', 'Expect warmer conditions with rainfall deficits, heat stress, wildfire risk and marine heatwaves. Fiji has declared drought measures, and Papua New Guinea is a named hotspot.', 'Observed and outlook', a('wmo'), 'Prepare for heat: water, shade and checking on older neighbours. Watch fire and haze alerts.'),
  ('mix', 'asia dry', 'India', 'A weaker monsoon is common, not certain', 'In many El Niño years the June–September monsoon has been weaker than normal, but not in all of them: 1997 brought near-normal rain during a very strong event. We cite no forecast for the 2027 monsoon here.', 'Typical pattern, not a forecast', 'long-term record', 'Wait for the India Meteorological Department\'s monsoon forecast before making planting decisions.'),
 ]
-cards = ''.join(f'''<article class="region {c}" data-g="{g}"><span class="where">{w}</span><h3>{h}</h3><p>{p}</p><div class="do"><b>One thing to do</b>{act}</div><p class="basis"><b>{basis}</b> · {src}</p></article>''' for c, g, w, h, p, basis, src, act in REG)
+cards = ''.join(f'''<article class="region {c}" data-g="{g}" id="r{i}"><span class="where">{w}</span><h3>{h}</h3><p>{p}</p><div class="do"><b>One thing to do</b>{act}</div><p class="basis"><b>{basis}</b> · {src}</p></article>''' for i, (c, g, w, h, p, basis, src, act) in enumerate(REG))
+PINS = [(-92, 31.5), (-98, 47.5), (-104, 40.5), (-78.5, -4), (-71, -31), (-88, 14), (-60, -5), (-55, -30), (38, 3), (25, -22), (112, 4), (79, 21)]
+PCOL = {'wet': '#60a8ff', 'dry': '#ff4e30', 'mix': '#b9a2f5'}
+pins_html = ''.join(f'<button class="pin" style="left:{(lo + 180) / 360 * 100:.2f}%;top:{(60 - la) / 120 * 100:.2f}%;--c:{PCOL[REG[i][0]]}" data-to="r{i}" aria-label="{REG[i][2]}: {REG[i][3]}"><span>{REG[i][2].replace("United States · ", "US ")}</span></button>' for i, (lo, la) in enumerate(PINS))
 where = hero('01 · Where you live', 'What it means where you live.', 'El Niño does not bring one kind of weather. It pushes rain towards some regions and away from others. Pick yours.') + f'''
+<section class="dark band tight" style="padding-top:0"><div class="wrap">
+<p style="color:#c9d0dd;margin:0"><b style="color:#fff">Tap a pin</b> to jump to that region. Blue is wetter, red is drier or warmer, purple is mixed.</p>
+<div class="map-scroll"><div class="map">{pins_html}</div></div>
+<p class="phone-only" style="color:#9aa4b8;font-size:.85rem;margin:10px 0 0">Drag the map sideways to see every region.</p>
+</div></section>
 <section class="band"><div class="wrap">
 <div class="chips" role="group" aria-label="Filter regions">
 <button class="chip" data-f="all" aria-pressed="true">All regions</button><button class="chip" data-f="wet" aria-pressed="false">Wetter</button><button class="chip" data-f="dry" aria-pressed="false">Drier</button><button class="chip" data-f="us" aria-pressed="false">United States</button><button class="chip" data-f="americas" aria-pressed="false">Latin America</button><button class="chip" data-f="africa" aria-pressed="false">Africa</button><button class="chip" data-f="asia" aria-pressed="false">Asia-Pacific</button>
@@ -189,7 +273,10 @@ MY = [
 ]
 myths = hero('02 · Myths', 'Five myths about El Niño.', 'Short answers to the things people most often get wrong. Tap a myth to open it.') + '<section class="band"><div class="wrap narrow">' + ''.join(
     f'<details class="myth"{" open" if i == 0 else ""}><summary><span class="m">MYTH {i + 1}</span><span>{q}</span></summary><div class="a"><span class="f">WHAT THE EVIDENCE SAYS</span><p>{ans}</p><p class="basis">Source: {src}</p></div></details>' for i, (q, ans, src) in enumerate(MY)) + f'''
-<div class="btns"><a class="btn line" href="{R}numbers/">Next: the two numbers that disagree</a></div></div></section>'''
+<h2 style="margin-top:56px">Test yourself</h2>
+<p class="lede">Five quick questions. Nothing is saved.</p>
+<div class="quiz" id="quiz"></div>
+</div></section>'''
 page('myths/', 'myths', 'Five myths about El Niño · Sahil Lab', 'El Niño is not a storm, not the same everywhere, and not a guarantee. Five common myths, answered with sources.', myths)
 
 # ---------------------------------------------------------------- two numbers
@@ -212,6 +299,19 @@ numbers = hero('03 · Two numbers', '"Strongest since 1950" and "1 in 4 odds of 
 <p>The whole tropical ocean is warmer than it used to be. So part of any big ONI number is warmth the patch shares with the rest of the tropics. The Relative ONI, or RONI, takes that part out:</p>
 <div class="formula">$$\\mathrm{{RONI}}_t = c\\,\\big(\\mathrm{{ONI}}_t - \\bar{{A}}^{{\\,\\text{{tropics}}}}_t\\big)$$<p class="plain"><b>In plain words:</b> RONI = patch warmth minus the average warmth of the whole tropical ocean belt (20°S to 20°N), then rescaled by a constant \\(c\\) so that it swings about as widely as the ONI.</p></div>
 <p>The atmosphere responds to contrast: a patch that is warmer than its surroundings. That is why NOAA now leans on the relative index to judge strength.</p>
+<h2>Try it</h2>
+<p>The top bar is today's real ONI. Drag the slider to change how warm the rest of the tropics is, and watch the contrast shrink or grow.</p>
+<div class="demo" id="demo">
+<label for="d-s" style="font-weight:700">How much warmer than normal is the rest of the tropics?</label>
+<input id="d-s" type="range" min="0" max="120" value="50">
+<div class="bars">
+<div><span>The patch (ONI)</span><i id="d-p" style="--c:#10131a"></i><b id="d-pv">…</b></div>
+<div><span>Rest of the tropics</span><i id="d-t" style="--c:#8b94a6"></i><b id="d-tv">…</b></div>
+<div><span>Contrast</span><i id="d-c" style="--c:#d8361a"></i><b id="d-cv">…</b></div>
+</div>
+<div class="btns" style="margin-top:16px"><button class="btn line" id="d-reset">Reset to today's gap</button></div>
+<p class="basis" style="margin:12px 0 0">Today's gap between the two indices is <span id="d-gap">…</span>. A simplified picture. The real Relative ONI also rescales the result, so the slider only approximates it.</p>
+</div>
 </div></section>
 
 <section class="band soft"><div class="wrap">
@@ -279,11 +379,26 @@ tracker = hero('05 · Live tracker', 'The El Niño tracker.', 'Every NOAA index 
 </div>
 <h2 style="margin-top:56px">What changed</h2>
 <ul class="prose" id="changed" style="font-size:1.08rem;max-width:46em;padding-left:1.2em"><li>Loading…</li></ul>
-<div class="chart-box reveal"><h3>Niño-3.4, week by week</h3><p class="sub">Difference from normal, last three years. Red zone: El Niño. Blue zone: La Niña.</p><div class="chart" id="c-weekly"></div><p class="src">SOURCE: NOAA CPC WEEKLY OISST INDICES</p></div>
+<h2 style="margin-top:48px">How strong is it?</h2>
+<p class="lede">NOAA's strength bands for the three-month index, with the peaks of the three earlier very strong events.</p>
+<div class="meter" id="meter" aria-label="Strength meter"></div>
+<div class="chart-box reveal"><h3>The Pacific, week by week</h3><p class="sub">Difference from normal. Red zone: El Niño. Blue zone: La Niña. Choose a time span and switch regions on or off.</p>
+<div class="ctrl"><div class="seg" id="s-weekly" role="group" aria-label="Time span"><button data-v="52" aria-pressed="false">1 year</button><button data-v="104" aria-pressed="true">2 years</button><button data-v="260" aria-pressed="false">5 years</button></div>
+<div id="g-weekly" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="nino34" aria-pressed="true" style="--c:#d8361a"><i></i>Niño-3.4</button><button class="tog" data-v="nino12" aria-pressed="false" style="--c:#b3540b"><i></i>Niño-1+2</button><button class="tog" data-v="nino3" aria-pressed="false" style="--c:#8a6fd1"><i></i>Niño-3</button><button class="tog" data-v="nino4" aria-pressed="false" style="--c:#1f6fd6"><i></i>Niño-4</button></div></div>
+<div class="chart" id="c-weekly"></div><p class="src">SOURCE: NOAA CPC WEEKLY OISST INDICES</p></div>
 <h2 style="margin-top:48px">The four ocean regions this week</h2>
 <p class="lede">Warmth in the far east, off South America, drives the coastal floods. The central Pacific drives the worldwide pattern.</p>
 <div class="tbl-wrap"><table><thead><tr><th>Region</th><th>Where</th><th class="num">This week</th><th class="num">Change in 4 weeks</th></tr></thead><tbody id="t-regions"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
-<div class="chart-box reveal"><h3>The long view: ONI since 1950</h3><p class="sub">Three-month index. Every earlier El Niño and La Niña, with this event at the right-hand end.</p><div class="chart" id="c-oni"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX (ERSSTv5)</p></div>
+<div class="chart-box reveal"><h3>The long view</h3><p class="sub">Three-month index (ONI). Every earlier El Niño and La Niña, with this event at the right-hand end.</p>
+<div class="ctrl"><div class="seg" id="s-oni" role="group" aria-label="Start year"><button data-v="1950" aria-pressed="true">Since 1950</button><button data-v="1980" aria-pressed="false">Since 1980</button><button data-v="2010" aria-pressed="false">Since 2010</button></div></div>
+<div class="chart" id="c-oni"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX (ERSSTv5)</p></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<p class="kicker">What happens next</p>
+<h2>The forecast from here.</h2>
+<p class="lede">NOAA expects the peak within the next month or two, weakening through the northern spring and easing toward neutral by summer 2027. WMO's odds that El Niño conditions are still in place:</p>
+<div class="odds"><div><span>Through March</span><i style="--p:99%"></i><b>~100%</b></div><div><span>February–April</span><i style="--p:90%"></i><b>90%</b></div><div><span>March–May</span><i style="--p:80%"></i><b>80%</b></div></div>
+<p class="basis">Sources: {a('wmo')} · {a('snow', 'NOAA 10 December update, via SnowBrains')}. Past very strong events were followed by a swing to the cool side within a year: see <a href="{R}analysis/">our analysis</a>.</p>
 </div></section>
 <section class="band soft"><div class="wrap">
 <h2>The data feed</h2>
@@ -300,7 +415,10 @@ analysis = hero('06 · Our analysis', 'This event against the three before it.',
 <p class="kicker">What we found</p>
 <h2>Findings, written from today's numbers</h2>
 <ul class="prose" id="findings" style="font-size:1.08rem;max-width:50em;padding-left:1.2em"><li>Loading…</li></ul>
-<div class="chart-box reveal"><h3>Four very strong El Niños, side by side</h3><p class="sub">ONI through the onset year and the year after ("+1"). Each point is a three-month average, labelled by its middle month. The red line is 2026–27 so far.</p><div class="chart" id="c-events"></div><div class="legend" id="l-events"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX · COMPUTED BY SAHIL LAB · REFRESHED <span data-v="updated">…</span></p></div>
+<div class="chart-box reveal"><h3>Four very strong El Niños, side by side (<span id="ruler-name">ONI</span>)</h3>
+<div class="ctrl"><div class="seg" id="s-ruler" role="group" aria-label="Which index"><button data-v="oni" aria-pressed="true">ONI</button><button data-v="roni" aria-pressed="false">Relative ONI</button></div>
+<div id="g-events" style="display:flex;flex-wrap:wrap;gap:8px"><button class="tog" data-v="1982" aria-pressed="true" style="--c:#8a6fd1"><i></i>1982–83</button><button class="tog" data-v="1997" aria-pressed="true" style="--c:#1f6fd6"><i></i>1997–98</button><button class="tog" data-v="2015" aria-pressed="true" style="--c:#0f9d76"><i></i>2015–16</button></div>
+<label for="pick-year">Add another El Niño:</label><select id="pick-year"><option value="0">None</option></select></div><p class="sub">ONI through the onset year and the year after ("+1"). Each point is a three-month average, labelled by its middle month. The red line is 2026–27 so far.</p><div class="chart" id="c-events"></div><div class="legend" id="l-events"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX · COMPUTED BY SAHIL LAB · REFRESHED <span data-v="updated">…</span></p></div>
 <h2 style="margin-top:48px">The four events in numbers</h2>
 <div class="tbl-wrap"><table><thead><tr><th>Event</th><th class="num">Peak ONI (°C)</th><th>Peak season</th><th class="num">Peak RONI (°C)</th><th class="num">ONI − RONI</th><th class="num">Spring-to-autumn rise</th><th class="num">One year later</th></tr></thead><tbody id="t-events"><tr><td colspan="7">Loading…</td></tr></tbody></table></div>
 <h2 style="margin-top:48px">The ten highest ONI values on record</h2>
