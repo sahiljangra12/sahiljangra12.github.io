@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live El Niño tracker · Sahil Lab</title>
+<meta name="description" content="NOAA&#x27;s El Niño indices, refreshed daily: weekly Niño-3.4, the ONI since 1950, the Relative ONI and what changed.">
+<link rel="canonical" href="https://sahiljangra12.github.io/elnino-2026/tracker/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Live El Niño tracker · Sahil Lab">
+<meta property="og:description" content="NOAA&#x27;s El Niño indices, refreshed daily: weekly Niño-3.4, the ONI since 1950, the Relative ONI and what changed.">
+<meta property="og:url" content="https://sahiljangra12.github.io/elnino-2026/tracker/">
+<meta property="og:image" content="https://sahiljangra12.github.io/elnino-2026/assets/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=6">
+
+<script defer src="/elnino-2026/assets/site.js?v=6"></script>
+<script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body data-page="tracker">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
+<nav class="nav" aria-label="Sections"><a href="/elnino-2026/">Overview</a><a href="/elnino-2026/where/">Where you live</a><a href="/elnino-2026/myths/">Myths</a><a href="/elnino-2026/numbers/">Two numbers</a><a href="/elnino-2026/food/">Food and farming</a><a href="/elnino-2026/tracker/" aria-current=page>Live tracker</a><a href="/elnino-2026/analysis/">Our analysis</a><a href="/elnino-2026/sources/">Sources</a></nav>
+</div></header>
+<main id="main">
+<section class="dark page-hero"><div class="wrap"><p class="kicker">05 · Live tracker</p><h1>The El Niño tracker.</h1><p class="lede" style="margin-top:20px">Every NOAA index for this event, read from the agency's files once a day. Last refresh: <b data-v="updated">…</b>.</p></div></section>
+<section class="band"><div class="wrap">
+<div class="stats" style="margin-top:0">
+<div class="stat light"><span class="tag live-l">Live</span><b data-v="week">…</b><span>Niño-3.4 this week</span><small>WEEK OF <span data-v="week-date">…</span></small></div>
+<div class="stat light"><span class="tag live-l">Live</span><b data-v="oni">…</b><span>ONI, three-month index</span><small><span data-v="oni-season">…</span></small></div>
+<div class="stat light"><span class="tag live-l">Live</span><b data-v="roni">…</b><span>Relative ONI</span><small><span data-v="roni-season">…</span></small></div>
+<div class="stat light"><span class="tag live-l">Live</span><b data-v="oni-rank-short">…</b><span>Rank of the latest ONI among <span data-v="oni-count">…</span> values since 1950</span><small>COMPUTED HERE</small></div>
+</div>
+<h2 style="margin-top:56px">What changed</h2>
+<ul class="prose" id="changed" style="font-size:1.08rem;max-width:46em;padding-left:1.2em"><li>Loading…</li></ul>
+<div class="chart-box reveal"><h3>Niño-3.4, week by week</h3><p class="sub">Difference from normal, last three years. Red zone: El Niño. Blue zone: La Niña.</p><div class="chart" id="c-weekly"></div><p class="src">SOURCE: NOAA CPC WEEKLY OISST INDICES</p></div>
+<h2 style="margin-top:48px">The four ocean regions this week</h2>
+<p class="lede">Warmth in the far east, off South America, drives the coastal floods. The central Pacific drives the worldwide pattern.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Region</th><th>Where</th><th class="num">This week</th><th class="num">Change in 4 weeks</th></tr></thead><tbody id="t-regions"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
+<div class="chart-box reveal"><h3>The long view: ONI since 1950</h3><p class="sub">Three-month index. Every earlier El Niño and La Niña, with this event at the right-hand end.</p><div class="chart" id="c-oni"></div><p class="src">SOURCE: NOAA CPC OCEANIC NIÑO INDEX (ERSSTv5)</p></div>
+</div></section>
+<section class="band soft"><div class="wrap">
+<h2>The data feed</h2>
+<p class="lede">A scheduled job reads these public NOAA files every day at 13:17 UTC. If a file is unavailable, the last good copy is kept and nothing is estimated.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Series</th><th>Today's read</th><th>Latest value dated</th><th>File</th></tr></thead><tbody id="feed"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
+<div class="note"><b>Why the numbers differ between series</b>NOAA publishes this index from more than one ocean dataset (OISST weekly, ERSSTv5 for the ONI, HadISST1 at NOAA PSL) and over different time windows. A single hot week can sit well above the three-month average. Compare like with like.</div>
+<p>NOAA's written outlook is updated around the second Thursday of each month: <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" rel="noopener">ENSO Diagnostic Discussion</a>.</p>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">
+<div>
+<img src="/elnino-2026/assets/img/sahil-lab-logo.webp" alt="Sahil Lab" width="190" height="95">
+<p>A research brief from our lab. Live numbers come from NOAA files, refreshed every day. Last refresh: <span data-v="updated">…</span>.</p>
+<small>The ocean-heat and wind graphics on the globe and in the film are schematic illustrations. Earth imagery: NASA Blue Marble. Impacts are odds, not guarantees. For decisions, follow your national weather service.</small>
+</div>
+<div>
+<ul><li><a href="/elnino-2026/">Overview</a></li><li><a href="/elnino-2026/where/">Where you live</a></li><li><a href="/elnino-2026/myths/">Myths</a></li><li><a href="/elnino-2026/numbers/">Two numbers</a></li><li><a href="/elnino-2026/food/">Food and farming</a></li><li><a href="/elnino-2026/tracker/">Live tracker</a></li><li><a href="/elnino-2026/analysis/">Our analysis</a></li><li><a href="/elnino-2026/sources/">Sources</a></li></ul>
+<small><a href="/">sahiljangra12.github.io</a> · Sahil Lab, Baltimore</small>
+</div>
+</div></footer>
+</body>
+</html>

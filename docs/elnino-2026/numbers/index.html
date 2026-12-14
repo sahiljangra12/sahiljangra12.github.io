@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Why WMO and NOAA give different El Niño numbers · Sahil Lab</title>
+<meta name="description" content="Strongest since 1950, or a 1 in 4 chance of a record? The ONI and the Relative ONI explained in plain words, with live values.">
+<link rel="canonical" href="https://sahiljangra12.github.io/elnino-2026/numbers/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Why WMO and NOAA give different El Niño numbers · Sahil Lab">
+<meta property="og:description" content="Strongest since 1950, or a 1 in 4 chance of a record? The ONI and the Relative ONI explained in plain words, with live values.">
+<meta property="og:url" content="https://sahiljangra12.github.io/elnino-2026/numbers/">
+<meta property="og:image" content="https://sahiljangra12.github.io/elnino-2026/assets/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/elnino-2026/assets/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/elnino-2026/assets/site.css?v=6">
+<link rel="stylesheet" href="/elnino-2026/assets/vendor/katex/katex.min.css"><script defer src="/elnino-2026/assets/vendor/katex/katex.min.js"></script><script defer src="/elnino-2026/assets/vendor/katex/auto-render.min.js"></script>
+<script defer src="/elnino-2026/assets/site.js?v=6"></script>
+<script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body data-page="numbers">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/elnino-2026/">SAHIL LAB <span>EL NIÑO 2026</span></a>
+<nav class="nav" aria-label="Sections"><a href="/elnino-2026/">Overview</a><a href="/elnino-2026/where/">Where you live</a><a href="/elnino-2026/myths/">Myths</a><a href="/elnino-2026/numbers/" aria-current=page>Two numbers</a><a href="/elnino-2026/food/">Food and farming</a><a href="/elnino-2026/tracker/">Live tracker</a><a href="/elnino-2026/analysis/">Our analysis</a><a href="/elnino-2026/sources/">Sources</a></nav>
+</div></header>
+<main id="main">
+<section class="dark page-hero"><div class="wrap"><p class="kicker">03 · Two numbers</p><h1>"Strongest since 1950" and "1 in 4 odds of a record". Both are right.</h1><p class="lede" style="margin-top:20px">The World Meteorological Organization and NOAA are describing the same ocean with two different rulers. Here is how each ruler works, with the live values.</p></div></section>
+<section class="band"><div class="wrap narrow prose">
+<h2>The two statements</h2>
+<ul>
+<li><b>WMO:</b> this is the strongest El Niño since modern records began in 1950. (<a href="https://wmo.int/media/press-release/record-breaking-el-nino-set-continue-until-least-march-2027" rel="noopener">WMO press release, December 2026</a>)</li>
+<li><b>NOAA:</b> the chance of a "historic" event, meaning its relative index reaching 2.5 °C in November–January, is about 1 in 4. (<a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" rel="noopener">NOAA CPC, 10 Dec 2026</a>, as reported by <a href="https://snowbrains.com/noaa-el-nino-update-december-2026/" rel="noopener">SnowBrains</a>)</li>
+</ul>
+<p>They sound like a disagreement. They are not, because they measure different things.</p>
+
+<h2>Ruler one: how warm is the patch?</h2>
+<p>Start with the Niño-3.4 patch of the central Pacific. Its anomaly is how far the sea surface is from normal:</p>
+<div class="formula">$$A_t = T_t - \bar{T}_{m(t)}$$<p class="plain"><b>In plain words:</b> anomaly = this month's sea temperature in the patch, minus the usual temperature for that calendar month (a 30-year average).</p></div>
+<p>NOAA's headline index, the Oceanic Niño Index or ONI, smooths that over three months:</p>
+<div class="formula">$$\mathrm{ONI}_t = \frac{A_{t-1} + A_t + A_{t+1}}{3}$$<p class="plain"><b>In plain words:</b> ONI = the average anomaly of three months in a row.</p></div>
+
+<h2>Ruler two: how warm is the patch compared with everywhere else?</h2>
+<p>The whole tropical ocean is warmer than it used to be. So part of any big ONI number is warmth the patch shares with the rest of the tropics. The Relative ONI, or RONI, takes that part out:</p>
+<div class="formula">$$\mathrm{RONI}_t = c\,\big(\mathrm{ONI}_t - \bar{A}^{\,\text{tropics}}_t\big)$$<p class="plain"><b>In plain words:</b> RONI = patch warmth minus the average warmth of the whole tropical ocean belt (20°S to 20°N), then rescaled by a constant \(c\) so that it swings about as widely as the ONI.</p></div>
+<p>The atmosphere responds to contrast: a patch that is warmer than its surroundings. That is why NOAA now leans on the relative index to judge strength.</p>
+</div></section>
+
+<section class="band soft"><div class="wrap">
+<p class="kicker">Live</p>
+<h2>What each ruler says today</h2>
+<div class="stats">
+<div class="stat light"><span class="tag live-l">Live</span><b data-v="oni">…</b><span>ONI, <span data-v="oni-rank">…</span> value since 1950</span><small><span data-v="oni-season">…</span></small></div>
+<div class="stat light"><span class="tag live-l">Live</span><b data-v="roni">…</b><span>Relative ONI, <span data-v="roni-rank">…</span> value since 1950</span><small><span data-v="roni-season">…</span></small></div>
+<div class="stat light"><span class="tag live-l">Live</span><b data-v="gap">…</b><span>The gap: warmth shared with the rest of the tropics</span><small>ONI MINUS RONI</small></div>
+<div class="stat light"><span class="tag cited-l">Forecast</span><b>1 in 4</b><span>NOAA's odds that the relative index reaches 2.5 °C</span><small>NOAA CPC · 10 DEC 2026</small></div>
+</div>
+<div class="chart-box reveal"><h3>The same events, on both rulers</h3><p class="sub">Three-month values since 1980. Watch the two lines separate in recent years.</p><div class="chart" id="c-two"></div><div class="legend" id="l-two"></div><p class="src">SOURCE: NOAA CLIMATE PREDICTION CENTER, ONI AND RONI FILES · REFRESHED <span data-v="updated">…</span></p></div>
+<div class="tbl-wrap"><table><thead><tr><th>Ruler</th><th class="num">Latest</th><th>Season</th><th class="num">Old record</th><th>Set in</th><th>Record broken?</th></tr></thead><tbody id="t-two"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
+<p class="lede" id="verdict" style="color:var(--text)"></p>
+<div class="note"><b>One more difference</b>WMO's headline also draws on forecasts of sea-surface temperature for the coming months, while the table above uses only values already measured. A forecast and a measurement can differ.</div>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">
+<div>
+<img src="/elnino-2026/assets/img/sahil-lab-logo.webp" alt="Sahil Lab" width="190" height="95">
+<p>A research brief from our lab. Live numbers come from NOAA files, refreshed every day. Last refresh: <span data-v="updated">…</span>.</p>
+<small>The ocean-heat and wind graphics on the globe and in the film are schematic illustrations. Earth imagery: NASA Blue Marble. Impacts are odds, not guarantees. For decisions, follow your national weather service.</small>
+</div>
+<div>
+<ul><li><a href="/elnino-2026/">Overview</a></li><li><a href="/elnino-2026/where/">Where you live</a></li><li><a href="/elnino-2026/myths/">Myths</a></li><li><a href="/elnino-2026/numbers/">Two numbers</a></li><li><a href="/elnino-2026/food/">Food and farming</a></li><li><a href="/elnino-2026/tracker/">Live tracker</a></li><li><a href="/elnino-2026/analysis/">Our analysis</a></li><li><a href="/elnino-2026/sources/">Sources</a></li></ul>
+<small><a href="/">sahiljangra12.github.io</a> · Sahil Lab, Baltimore</small>
+</div>
+</div></footer>
+</body>
+</html>
