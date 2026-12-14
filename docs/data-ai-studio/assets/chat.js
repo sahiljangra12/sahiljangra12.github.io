@@ -11,12 +11,19 @@
      file and sends back only what the tool returned: a grouped figure, a few rows, a test result, or the matching passages.
    - This device: the small open model of the chat app (brain-local.js, WebLLM on WebGPU). Nothing leaves the device.
 
-   Needs core.js, stats.js, charts.js, readers.js and analyse.js (T, typeColumn, profile, sig, shown, groupKey, dateText). */
+   With the hosted AI a table also gets the Python engine (pyengine.js): the model writes pandas code, the browser runs it on
+   the whole table, and the code is shown beside the answer. An image (photo, screenshot, scan) is the one kind of file that
+   is sent to the AI, because reading a picture needs the model's eyes; the page says so before the first question.
+
+   Needs core.js, stats.js, charts.js, readers.js, analyse.js (T, typeColumn, profile, sig, shown, groupKey, dateText, saveRows,
+   saveBlob, EXPORTS, exportAs) and pyengine.js (Py). */
 const AI = { local: null, memory: [], stop: null };                       // brain-local.js expects this object
 const FileChat = (() => {
-  const DOC_EXT = /\.(pdf|docx|md|markdown|html?|rtf|txt|text)$/i;
+  const CODE_EXT = /\.(py|ipynb|r|rmd|qmd|sql|do|sas|sps|jl|m|js|ts|c|cpp|java|go|rs|sh|tex|ya?ml|toml|ini|cfg|log)$/i, IMG_EXT = /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i;
+  const DOC_EXT = /\.(pdf|docx|md|markdown|html?|rtf|txt|text|py|ipynb|r|rmd|qmd|sql|do|sas|sps|jl|m|js|ts|c|cpp|java|go|rs|sh|tex|ya?ml|toml|ini|cfg|log)$/i;
+  const isImage = f => !!f && (IMG_EXT.test(f.name || "") || /^image\//.test(f.type || ""));
   const isDocument = f => !!f && DOC_EXT.test(f.name || "") && !/\.(txt|text)$/i.test(f.name || "");    // .txt is tried as a table first
-  const S = { kind: null, doc: null, memory: [], busy: false, brain: "auto", can: null, turns: 0 };
+  const S = { kind: null, doc: null, img: null, memory: [], log: [], busy: false, brain: "auto", can: null, caps: {}, turns: 0 };
   try { const b = localStorage.getItem("filechat-brain"); if (["auto", "builtin", "local"].includes(b)) S.brain = b; } catch (e) { /* storage blocked: keep the default */ }
 
   /* ================= reading documents ================= */
@@ -50,7 +57,8 @@ const FileChat = (() => {
       let text = await file.text();
       if (/^html?$/.test(ext)) { format = "Web page"; const d = new DOMParser().parseFromString(text, "text/html"); d.querySelectorAll("script,style,noscript,svg").forEach(n => n.remove()); d.querySelectorAll("p,div,li,h1,h2,h3,h4,h5,h6,tr,br,section,article").forEach(n => n.append("\n")); text = d.body ? d.body.textContent : ""; }
       else if (ext === "rtf") { format = "Rich text"; text = text.replace(/\\par[d]?/g, "\n").replace(/\{\\\*[^{}]*\}|\\[a-z]+-?\d* ?|[{}]/g, ""); }
-      else format = /^(md|markdown)$/.test(ext) ? "Markdown" : "Text";
+      else if (ext === "ipynb") { format = "Jupyter notebook"; try { const nb = JSON.parse(text); text = (nb.cells || []).map((c, i) => `[${c.cell_type} cell ${i + 1}]\n${Array.isArray(c.source) ? c.source.join("") : c.source || ""}${(c.outputs || []).map(o => (o.text ? "\n[output]\n" + (Array.isArray(o.text) ? o.text.join("") : o.text) : "")).join("").slice(0, 1500)}`).join("\n\n"); } catch (e) { throw new Error("That notebook file is not valid JSON, so it could not be read."); } }
+      else format = /^(md|markdown)$/.test(ext) ? "Markdown" : CODE_EXT.test(name) ? `Code file (.${ext})` : "Text";
       label = "part"; pages = split(text.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim());
     }
     pages = pages.map(t => t.trim());
@@ -178,7 +186,61 @@ const FileChat = (() => {
   }
 
   /* ================= charts drawn in the chat ================= */
-  function figure(box, title, cap) { const v = el("figure", "viz"); v.append(el("h4", "", title)); const host = el("div", "fig"); v.append(host); if (cap) v.append(el("p", "cap", cap)); box.append(v); return host; }
+  /* a chart drawn in the page as a picture file: the SVG with its colours written in, or that SVG painted on a canvas */
+  function chartFile(host, kind) {
+    const src = host.querySelector("svg"); if (!src) return Promise.reject(new Error("no chart"));
+    const box = src.getBoundingClientRect(), W = Math.round(box.width), H = Math.round(box.height), copy = src.cloneNode(true), from = [src, ...src.querySelectorAll("*")], to = [copy, ...copy.querySelectorAll("*")];
+    const KEEP = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "font-family", "font-size", "font-weight", "text-anchor", "dominant-baseline", "letter-spacing"];
+    from.forEach((n, i) => { const cs = getComputedStyle(n); let st = ""; KEEP.forEach(k => { const v = cs.getPropertyValue(k); if (v) st += `${k}:${v};`; }); to[i].setAttribute("style", st); to[i].removeAttribute("class"); });
+    copy.setAttribute("xmlns", "http://www.w3.org/2000/svg"); copy.setAttribute("width", W); copy.setAttribute("height", H);
+    const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect"); bg.setAttribute("width", "100%"); bg.setAttribute("height", "100%"); bg.setAttribute("style", `fill:${getComputedStyle(document.body).backgroundColor || "#fff"}`); copy.prepend(bg);
+    const text = new XMLSerializer().serializeToString(copy), svg = new Blob([text], { type: "image/svg+xml" });
+    if (kind === "svg") return Promise.resolve(svg);
+    return new Promise((ok, no) => { const im = new Image(), url = URL.createObjectURL(svg); im.onload = () => { const c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2; c.getContext("2d").drawImage(im, 0, 0, W * 2, H * 2); URL.revokeObjectURL(url); c.toBlob(b => (b ? ok(b) : no(new Error("no picture"))), "image/png"); }; im.onerror = () => { URL.revokeObjectURL(url); no(new Error("no picture")); }; im.src = url; });
+  }
+  const slug = t => (String(t || "chart").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "chart");
+  function saveRow(items) { const row = el("div", "saves"); row.append(el("span", "", "Save")); items.forEach(([t, go]) => { const b = el("button", "", t); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await go(); } catch (e) { console.warn(e); } b.disabled = false; }; row.append(b); }); return row; }
+  function figure(box, title, cap) {
+    const v = el("figure", "viz"); v.append(el("h4", "", title)); const host = el("div", "fig"); v.append(host); if (cap) v.append(el("p", "cap", cap));
+    v.append(saveRow([["PNG", async () => saveBlob(await chartFile(host, "png"), slug(title) + ".png")], ["SVG", async () => saveBlob(await chartFile(host, "svg"), slug(title) + ".svg")]]));
+    box.append(v); return host;
+  }
+  /* what the Python engine's chart() and show() ask for */
+  function drawChart(d, box) {
+    const ys = d.series ? d.series.map(x => x.name).join(", ") : d.yLabel || d.label || "", many = n => (n > 0 ? plural(n, "value") : "");
+    if (d.kind === "hist") return Charts.hist(figure(box, d.title || `Spread of ${d.label}`, `${many(d.n)}. Each bar counts the rows in that range.`), { values: d.values, label: d.title || `Spread of ${d.label}` });
+    if (d.kind === "scatter") return Charts.scatter(figure(box, d.title || `${d.yLabel} against ${d.xLabel}`, `Each dot is a row (${plural(d.n, "row")}${d.pts.length < d.n ? `, ${d.pts.length.toLocaleString("en-US")} drawn` : ""}).`), { pts: d.pts, xLabel: d.xLabel, yLabel: d.yLabel, label: d.title || `${d.yLabel} against ${d.xLabel}` });
+    if (d.kind === "bar") return Charts.bars(figure(box, d.title || `${d.yLabel} by ${d.xLabel}`, d.n > d.rows.length ? `The first ${d.rows.length} of ${d.n} bars.` : ""), { rows: d.rows.map(r => ({ label: r.label, value: r.value })) });
+    const host = figure(box, d.title || `${ys} over ${d.xLabel}`, ""); Charts.line(host, { series: d.series, x: d.x, label: d.title || "Line chart" });
+  }
+  const cellText = v => (v === null || v === undefined ? "" : typeof v === "number" ? (Number.isInteger(v) && Math.abs(v) < 1e15 ? (Math.abs(v) >= 10000 ? v.toLocaleString("en-US") : String(v)) : sig(v)) : String(v));
+  function drawTable(d, box) {
+    const v = el("figure", "viz tcard"), wrap = el("div", "anstable"), t = el("table"), hr = el("tr"), numeric = d.columns.map((_, j) => d.rows.some(r => typeof r[j] === "number") && d.rows.every(r => r[j] === null || typeof r[j] === "number")), FIRST = 12;
+    /* one way of writing numbers down each column: whole numbers with thousands marks (years and codes left plain), others to the decimals the column needs */
+    const fmt = d.columns.map((name, j) => { if (!numeric[j]) return cellText; const xs = d.rows.map(r => r[j]).filter(x => x !== null), whole = xs.every(Number.isInteger), big = Math.max(...xs.map(Math.abs));
+      if (whole) { const plain = /(^|[^a-z])(year|yr|id|code|zip|postcode)([^a-z]|$)/i.test(name) || xs.every(x => x >= 1000 && x <= 2200); return x => (x === null ? "" : plain ? String(x) : x.toLocaleString("en-US")); }
+      const dec = big >= 100 ? 2 : big >= 1 ? 3 : 4, nf = new Intl.NumberFormat("en-US", big < 1 ? { maximumSignificantDigits: dec } : { minimumFractionDigits: xs.every(x => Number.isInteger(+(x * 100).toFixed(6))) ? Math.min(2, dec) : 0, maximumFractionDigits: dec }); return x => (x === null ? "" : nf.format(x)); });
+    v.append(el("h4", "", d.title || "Result"));
+    d.columns.forEach((c, j) => hr.append(el("th", numeric[j] ? "num" : "", c))); const th = el("thead"); th.append(hr); const tb = el("tbody");
+    const add = (from, to) => { for (let i = from; i < Math.min(to, d.rows.length); i++) { const tr = el("tr"); d.rows[i].forEach((x, j) => tr.append(el("td", numeric[j] ? "num" : "", fmt[j](x)))); tb.append(tr); } };
+    add(0, FIRST); t.append(th, tb); wrap.append(t); v.append(wrap);
+    const total = d.rows_total, foot = el("p", "cap", total > FIRST ? `The first ${Math.min(FIRST, d.rows.length)} of ${total.toLocaleString("en-US")} rows.` : plural(total, "row") + "."); v.append(foot);
+    if (d.rows.length > FIRST) { const more = el("button", "linkish", `Show ${Math.min(200, d.rows.length) === d.rows.length ? "all " + d.rows.length : "200"} rows`); more.type = "button"; more.onclick = () => { add(FIRST, 200); wrap.classList.add("tall"); foot.textContent = d.rows.length > 200 || total > d.rows.length ? `The first ${Math.min(200, d.rows.length)} of ${total.toLocaleString("en-US")} rows. Save it to get ${total > d.rows.length ? "the first " + d.rows.length.toLocaleString("en-US") : "them all"}.` : plural(total, "row") + "."; }; foot.append(" ", more); }
+    v.append(saveRow([["CSV", () => saveRows(d.columns, d.rows, slug(d.title || "result"), "csv")], ["Excel", () => saveRows(d.columns, d.rows, slug(d.title || "result"), "xlsx")]]));
+    box.append(v);
+  }
+  /* the working table after Python changed it (or after Undo): rebuild the page's table, keep the conversation */
+  async function adopt(table, name, format, edited) {
+    await open({ name: name || T.name, size: 0 }, { table: { ...Py.raw(table), name: name || T.name, format: format === undefined ? T.format : format, notes: [], labels: {} }, keepChat: true, edited });
+    Py.adopt(); S.brief = null;
+  }
+  function changeNote(ch, box) {
+    const n = v => v.toLocaleString("en-US"), p = el("div", "changed"), extra = [ch.added.length ? `added ${ch.added.slice(0, 4).join(", ")}${ch.added.length > 4 ? "…" : ""}` : "", ch.removed.length ? `removed ${ch.removed.slice(0, 4).join(", ")}${ch.removed.length > 4 ? "…" : ""}` : ""].filter(Boolean).join("; ");
+    p.append(el("b", "", "Your table was updated"), el("span", "", `${n(ch.rows)} rows × ${ch.columns} columns (was ${n(ch.rows_before)} × ${ch.columns_before})${extra ? "; " + extra : ""}.`));
+    if (ch.can_undo) { const u = el("button", "", "Undo"); u.type = "button"; u.onclick = async () => { u.disabled = true; try { const r = await Py.undo(); if (r && r.table) { await adopt(r.table, T.name, T.format, false); header(); p.replaceChildren(el("b", "", "Undone"), el("span", "", `The table is back to ${n(T.n)} rows × ${T.cols.length} columns.`)); S.memory = [...S.memory, { role: "user", content: "(I pressed Undo: the table is back to how it was before the last change.)" }, { role: "assistant", content: "Understood. The table is as it was before that change." }].slice(-6); } else u.remove(); } catch (e) { u.disabled = false; } }; p.append(u); }
+    const sv = el("button", "", "Save as…"); sv.type = "button"; sv.onclick = e => { e.stopPropagation(); saveMenu(true); }; p.append(sv);
+    box.append(p);
+  }
   function showChart(a, box) {
     const kind = a.kind, where = rowsWhere(a.where), name = { mean: "Average", sum: "Total", median: "Middle value", count: "Rows", min: "Lowest", max: "Highest" };
     if (kind === "histogram") { const y = need(a.y, ["num"]), vs = where.map(i => val(y, i)).filter(v => v !== null); Charts.hist(figure(box, `Spread of ${y.name}`, `${plural(vs.length, "value")}. Each bar counts the rows in that range.`), { values: vs, label: `Spread of ${y.name}` }); const s = Float64Array.from(vs).sort(); return { drawn: "histogram", column: y.name, values: vs.length, min: round(s[0]), median: round(Stats.median(s)), max: round(s[s.length - 1]) }; }
@@ -199,19 +261,38 @@ const FileChat = (() => {
   const TOOLS = {
     describe_columns: a => ({ rows: T.n, columns: (a.columns && a.columns.length ? a.columns.map(n => need(n)) : T.cols).map(colProfile) }),
     aggregate, get_rows: getRows, run_test: runTest,
+    run_python: async (a, used) => {
+      const code = String(a.code || "").slice(0, 12000); if (!code.trim()) throw new Error("No code was given.");
+      const r = await Py.run(code, t => used.say(t + "."), AI.stop && AI.stop.signal), { display, table, ...slim } = r;
+      (display || []).forEach(d => { try { (d.type === "chart" ? drawChart : drawTable)(d, used.box); if (d.type === "chart") used.charts = (used.charts || 0) + 1; } catch (e) { console.warn("not drawn", e); } });
+      if (table && r.table_changed) { await adopt(table, T.name, T.format, true); header(); changeNote(r.table_changed, used.box); }
+      if (!r.ok) slim.hint = "Fix the code and call run_python again.";
+      return slim;
+    },
+    make_table: async a => {
+      const cols = Array.isArray(a.columns) ? a.columns.map(c => String(c)) : [], rows = (Array.isArray(a.rows) ? a.rows : []).filter(Array.isArray).map(r => cols.map((_, j) => (r[j] === undefined || r[j] === "" ? null : typeof r[j] === "object" && r[j] !== null ? JSON.stringify(r[j]) : r[j])));
+      if (!cols.length || !rows.length) throw new Error("make_table needs column names and at least one row.");
+      const name = (String(a.name || "").trim() || S.img.name.replace(/\.[a-z0-9]+$/i, "")).slice(0, 80) + " (from image)";
+      await open({ name, size: 0 }, { table: { columns: cols, rows, name, format: "Read from an image by the AI", notes: ["This table was read from an image by an AI model. Check it against the picture before relying on it."], labels: {} }, keepChat: true });
+      S.kind = "table"; S.brief = null; header();
+      return { opened: true, rows: rows.length, columns: cols.length, note: "The table is now open in the page. Tell the visitor it was read from the image and should be checked against it, and that they can now ask for any analysis, chart or export." };
+    },
     show_chart: (a, used) => { const r = showChart(a, used.box); used.charts = (used.charts || 0) + 1; return r; },
     search_document: a => { const hits = search(S.doc, a.query || "", Math.max(1, Math.min(8, a.n || 5))); return hits.length ? { query: a.query, passages: hits.map(h => ({ [S.doc.label]: h.page, text: h.text })) } : { query: a.query, passages: [], note: "Nothing matched. Try other words, or read_pages." }; },
     read_pages: a => { const d = S.doc, from = Math.max(1, Math.min(d.pages.length, a.from | 0 || 1)), to = Math.max(from, Math.min(d.pages.length, a.to | 0 || from)); let text = "", last = from - 1; for (let p = from; p <= to; p++) { const piece = `[${d.label} ${p}]\n${d.pages[p - 1]}\n`; if (text && text.length + piece.length > 5200) break; text += piece; last = p; } if (text.length > 5200) text = text.slice(0, 5200) + " …"; return { [d.label + "s"]: `${from}-${last}`, of: d.pages.length, text }; },
   };
   const SAYS = { describe_columns: () => "Reading the column profiles", aggregate: a => `Working out the ${a.stat || "count"}${a.measure ? " of " + a.measure : ""}${a.group_by ? " by " + a.group_by : ""}`, get_rows: a => `Reading rows${a.sort_by ? " sorted by " + a.sort_by : ""}`,
-    run_test: a => `Running a ${String(a.test || "").replace("_", " ")} test`, show_chart: a => `Drawing a ${a.kind} chart`, search_document: a => `Searching the document for "${a.query || ""}"`, read_pages: a => `Reading ${S.doc ? S.doc.label : "page"}s ${a.from}${a.to && a.to !== a.from ? "–" + a.to : ""}` };
+    run_test: a => `Running a ${String(a.test || "").replace("_", " ")} test`, run_python: a => (a.purpose ? String(a.purpose).replace(/[.\s]+$/, "").slice(0, 110) : "Running Python on your table"), make_table: () => "Turning the picture's table into data", show_chart: a => `Drawing a ${a.kind} chart`, search_document: a => `Searching the document for "${a.query || ""}"`, read_pages: a => `Reading ${S.doc ? S.doc.label : "page"}s ${a.from}${a.to && a.to !== a.from ? "–" + a.to : ""}` };
   async function runTool(name, args, used) {
-    if (!TOOLS[name] || (S.kind === "table") !== !["search_document", "read_pages"].includes(name)) return { error: `That tool is not for this ${S.kind}.` };
-    try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; } catch (e) { return { error: e && e.message ? e.message : "That could not be worked out." }; }
+    const forKind = name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
+    if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind}.` };
+    try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; }
+    catch (e) { const r = { error: e && e.message ? e.message : "That could not be worked out." }; if (name === "run_python") used.reads.push({ name, args, r }); return r; }
   }
 
   /* ================= the brief the AI gets ================= */
   function brief() {
+    if (S.kind === "image") return `Image "${S.img.name}", ${S.img.w} by ${S.img.h} pixels as sent (${S.img.format}). You can see it with the first message.`;
     if (S.kind === "document") {
       const d = S.doc, all = d.pages.join("\n\n"), head = `${d.format}, ${plural(d.pages.length, d.label)}, ${d.words.toLocaleString("en-US")} words.`;
       if (all.length <= 7000) return `${head}\nThe whole text is below, so no tool is needed; cite ${d.label} numbers.\n\n` + d.pages.map((t, i) => `[${d.label} ${i + 1}]\n${t}`).join("\n\n");
@@ -273,7 +354,7 @@ const FileChat = (() => {
   /* ================= the hosted AI ================= */
   async function serviceCan() {
     if (typeof DATA_AI_URL !== "string" || !DATA_AI_URL) return false;
-    return S.can || (S.can = (async () => { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 5000), r = await fetch(DATA_AI_URL, { signal: c.signal }), j = await r.json(); clearTimeout(t); return !!(j && j.ok && j.ai && j.file_chat); } catch (e) { return false; } })());
+    return S.can || (S.can = (async () => { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 5000), r = await fetch(DATA_AI_URL, { signal: c.signal }), j = await r.json(); clearTimeout(t); S.caps = j || {}; return !!(j && j.ok && j.ai && j.file_chat); } catch (e) { return false; } })());
   }
   async function readLines(r, onText) {
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "", last = null;
@@ -283,13 +364,17 @@ const FileChat = (() => {
   const NEXT = /(?:^|\n)[ \t]*>>[ \t]*([^\n]+)\s*$/;
   const stopped = () => Object.assign(new Error("Stopped"), { reason: "stopped" });
   async function hostedTurn(question, used, say, live) {
-    const file = { name: S.kind === "document" ? S.doc.name : T.name, kind: S.kind, brief: S.brief || (S.brief = brief()) };
+    const file = { name: S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name, kind: S.kind, brief: S.brief || (S.brief = brief()) };
+    if (S.kind === "image") file.image = { media_type: S.img.type, data: S.img.data };
+    const lean = () => JSON.stringify({ messages, brief: file.brief }).length;
     const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) }], stop = AI.stop = new AbortController();
-    for (let round = 0; round < 5; round++) {
+    for (let round = 0; round < 7; round++) {
       if (stop.signal.aborted) throw stopped();
-      let body = JSON.stringify({ mode: "file", file, messages, stream: true });
-      for (let i = 0; body.length > 52000 && i < messages.length - 1; i++) { const m = messages[i]; if (m.role === "user" && Array.isArray(m.content)) { m.content = m.content.map(b => ({ ...b, content: '{"note":"left out to save space"}' })); body = JSON.stringify({ mode: "file", file, messages, stream: true }); } }
-      const c = new AbortController(), t = setTimeout(() => c.abort(), 60000), end = () => c.abort(); stop.signal.addEventListener("abort", end);
+      if (S.kind !== file.kind) { file.kind = S.kind; file.name = T.name; file.brief = S.brief || (S.brief = brief()); delete file.image; }   // the picture became a table
+      else if (S.kind === "table" && !S.brief) file.brief = S.brief = brief();                                                              // Python changed the table
+      for (let i = 0; lean() > 50000 && i < messages.length - 1; i++) { const m = messages[i]; if (m.role === "user" && Array.isArray(m.content)) m.content = m.content.map(b => ({ ...b, content: '{"note":"left out to save space"}' })); }
+      const body = JSON.stringify({ mode: "file", file, messages, stream: true });
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 75000), end = () => c.abort(); stop.signal.addEventListener("abort", end);
       let r, j, shown = "";
       try { r = await fetch(DATA_AI_URL, { method: "POST", headers: { "content-type": "application/json" }, body, signal: c.signal }); j = r.ok && (r.headers.get("content-type") || "").includes("ndjson") ? await readLines(r, p => { shown += p; live(shown); }) : await r.json(); }
       catch (e) { if (stop.signal.aborted) throw stopped(); throw Object.assign(new Error("unreachable"), { reason: "error" }); } finally { clearTimeout(t); stop.signal.removeEventListener("abort", end); }
@@ -304,8 +389,9 @@ const FileChat = (() => {
         return { text, next };
       }
       live(""); say(calls.map(k => (SAYS[k.name] || (() => "Reading the file"))(k.input || {})).join(". ") + ".");
-      const results = []; for (const k of calls) results.push({ type: "tool_result", tool_use_id: k.id, content: JSON.stringify(await runTool(k.name, k.input, used)).slice(0, 5800) });
-      messages.push({ role: "user", content: results });
+      const results = []; for (const k of calls) { if (stop.signal.aborted) throw stopped(); results.push({ type: "tool_result", tool_use_id: k.id, content: JSON.stringify(await runTool(k.name, k.input, used)).slice(0, 5800) }); }
+      if (stop.signal.aborted) throw stopped();
+      messages.push({ role: "user", content: results }); say("Reading the result.");
     }
     throw Object.assign(new Error("Too many steps"), { reason: "error" });
   }
@@ -360,23 +446,42 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       li.append(el("span", "up", `${S.doc.label} ${h.page}`), q); ul.append(li); });
     return ul;
   }
+  function resultText(r) {
+    if (r.error) return "Error: " + r.error + (r.stdout ? "\n" + r.stdout : "");
+    const parts = []; if (r.stdout) parts.push(r.stdout);
+    const v = r.result;
+    if (v && typeof v === "object" && Array.isArray(v.columns) && Array.isArray(v.rows)) { const rows = [v.columns, ...v.rows.slice(0, 12).map(x => x.map(cellText))], w = v.columns.map((_, j) => Math.min(28, Math.max(...rows.map(x => String(x[j]).length)))); parts.push(rows.map(x => x.map((c, j) => String(c).slice(0, 28).padEnd(w[j])).join("  ").trimEnd()).join("\n") + (v.rows_total > 12 ? `\n… ${(v.rows_total - 12).toLocaleString("en-US")} more rows` : "")); }
+    else if (v !== undefined && v !== null) parts.push(typeof v === "object" ? JSON.stringify(v) : String(v));
+    if (r.table_changed) parts.push(`Table now ${r.table_changed.rows.toLocaleString("en-US")} rows × ${r.table_changed.columns} columns.`);
+    return parts.join("\n").slice(0, 1800);
+  }
   function evidence(col, used) {
     if (!used.reads.length) return;
-    const d = el("details", "evidence"), list = el("ul", "caveats"); d.append(el("summary", "", `What was read from your file (${plural(used.reads.length, "step")})`));
-    used.reads.forEach(x => { const li = el("li"); li.append(el("b", "", (SAYS[x.name] || (() => x.name))(x.args || {}) + ". ")); const pre = el("code", "", JSON.stringify(x.r).slice(0, 600) + (JSON.stringify(x.r).length > 600 ? " …" : "")); li.append(pre); list.append(li); });
+    const py = used.reads.some(x => x.name === "run_python"), d = el("details", "evidence"), list = el("ul", "caveats worked");
+    d.append(el("summary", "", py ? `How this was worked out: ${plural(used.reads.length, "step")}, with the code` : `What was read from your file (${plural(used.reads.length, "step")})`));
+    used.reads.forEach(x => { const li = el("li"); li.append(el("b", "", (SAYS[x.name] || (() => x.name))(x.args || {}) + ". "));
+      if (x.name === "run_python") { li.append(Markdown.render("```python\n" + String((x.args && x.args.code) || "").trim() + "\n```")); const out = resultText(x.r); if (out) { const pre = el("pre", "pyout" + (x.r.error ? " bad" : ""), out); li.append(pre); } if (x.r.ms !== undefined && !x.r.error) li.append(el("small", "ran", `Ran in your browser in ${x.r.ms < 1000 ? x.r.ms + " ms" : (x.r.ms / 1000).toFixed(1) + " s"}.`)); }
+      else { const js = JSON.stringify(x.r); li.append(el("code", "", js.slice(0, 600) + (js.length > 600 ? " …" : ""))); }
+      list.append(li); });
     d.append(list); col.querySelector(".bubble").append(d);
   }
   function chips(b, list) { if (!list || !list.length) return; const q = el("div", "quick"); list.forEach(t => { const x = el("button", "", t); x.type = "button"; x.onclick = () => ask(t); q.append(x); }); b.append(q); }
-  function suggestions() {
-    if (S.kind === "document") return ["Summarise this document", "What are the main findings?", "What does it say about the methods?", "List the key numbers it reports"];
-    const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike), G = T.cols.filter(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 40), D = T.cols.find(c => c.kind === "date" || (c.kind === "num" && c.p.yearLike)), out = ["Summarise this data"];
-    if (N[0] && G[0]) out.push(`Average ${N[0].name} by ${G[0].name}`); if (N[0]) out.push(`Top 5 rows by ${N[0].name}`);
-    if (N[0] && D) out.push(`How has ${N[0].name} changed over ${D.name}?`); else if (N.length >= 2) out.push(`Is ${N[0].name} related to ${N[1].name}?`);
-    out.push("Which columns have missing values?"); return out.slice(0, 5);
+  const rank = n => (/(revenue|sales|amount|total|income|profit|turnover)/i.test(n) ? 2 : /(value|spend|cost|price|gdp|score|count|qty|quantity|units)/i.test(n) ? 1 : 0);   // the column a person most likely means by "how much"
+  function suggestions(smart) {
+    if (S.kind === "image") return ["Describe this image", "Read all the text in it", "Turn the table in it into data", "What does this chart show?"];
+    if (S.kind === "document") return /^(Code file|Jupyter)/.test(S.doc.format) ? ["Explain what this code does", "Are there bugs or risks in it?", "How could it be simpler or faster?", "Write a short README for it"] : ["Summarise this document", "What are the main findings?", "What does it say about the methods?", "List the key numbers it reports"];
+    const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike).sort((a, b) => rank(b.name) - rank(a.name)), G = T.cols.filter(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 40), D = T.cols.find(c => c.kind === "date" || (c.kind === "num" && c.p.yearLike)), miss = T.cols.some(c => c.missing), out = [smart ? "Summarise this data and say what stands out" : "Summarise this data"];
+    if (smart && N[0] && D && D.kind === "date") out.push(`Show ${N[0].name} month by month, with the trend`);
+    if (N[0] && G[0]) out.push(`Average ${N[0].name} by ${G[0].name}`);
+    if (!smart && N[0]) out.push(`Top 5 rows by ${N[0].name}`);
+    if (!(smart && D && D.kind === "date")) { if (N[0] && D) out.push(`How has ${N[0].name} changed over ${D.name}?`); else if (N.length >= 2) out.push(`Is ${N[0].name} related to ${N[1].name}?`); }
+    if (smart && (T.dup || miss)) out.push("Clean this table: remove repeated rows and tidy missing values");
+    else if (smart && N.length >= 3) out.push(`What best explains ${N[0].name}?`);
+    out.push(smart && N[0] ? `Find unusual values in ${N[0].name}` : "Which columns have missing values?"); return out.slice(0, 5);
   }
   const typing = () => { const p = el("p", "thinking"), d = el("span", "dots"); d.append(el("i"), el("i"), el("i")); p.append(d, el("span", "shimmer", "Reading your file")); return p; };
 
-  function reset() { S.kind = null; S.doc = null; S.memory = []; S.brief = null; thread().replaceChildren(); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
+  function reset() { S.kind = null; S.doc = null; S.img = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
     if (!S.kind) {                                                      // no file yet: say how, and offer the world's data instead
@@ -384,14 +489,17 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const ai = bubble("ai"); ai.b.append(mdLite("Attach a file first (the paperclip, or drop it anywhere on this page) and I will answer from it. No file to hand? Try one of the samples below."));
       const a = el("a", "btn", "Ask Data AI about the world's open data instead"); a.href = "https://sahiljangra12.github.io/open-data-company/ask.html?q=" + encodeURIComponent(question); ai.b.append(a); scrollDown(); return;
     }
-    S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; S.turns++;
+    S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
     const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown();
     const ai = bubble("ai"), wait = typing(), viz = el("div", "vizzes"), text = el("div", "aitext"); ai.b.classList.add("roomy"); ai.b.append(wait, viz, text); scrollDown();
-    const used = { reads: [], usd: 0, box: viz }, say = s => { wait.lastChild.textContent = s; }, live = s => { text.replaceChildren(mdLite(s)); if (s) wait.hidden = true; scrollDown(); };
+    const say = s => { wait.lastChild.textContent = s; wait.hidden = false; scrollDown(); }, used = { reads: [], usd: 0, box: viz, say }, live = s => { text.replaceChildren(mdLite(s)); if (s) wait.hidden = true; scrollDown(); };
     let res = null, how = "", note = "";
     try {
       const brain = S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
-      if (brain === "hosted") { try { res = await hostedTurn(question, used, say, live); how = "hosted"; } catch (e) { if (e.reason === "stopped") throw e; if (e.reason === "budget" || e.reason === "off") S.can = Promise.resolve(false); note = e.reason === "budget" ? "The AI's allowance for today is used up, so this was read straight from your file." : "The AI could not answer just now, so this was read straight from your file."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); if (AI.local && AI.local.ready()) { try { res = await localTurn(question, used, say, live); how = "local"; note = ""; } catch (x) { if (x.reason === "stopped") throw x; } } }
+      if (S.kind === "image" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Reading a picture needs the hosted AI. Set **Who answers** to Data AI and ask again." : "The AI is resting just now, and a picture can only be read by it. Please try again a little later.", next: [] }; how = "none"; }
+      else if (brain === "hosted") { try { res = await hostedTurn(question, used, say, live); how = "hosted"; } catch (e) { if (e.reason === "stopped") throw e; if (e.reason === "budget" || e.reason === "off") S.can = Promise.resolve(false);
+          if (S.kind === "image") { viz.replaceChildren(); text.replaceChildren(); res = { text: e.reason === "budget" ? "The AI's allowance for today is used up, and a picture can only be read by it. Please try again tomorrow." : "The AI could not read the picture just now. Please try again in a moment.", next: [] }; how = "none"; }
+          else { note = e.reason === "budget" ? "The AI's allowance for today is used up, so this was read straight from your file." : "The AI could not answer just now, so this was read straight from your file."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); if (AI.local && AI.local.ready()) { try { res = await localTurn(question, used, say, live); how = "local"; note = ""; } catch (x) { if (x.reason === "stopped") throw x; } } } }
       } else if (brain === "local") { try { res = await localTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
       if (!res) {
         if (S.brain === "local" && !(AI.local && AI.local.ready())) note = "The on-device model is not turned on yet, so this was read straight from your file.";
@@ -402,8 +510,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       }
       wait.remove(); text.replaceChildren(mdLite(res.text)); if (res.after) text.append(res.after);
       if (note) ai.b.prepend(el("p", "ainote", note));
-      ai.b.append(el("p", "ainote", how === "hosted" ? "Written by an AI model from what it read in your file (listed below). Check the figures that matter." : how === "local" ? "Written by the small model on this device, with every figure checked against your file. Nothing left this device." : "Read straight from your file, with no AI. Nothing left this device."));
-      evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 ? suggestions().slice(1, 4) : []);
+      const py = used.reads.some(x => x.name === "run_python" && !x.r.error);
+      if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? (S.kind === "image" || used.reads.some(x => x.name === "make_table") ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : py ? "Every figure was computed in your browser by the Python code below, which the AI wrote; the AI then worded the answer. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.") : how === "local" ? "Written by the small model on this device, with every figure checked against your file. Nothing left this device." : "Read straight from your file, with no AI. Nothing left this device."));
+      evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
+      S.log.push({ q: question, a: res.text, how, code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()) });
     } catch (e) {
       wait.remove();
       if (e.reason === "stopped") { if (!text.textContent) text.replaceChildren(el("p", "hint", "Stopped.")); else text.append(el("p", "hint", "Stopped.")); }
@@ -417,7 +527,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (S.brain === "builtin") return set("Built-in answers only. Nothing leaves your browser.", true);
     if (S.brain === "local") return set(AI.local && AI.local.ready() ? "The on-device model answers. Nothing leaves your device." : "Turn on the on-device model below. Until then, built-in answers.", AI.local && AI.local.ready());
     set("Checking the AI service.");
-    serviceCan().then(on => set(on ? "AI answers are on. Only the parts it reads leave your browser." : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
+    serviceCan().then(on => set(on ? "AI answers are on. Only results leave your browser." : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
   }
   function deviceBox() {
     const box = $("#fc-device"), L = AI.local; box.hidden = S.brain !== "local"; if (box.hidden || !L) return;
@@ -430,16 +540,88 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
 
   /* ================= opening ================= */
-  function start(kind) {
-    S.kind = kind; S.memory = []; S.brief = null; S.turns = 0; AI.memory = [];
-    const sec = $("#filechat"); sec.hidden = false; sec.classList.add("has-file"); const td = $("#to-deeper"); if (td) td.hidden = kind !== "table"; thread().replaceChildren(); $("#drop").classList.add("small");
-    const name = kind === "document" ? S.doc.name : T.name, w = bubble("ai");
-    w.b.append(el("p", "", kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). Ask me anything about it: a summary, what it says on a topic, the numbers it reports.` : `I have read **${name}**: ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. Ask me anything about it, in plain words or with the microphone: totals and averages, comparisons, the top rows, whether two things are related, or a chart.`));
-    w.b.firstChild.replaceWith(mdLite(w.b.firstChild.textContent)); chips(w.b, suggestions());
-    $("#fc-meta").textContent = kind === "document" ? `${S.doc.format} · ${plural(S.doc.pages.length, S.doc.label)} · ${S.doc.words.toLocaleString("en-US")} words` : `${T.n.toLocaleString("en-US")} rows · ${plural(T.cols.length, "column")}`;
+  const ICON = { document: "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4M9 12h6M9 15.5h6", table: "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13", image: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.5-2.5 5 5M15.5 9.2a.9.9 0 1 0 0 .01" };
+  const fileName = () => (S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name);
+  function header() {                                                    // the chip at the top: what is open
+    const kind = S.kind, name = fileName();
+    $("#fc-meta").textContent = kind === "document" ? `${S.doc.format} · ${plural(S.doc.pages.length, S.doc.label)} · ${S.doc.words.toLocaleString("en-US")} words` : kind === "image" ? `Image · ${S.img.ow} × ${S.img.oh} pixels` : `${T.n.toLocaleString("en-US")} rows · ${plural(T.cols.length, "column")}${T.edited ? " · changed in this chat" : ""}`;
     $("#fc-chip").dataset.kind = kind;
-    $("#fc-icon").innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${kind === "document" ? "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4M9 12h6M9 15.5h6" : "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13"}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    $("#fc-file").textContent = name; $("#fc-q").placeholder = `Ask anything about ${name.length > 40 ? "your " + (kind === "document" ? "document" : "table") : name}`; badge(); deviceBox();
+    $("#fc-icon").innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${ICON[kind]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    $("#fc-file").textContent = name; $("#fc-file").title = name; $("#fc-q").placeholder = `Ask anything about ${name.length > 40 ? "your " + (kind === "table" ? "table" : kind) : name}`;
+    const td = $("#to-deeper"); if (td) td.hidden = kind !== "table";
+    const py = $("#fc-py"); if (py && kind !== "table") py.hidden = true;
+  }
+  function warmPython() {                                                // fetch the Python engine while the visitor reads, so the first analysis is quick
+    const py = $("#fc-py"); if (!py || !Py.supported() || S.brain !== "auto" || (navigator.connection && navigator.connection.saveData)) return;
+    py.hidden = false; py.classList.remove("on"); py.textContent = "Starting the Python engine";
+    Py.warm().then(() => { py.textContent = "Python engine ready"; py.classList.add("on"); py.hidden = S.kind !== "table"; }).catch(() => { py.hidden = true; });
+  }
+  function start(kind) {
+    S.kind = kind; S.memory = []; S.log = []; S.brief = null; S.turns = 0; AI.memory = []; saveMenu(false);
+    const sec = $("#filechat"); sec.hidden = false; sec.classList.add("has-file"); thread().replaceChildren(); $("#drop").classList.add("small");
+    const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
+    if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
+    const hello = kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
+      : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
+      : `I have read **${name}**: ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. Ask in plain words or with the microphone. I can total, compare and chart; run the right statistical test; clean, reshape and model the table with Python; and save the result in the format you need.`;
+    const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);
+    if (kind === "table" && T.worth && T.worth.length) { const box = el("div", "noticed"); box.append(el("b", "", "What I noticed")); const ul = el("ul"); T.worth.slice(0, 3).forEach(x => ul.append(el("li", "", x.length > 230 ? x.slice(0, 228) + "…" : x))); box.append(ul); w.b.append(box); }
+    if (kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
+    header(); badge(); deviceBox();
+    if (kind === "document") chips(w.b, suggestions(false));
+    else serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; chips(w.b, suggestions(smart)); if (smart && kind === "table") warmPython(); });
+  }
+  async function openImage(file) {
+    const st = (t, bad) => { const s = $("#status"); s.hidden = !t; s.textContent = t || ""; s.classList.toggle("blocked", !!bad); };
+    st(`Opening ${file.name}.`);
+    try {
+      const url = URL.createObjectURL(file), im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("That image could not be opened in this browser. Save it as JPEG or PNG and try again.")); i.src = url; });
+      let side = 1568, q = 0.86, data = "", w = 0, h = 0;
+      for (let k = 0; k < 6; k++) {                                       // small enough to send, large enough to read
+        const f = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); w = c.width = Math.max(1, Math.round(im.naturalWidth * f)); h = c.height = Math.max(1, Math.round(im.naturalHeight * f));
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); data = c.toDataURL("image/jpeg", q).split(",")[1] || "";
+        if (data.length <= 1500000) break; side = Math.round(side * 0.82); q -= 0.05;
+      }
+      if (!data || data.length > 1500000) throw new Error("That image is too large to send. Crop it or save a smaller copy and try again.");
+      if (S.img && S.img.url) URL.revokeObjectURL(S.img.url);
+      S.img = { name: file.name || "image", w, h, ow: im.naturalWidth, oh: im.naturalHeight, data, type: "image/jpeg", format: "JPEG", url, bytes: file.size || 0 }; S.doc = null; T = null;
+      st(""); $("#work").hidden = true; $("#docwork").hidden = true;
+      start("image"); $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    } catch (e) { console.warn("image not opened", e && e.message); st(e && e.message && /\.$/.test(e.message) ? e.message : "That image could not be opened.", true); }
+  }
+
+  /* ================= saving: the table, and the conversation as a report ================= */
+  const stamp = () => new Date().toISOString().slice(0, 10), base = () => (S.kind ? fileName().replace(/\.[a-z0-9.]+$/i, "") : "chat").replace(/[^\w .()-]+/g, " ").trim() || "chat";
+  function reportMarkdown() {
+    const out = [`# ${fileName()}`, "", `A conversation in Data AI Studio, ${stamp()}.`, ""];
+    S.log.forEach(t => { out.push(`## ${t.q}`, "", t.a, ""); t.code.forEach(c => out.push("```python", c, "```", "")); });
+    return out.join("\n");
+  }
+  async function reportWord() {
+    const dataUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }), esc = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    let html = `<h1>${esc(fileName())}</h1><p class="sub">A conversation in Data AI Studio, ${stamp()}.</p>`;
+    for (const m of thread().querySelectorAll(".msg")) {
+      if (m.classList.contains("user")) { html += `<h2>${esc(m.textContent.trim())}</h2>`; continue; }
+      const live = m.querySelector(".bubble"), copy = live.cloneNode(true), figs = [...live.querySelectorAll(".fig")], cf = [...copy.querySelectorAll(".fig")];
+      for (let i = 0; i < figs.length; i++) { try { const im = document.createElement("img"); im.src = await dataUrl(await chartFile(figs[i], "png")); im.width = Math.min(620, Math.round(figs[i].getBoundingClientRect().width)); cf[i].replaceWith(im); } catch (e) { cf[i].remove(); } }
+      copy.querySelectorAll("button,.saves,.quick,.thinking,.tip,.chartleg,summary,.md-code-bar,.katex-mathml,img.thumb,.changed").forEach(n => n.remove());
+      copy.querySelectorAll("details").forEach(d => { const div = document.createElement("div"); div.innerHTML = "<h3>How this was worked out</h3>"; div.append(...d.childNodes); d.replaceWith(div); });
+      html += copy.innerHTML;
+    }
+    const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(fileName())}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45}h1{font-size:20pt}h2{font-size:14pt;margin-top:22pt;color:#2b4bd6}h3,h4{font-size:11.5pt}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4pt 7pt;text-align:left}pre,code{font-family:Consolas,monospace;font-size:9.5pt}pre{background:#f3f4f8;padding:8pt}.sub,.ainote,.cap,small{color:#666;font-size:9.5pt}</style></head><body>${html}</body></html>`;
+    saveBlob(new Blob(["﻿", doc], { type: "application/msword" }), `${base()}-report.doc`);
+  }
+  function reportPrint() { document.documentElement.classList.add("print-chat"); const done = () => { document.documentElement.classList.remove("print-chat"); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); setTimeout(() => print(), 60); }
+  function saveMenu(show) {
+    const menu = $("#fc-savemenu"), btn = $("#fc-save"); if (!menu || !btn) return;
+    if (!show || !S.kind) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); return; }
+    const item = (t, sub, go) => { const b = el("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.append(el("b", "", t), el("small", "", sub)); b.onclick = async () => { saveMenu(false); try { await go(); } catch (e) { console.warn(e); } }; return b; };
+    menu.replaceChildren();
+    if (S.kind === "table") { menu.append(el("p", "", T.edited ? "Your table, as changed in this chat" : "Your table")); const SUB = { csv: "Opens anywhere", xlsx: "Excel workbook", ods: "For LibreOffice", tsv: "Plain text, tabs", json: "For code and web apps", dta: "Stata data file" }; EXPORTS.forEach(([k, t]) => menu.append(item(t, SUB[k] || "", () => exportAs(k)))); }
+    menu.append(el("p", "", "This conversation"));
+    const none = !S.log.length;
+    [["PDF", "Print or save as PDF", reportPrint], ["Word", "Editable report with charts", reportWord], ["Markdown", "Text, with the Python code", () => saveBlob(new Blob([reportMarkdown()], { type: "text/markdown" }), `${base()}-report.md`)]].forEach(([t, sub, go]) => { const b = item(t, none ? "Ask a question first" : sub, go); b.disabled = none; menu.append(b); });
+    menu.hidden = false; btn.setAttribute("aria-expanded", "true");
   }
   async function openDocument(file) {
     const st = (t, bad) => { const s = $("#status"); s.hidden = !t; s.textContent = t || ""; s.classList.toggle("blocked", !!bad); };
@@ -454,7 +636,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       start("document"); $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     } catch (e) { console.warn("document not read", e && e.message, e && e.stack); reset(); $("#docwork").hidden = true; st(e && e.message && /\.$/.test(e.message) ? e.message : "That document could not be read. If it is a PDF, it may be protected with a password; save an unprotected copy and try again.", true); }
   }
-  function onTable() { $("#docwork").hidden = true; S.doc = null; start("table"); }
+  function onTable(keep) { $("#docwork").hidden = true; S.doc = null; if (keep && S.kind) { S.kind = "table"; S.img = null; S.brief = null; header(); return; } S.img = null; start("table"); }
 
   (function wire() {
     const form = $("#fc-form"), q = $("#fc-q"); if (!form) return;
@@ -462,11 +644,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
     q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(168, q.scrollHeight + 4) + "px"; });
     if (typeof voiceInput === "function") voiceInput($("#fc-mic"), q, $("#fc-voice"), t => ask(t));
-    const sel = $("#fc-brain"); sel.value = S.brain; sel.onchange = () => { S.brain = sel.value; try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); };
+    const sel = $("#fc-brain"); sel.value = S.brain; sel.onchange = () => { S.brain = sel.value; try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
     $("#fc-clear").onclick = () => { if (S.kind) start(S.kind); };
     $("#fc-attach").onclick = () => $("#file").click();
+    const save = $("#fc-save"); if (save) { save.onclick = e => { e.stopPropagation(); saveMenu($("#fc-savemenu").hidden); }; addEventListener("click", e => { if (!e.target.closest("#fc-savemenu")) saveMenu(false); }); addEventListener("keydown", e => { if (e.key === "Escape") saveMenu(false); }); }
     badge();
   })();
 
-  return { isDocument, openDocument, onTable, reset, search, readDocument, builtinTable, TOOLS, brief, S, ask };
+  return { isDocument, isImage, openDocument, openImage, onTable, reset, search, readDocument, builtinTable, TOOLS, brief, S, ask, reportMarkdown };
 })();

@@ -94,7 +94,8 @@ const shown = (c, i) => (c.kind === "num" ? (isNaN(c.v[i]) ? "" : c.v[i]) : c.ki
 function status(text, bad) { const s = $("#status"); s.hidden = !text; s.textContent = text || ""; s.classList.toggle("blocked", !!bad); }
 async function open(file, opt = {}) {
   const chat = typeof FileChat !== "undefined" ? FileChat : null;
-  if (chat && !opt.table && !opt.sheet && chat.isDocument(file)) return chat.openDocument(file);        // a PDF, Word or text document: read for the chat
+  if (chat && !opt.table && !opt.sheet && chat.isImage(file)) return chat.openImage(file);              // a photo, screenshot or scan: the AI looks at it
+  if (chat && !opt.table && !opt.sheet && chat.isDocument(file)) return chat.openDocument(file);        // a PDF, Word, text or code file: read for the chat
   status(`Reading ${file.name || "the table"}.`); await pause();
   try {
     const t0 = performance.now();
@@ -103,10 +104,11 @@ async function open(file, opt = {}) {
     if (chat && !opt.table && /\.(txt|text)$/i.test(file.name || "") && raw.columns.length < 2) return chat.openDocument(file);   // plain prose, not a table
     status(`Working out what each of the ${raw.columns.length} columns holds.`); await pause();
     const colsOut = raw.columns.map((name, j) => { const col = new Array(raw.rows.length); for (let i = 0; i < raw.rows.length; i++) col[i] = raw.rows[i][j]; const c = typeColumn(name, col, raw.labels && raw.labels[name]); profile(c); return c; });
-    T = { name: raw.name || file.name || "pasted table", format: raw.format || "", bytes: file.size || 0, n: raw.rows.length, cols: colsOut, notes: raw.notes || [], sheets: raw.sheets, sheet: raw.sheet, file, ms: performance.now() - t0 };
+    T = { name: raw.name || file.name || "pasted table", format: raw.format || "", bytes: file.size || 0, n: raw.rows.length, cols: colsOut, notes: raw.notes || [], sheets: raw.sheets, sheet: raw.sheet, file, ms: performance.now() - t0, edited: !!opt.edited };
     const seen = new Set(); let dup = 0; if (T.n <= 300000) { for (let i = 0; i < T.n; i++) { let k = ""; for (const c of T.cols) k += shown(c, i) + "\u0001"; if (seen.has(k)) dup++; else seen.add(k); } T.dup = dup; }
-    status(""); render();
+    status(""); render(!!opt.keepChat);
   } catch (e) {
+    if (opt.keepChat) throw e;                                          // a table made inside the chat: the chat reports it
     const ours = e && e.message && /\.$/.test(e.message) && !/^(Unexpected|Cannot read|undefined|null)/.test(e.message);     // the readers end their own messages with a full stop
     if (!ours) console.error(e);
     T = null; $("#work").hidden = true; if (typeof FileChat !== "undefined") FileChat.reset(); status(ours ? e.message : "That file could not be read. If it is a spreadsheet or statistics file, try saving it again from its program, or export it as CSV.", true);
@@ -127,12 +129,12 @@ function mini(c) {
   }
   return root;
 }
-function render() {
+function render(keepChat) {
   $("#work").hidden = false; $("#drop").classList.add("small");
   const K = { num: "Number", date: "Date", cat: "Category", text: "Text" }, cells = T.n * T.cols.length, miss = T.cols.reduce((s, c) => s + c.missing, 0), count = k => T.cols.filter(c => c.kind === k).length;
-  const bar = $("#filebar"); bar.replaceChildren(el("strong", "", T.name), el("span", "", [T.format, T.bytes ? size(T.bytes) : "", `read in ${T.ms < 1000 ? Math.round(T.ms) + " ms" : (T.ms / 1000).toFixed(1) + " s"}`].filter(Boolean).join(", ")));
+  const bar = $("#filebar"); bar.replaceChildren(el("strong", "", T.name), el("span", "", [T.format, T.bytes ? size(T.bytes) : "", T.edited ? "changed in the chat" : "", `read in ${T.ms < 1000 ? Math.round(T.ms) + " ms" : (T.ms / 1000).toFixed(1) + " s"}`].filter(Boolean).join(", ")));
   if (T.sheets && T.sheets.length > 1) { const s = el("select"); s.setAttribute("aria-label", "Sheet"); T.sheets.forEach(n => s.append(new Option(`Sheet: ${n}`, n, false, n === T.sheet))); s.onchange = () => open(T.file, { sheet: s.value }); bar.append(s); }
-  const exp = el("span", "exports"); [["csv", "CSV"], ["xlsx", "Excel"], ["json", "JSON"]].forEach(([k, t]) => { const b = el("button", "link", `Save as ${t}`); b.type = "button"; b.onclick = () => exportAs(k); exp.append(b); }); bar.append(exp);
+  const exp = el("span", "exports"); EXPORTS.forEach(([k, t]) => { const b = el("button", "link", `Save as ${t}`); b.type = "button"; b.onclick = () => exportAs(k); exp.append(b); }); bar.append(exp);
   $("#tiles").replaceChildren(...[[T.n.toLocaleString("en-US"), "rows"], [T.cols.length, "columns"], [[count("num") && `${count("num")} number`, count("cat") && `${count("cat")} category`, count("date") && `${count("date")} date`, count("text") && `${count("text")} text`].filter(Boolean).join(", "), "what the columns hold"],
     [cells ? (miss / cells * 100).toFixed(miss / cells < 0.01 && miss ? 2 : 1) + "%" : "0%", "of cells are empty"], ...(T.dup === undefined ? [] : [[T.dup.toLocaleString("en-US"), "repeated rows"]])].map(([a, b]) => { const d = el("div"); d.append(el("strong", String(a).length > 9 ? "long" : "", String(a)), el("span", "", b)); return d; }));
   /* worth a look */
@@ -146,6 +148,7 @@ function render() {
   const skew = T.cols.filter(c => c.kind === "num" && c.p.n > 20 && Math.abs(c.p.skew) > 2 && c.p.unique > 12).map(c => c.name); if (skew.length) w.push(`Strongly lopsided: ${skew.slice(0, 6).join(", ")}. A few large values pull the average away from the typical row, so medians and rank-based tests describe them better.`);
   const clash = T.cols.filter(c => c.kind === "cat" && c.p.caseClash).map(c => c.name); if (clash.length) w.push(`The same label appears with different capital letters in ${clash.join(", ")}, so it is counted as separate groups.`);
   if (T.dup) w.push(`${plural(T.dup, "row")} repeat${T.dup === 1 ? "s" : ""} an earlier row exactly.`);
+  T.worth = w;
   const box = $("#worth"); box.replaceChildren(); if (w.length) { box.append(el("h3", "", "Worth a look")); const ul = el("ul", "caveats"); w.forEach(x => ul.append(el("li", "", x))); box.append(ul); }
   /* one row per column */
   const tb = $("#coltable"); tb.replaceChildren(); const th = el("tr"); ["Column", "Holds", "Filled", "Distinct", "Shape", "In short"].forEach(h => th.append(el("th", "", h))); const thead = el("thead"); thead.append(th); tb.append(thead);
@@ -168,17 +171,28 @@ function render() {
   for (let i = 0; i < Math.min(LIM, T.n); i++) { const tr = el("tr"); T.cols.forEach(c => { const v = shown(c, i); tr.append(el("td", c.kind === "num" ? "num" : "", typeof v === "number" ? sig(v) : String(v).length > 60 ? String(v).slice(0, 59) + "…" : v)); }); rb.append(tr); }
   rt.append(rh, rb); $("#rownote").textContent = T.n > LIM ? `The first ${LIM} of ${T.n.toLocaleString("en-US")} rows.` : `All ${plural(T.n, "row")}.`;
   $("#results").replaceChildren(); buildTools();
-  if (typeof FileChat !== "undefined") FileChat.onTable();
-  $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  if (typeof FileChat !== "undefined") FileChat.onTable(keepChat);
+  if (!keepChat) $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
-function exportAs(kind) {
-  const head = T.cols.map(c => c.name), base = T.name.replace(/\.[a-z0-9.]+$/i, "") || "table", cell = (c, i) => { const v = shown(c, i); return v === "" ? null : v; };
-  const save = (blob, ext) => { const a = el("a"); a.href = URL.createObjectURL(blob); a.download = `${base}.${ext}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-  if (kind === "csv") { const q = v => (v === null ? "" : /[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v); const out = [head.map(q).join(",")]; for (let i = 0; i < T.n; i++) out.push(T.cols.map(c => q(cell(c, i))).join(",")); save(new Blob([out.join("\n") + "\n"], { type: "text/csv" }), "csv"); }
-  else if (kind === "json") { const out = []; for (let i = 0; i < T.n; i++) { const o = {}; T.cols.forEach(c => { o[c.name] = cell(c, i); }); out.push(o); } save(new Blob([JSON.stringify(out)], { type: "application/json" }), "json"); }
-  else { const go = () => { const aoa = [head]; for (let i = 0; i < T.n; i++) aoa.push(T.cols.map(c => cell(c, i))); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "data"); save(new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "xlsx"); };
-    if (typeof XLSX !== "undefined") go(); else { const s = document.createElement("script"); s.src = "vendor/xlsx.full.min.js"; s.onload = go; document.head.append(s); } }
+/* ---------- saving: the table in the format the visitor's next tool reads ---------- */
+const EXPORTS = [["csv", "CSV"], ["xlsx", "Excel"], ["ods", "OpenDocument"], ["tsv", "Tab-separated"], ["json", "JSON"], ["dta", "Stata"]];
+function saveBlob(blob, name) { const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+const needSheets = () => (typeof XLSX !== "undefined" ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("The spreadsheet writer could not be loaded. Check the connection and try again.")); document.head.append(s); }));
+/* any header and rows -> a file. kind: csv, tsv, json, xlsx, ods */
+async function saveRows(head, rows, base, kind) {
+  if (kind === "csv" || kind === "tsv") { const sep = kind === "csv" ? "," : "\t", q = v => (v === null || v === undefined ? "" : kind === "tsv" ? String(v).replace(/[\t\r\n]+/g, " ") : /[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v); const out = [head.map(q).join(sep)]; for (const r of rows) out.push(r.map(q).join(sep)); return saveBlob(new Blob(["\ufeff" + out.join("\n") + "\n"], { type: kind === "csv" ? "text/csv" : "text/tab-separated-values" }), `${base}.${kind}`); }
+  if (kind === "json") return saveBlob(new Blob([JSON.stringify(rows.map(r => Object.fromEntries(head.map((h, j) => [h, r[j] === undefined ? null : r[j]]))))], { type: "application/json" }), `${base}.json`);
+  await needSheets(); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...rows]), "data");
+  saveBlob(new Blob([XLSX.write(wb, { bookType: kind, type: "array" })], { type: kind === "ods" ? "application/vnd.oasis.opendocument.spreadsheet" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${base}.${kind}`);
+}
+async function exportAs(kind) {
+  const base = (T.name.replace(/\.[a-z0-9.]+$/i, "") || "table") + (T.edited ? "-edited" : "");
+  try {
+    if (kind === "dta") { status("Writing the Stata file with the Python engine."); const bytes = await Py.bytes("dta"); status(""); return saveBlob(new Blob([bytes], { type: "application/x-stata-dta" }), `${base}.dta`); }
+    const rows = new Array(T.n); for (let i = 0; i < T.n; i++) rows[i] = T.cols.map(c => { const v = shown(c, i); return v === "" ? null : v; });
+    await saveRows(T.cols.map(c => c.name), rows, base, kind);
+  } catch (e) { status(e && e.message && /\.$/.test(e.message) ? e.message : "That file could not be written. Try CSV.", true); }
 }
 
 /* ---------- results ---------- */
@@ -438,7 +452,7 @@ function runTool() {
   addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) open(f); });
   const sample = async (url, name) => { status(`Fetching ${name}.`); try { const b = await (await fetch(url)).blob(); open(new File([b], name)); } catch (e) { status("The sample could not be loaded. Check the connection and try again.", true); } };
   $("#s-countries").onclick = () => sample("data/sample-countries.csv", "countries-one-year.csv");
-  $("#s-oil").onclick = () => sample("data/sets/crude-oil-prices.csv", "crude-oil-prices.csv");
+  $("#s-sales").onclick = () => sample("data/sample-shop-sales.csv", "shop-sales-sample.csv");
   $("#paste-btn").onclick = () => { $("#pastebox").hidden = !$("#pastebox").hidden; if (!$("#pastebox").hidden) $("#paste").focus(); };
   $("#paste-go").onclick = () => { const t = $("#paste").value; if (!t.trim()) return status("Paste some rows first.", true); try { const table = Readers.text(t); open({ name: "pasted table", size: t.length }, { table }); } catch (e) { status(e.message || "That text could not be read as a table.", true); } };
   $("#ptabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; $$("#ptabs button").forEach(x => x.classList.toggle("on", x === b)); $("#pane-cols").hidden = b.dataset.t !== "cols"; $("#pane-rows").hidden = b.dataset.t !== "rows"; };

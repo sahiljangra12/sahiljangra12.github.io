@@ -17,8 +17,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
-          pip install --quiet playwright reportlab python-docx
+          pip install --quiet playwright reportlab python-docx pillow pandas openpyxl
           python -m playwright install --with-deps chromium
+      - run: node tools/data-ai-studio/check_engine.mjs     # the Python analysis engine, in the same Pyodide build the browser loads
       - run: bash tools/data-ai-studio/browser/run.sh       # the studio in a real browser, against a stand-in AI service
   readers:
     runs-on: ubuntu-latest

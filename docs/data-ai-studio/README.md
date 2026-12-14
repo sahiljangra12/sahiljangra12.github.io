@@ -1,8 +1,8 @@
 # Data AI Studio
 
-**Chat with your data.** Attach a spreadsheet or a PDF and ask it anything, typed or spoken. Data AI works out the
-figures, runs the right statistical test, draws the chart and cites the page. Your file is read in your browser and is
-never uploaded or stored.
+**Chat with your data.** Attach a spreadsheet, a PDF, a picture or a code file and ask anything, typed or spoken. Data AI
+writes the analysis, a Python engine inside the browser runs it on the whole table, and the answer comes with its chart
+and the code that produced it. Tables and documents stay in the browser; nothing is stored.
 
 Live: https://sahiljangra12.github.io/data-ai-studio/
 
@@ -13,37 +13,58 @@ questions about the world's open data. The studio started there as the "Your dat
 ## What it does
 
 - **Reads** tables (CSV and other text tables, Excel, OpenDocument, Numbers, dBase, JSON, GeoJSON, Parquet, SPSS, Stata,
-  and any of them gzipped) and documents (PDF, Word .docx, text, Markdown, HTML, RTF), all in the browser.
-- **Answers** questions about the file in a chat: totals, averages and figures by group, top rows, filters, correlation,
-  group comparisons, trends, cross-tables and regressions, charts (bar, line, scatter, histogram), and for documents the
-  passages that match, with page numbers.
+  and any of them gzipped), documents (PDF, Word .docx, text, Markdown, HTML, RTF), code files and Jupyter notebooks, and
+  pictures (photos, screenshots, scans).
+- **Answers** in a chat. Simple questions use quick built-in tools: totals, averages and figures by group, top rows,
+  filters, correlation, group comparisons, trends, cross-tables, regressions and charts. Everything else runs as Python:
+  the AI writes pandas code and the browser runs it on the full table (pandas, numpy, scipy, statsmodels, scikit-learn),
+  so it can clean and reshape data, compute growth and rolling figures, fit models, find outliers and chart the result.
+- **Shows its work.** Every answer lists the steps taken and, for Python steps, the code and its output.
+- **Changes the table when asked.** Cleaning or adding columns updates the working table, with Undo.
+- **Saves** the table as CSV, Excel, OpenDocument, tab-separated text, JSON or Stata; any chart as PNG or SVG; any result
+  table as CSV or Excel; and the conversation as PDF, Word or Markdown (with the code).
+- **Pictures**: describes them, reads their text and numbers, and can turn a table in a picture into a real table.
 - **Deeper analysis** below the chat: a profile of every column and nine analysis tools that pick the right test.
 
 ## Who answers
 
 | Choice | What it is | What leaves the browser |
 |---|---|---|
-| Data AI (default) | Claude, through the Data AI service run by Open Data Company (`open-data-ai.netlify.app`, its `ai/` folder, `mode: "file"`) | A brief of the file (column profiles and four sample rows, or a document's opening and outline; a short document whole), then only what each tool returns |
+| Data AI (default) | Claude, through the Data AI service run by Open Data Company (`open-data-ai.netlify.app`, its `ai/` folder, `mode: "file"`) | A brief of the file (column profiles and four sample rows, or a document's opening and outline; a short document whole), then only what each tool or Python step returns. A picture is the exception: it is sent whole, because reading it needs the model, and the page says so first |
 | On this device | A small open model run by WebLLM on the device's GPU | Nothing |
 | Built-in, no AI | Rules over the file for common questions; BM25 search for documents | Nothing |
 
-The model never sees the file. It asks for tools (`describe_columns`, `aggregate`, `get_rows`, `run_test`, `show_chart`,
-`search_document`, `read_pages`); the browser runs each one on the file and sends back only its result. Every AI answer
-lists what was read. If the hosted service is resting or its daily allowance is used, the on-device model answers when it
-is on, otherwise the built-in reader, with a note saying so. The hosted service is shared with Open Data Company and paid
-from its daily budget.
+The model never sees the table. It asks for tools (`describe_columns`, `aggregate`, `get_rows`, `run_test`, `show_chart`,
+`run_python`, `search_document`, `read_pages`, and `make_table` for pictures); the browser runs each one and sends back
+only its result. If the hosted service is resting or its daily allowance is used, the on-device model answers when it is
+on, otherwise the built-in reader, with a note saying so. The Python engine and pictures need the hosted AI. The service
+is shared with Open Data Company and paid from its daily budget.
+
+## The Python engine
+
+`assets/py-worker.js` loads [Pyodide](https://pyodide.org) (CPython compiled to WebAssembly, in `vendor/pyodide/`) in a web
+worker, then `assets/engine.py`. The open table becomes the DataFrame `df`. `run_python` runs the model's code there and
+returns what it printed and the value of its last line; `show()` and `chart()` put tables and charts in the chat. The
+engine starts in the background when a table opens (about 17 MB, cached by the browser afterwards); scipy, statsmodels
+and scikit-learn are fetched the first time some code imports them.
+
+The code is written by an AI model from a question and a description of the file, so it is treated as untrusted:
+`engine.py` refuses imports outside the analysis libraries and names such as `eval`, `open` and `getattr`; the worker
+answers `fetch` only for the engine's own files and removes the other network interfaces. This is defence in depth for the
+visitor's data, not a formal sandbox. A run is stopped after a minute, or when the visitor presses Stop.
 
 ## Layout
 
 | Path | What |
 |---|---|
 | `index.html` | The page: the studio (greeting, glass composer, starters, chat) and the deeper analysis |
-| `assets/chat.js` | The chat: document readers, the tools, the three brains, the window |
+| `assets/chat.js` | The chat: document readers, the tools, the three brains, pictures, saving, the window |
+| `assets/pyengine.js`, `assets/py-worker.js`, `assets/engine.py` | The Python analysis engine: the page's side, the worker, and the Python that checks and runs the code |
 | `assets/analyse.js` | Reading a table, the column profile and the nine analysis tools |
 | `assets/readers.js`, `stats.js`, `charts.js`, `brain-local.js`, `core.js` | File readers, statistics, charts, the on-device model, small helpers (from Open Data Company) |
 | `assets/site.css`, `assets/studio.css` | Styles: the shared design, and this site's frame |
-| `data/` | The two sample tables |
-| `vendor/` | Third-party readers and WebLLM, see `vendor/README.md` |
-| `tools/data-ai-studio/` (repository root) | Checks: headless-browser tests against a stand-in service (`bash tools/data-ai-studio/browser/run.sh`) and the file readers against pandas (`python3 tools/data-ai-studio/check_readers.py`) |
+| `data/` | The two sample tables (the shop sales are made up for the demo; the countries table comes from Open Data Company) |
+| `vendor/` | Third-party readers, WebLLM and Pyodide, see `vendor/README.md` |
+| `tools/data-ai-studio/` (repository root) | Checks: headless-browser tests against a stand-in service (`bash tools/data-ai-studio/browser/run.sh`) the Python engine under Node (`node tools/data-ai-studio/check_engine.mjs`), and the file readers against pandas (`python3 tools/data-ai-studio/check_readers.py`) |
 
 No build step: GitHub Pages serves this folder as it is. The main site's `tools/build_pages.py` does not touch it.
