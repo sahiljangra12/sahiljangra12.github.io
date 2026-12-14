@@ -205,3 +205,5 @@ body{background:transparent}
 :root[data-theme=dark] .greet .grad{background-image:linear-gradient(90deg,#7fb2ff,#b9a0ff 52%,#ff8fc2);filter:drop-shadow(0 0 26px rgba(155,114,245,.5))}
 .lablogo{width:132px;height:66px;margin:-14px -10px}
 @media(max-width:600px){.lablogo{width:98px;height:49px;margin:-9px -7px}}
+.studio .composer textarea{scrollbar-width:none}
+.studio .composer textarea::-webkit-scrollbar{display:none}
