@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Data AI Studio">
-<defs><linearGradient id="dg" x1="7" y1="42" x2="41" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3f7dff"/><stop offset=".55" stop-color="#9b72f5"/><stop offset="1" stop-color="#ff6fa8"/></linearGradient></defs>
-<path d="M41.85 17.5A19 19 0 1 1 30.5 6.15" fill="none" stroke="url(#dg)" stroke-width="3.4" stroke-linecap="round"/>
-<rect x="14.5" y="25.5" width="4.6" height="8" rx="2.3" fill="url(#dg)"/>
-<rect x="21.7" y="20.5" width="4.6" height="13" rx="2.3" fill="url(#dg)"/>
-<rect x="28.9" y="15" width="4.6" height="18.5" rx="2.3" fill="url(#dg)"/>
-<circle cx="37.4" cy="10.6" r="3.7" fill="#ff6fa8"/>
+<defs><linearGradient id="pl" x1="7" y1="42" x2="41" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8e96a6"/><stop offset=".5" stop-color="#cfd4de"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>
+<path d="M41.85 17.5A19 19 0 1 1 30.5 6.15" fill="none" stroke="url(#pl)" stroke-width="3.4" stroke-linecap="round"/>
+<rect x="14.5" y="25.5" width="4.6" height="8" rx="2.3" fill="url(#pl)"/>
+<rect x="21.7" y="20.5" width="4.6" height="13" rx="2.3" fill="url(#pl)"/>
+<rect x="28.9" y="15" width="4.6" height="18.5" rx="2.3" fill="url(#pl)"/>
+<circle cx="37.4" cy="10.6" r="3.7" fill="#ffffff"/>
 </svg>

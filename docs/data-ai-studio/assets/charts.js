@@ -39,7 +39,8 @@ const Charts = (() => {
       const ys = scale(lo, hi), small = (host.clientWidth || 720) < 560, direct = ser.length <= 4 && !small;
       const H = Math.round(Math.max(260, Math.min(420, (host.clientWidth || 720) * 0.46))), m = { l: 4, r: direct ? 118 : 16, t: 22, b: 30 };
       const { W, root, tip } = stage(host, H, o.label);
-      const sx = v => m.l + (x1 > x0 ? (v - x0) / (x1 - x0) : 0.5) * (W - m.l - m.r), sy = v => H - m.b - (v - ys.lo) / (ys.hi - ys.lo) * (H - m.t - m.b);
+      const inset = Math.max(...ticks(ys).map(v => String(fmt(v)).length)) * 7.5 + 12;      // the line starts to the right of the axis numbers, so it never runs through them
+      const sx = v => m.l + inset + (x1 > x0 ? (v - x0) / (x1 - x0) : 0.5) * (W - m.l - m.r - inset), sy = v => H - m.b - (v - ys.lo) / (ys.hi - ys.lo) * (H - m.t - m.b);
       ticks(ys).forEach(v => { root.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: sy(v), y2: sy(v), class: v === 0 ? "g-zero" : "g-grid" })); text(root, m.l, sy(v) - 6, fmt(v), "g-tick"); });
       const xText = v => (o.x === "date" ? new Date(v).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : o.x === "year" ? String(v) : short(v));
       if (o.x === "date") {

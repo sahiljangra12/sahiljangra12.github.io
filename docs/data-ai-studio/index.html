@@ -3,7 +3,7 @@
 <meta name="description" content="Attach a spreadsheet, a PDF, a picture or a code file and ask anything, typed or spoken. Data AI writes the analysis, a Python engine in your browser runs it on your data, and you see the answer, the chart and the code. Your data stays in your browser.">
 <link rel="canonical" href="https://sahiljangra12.github.io/data-ai-studio/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Sahil Lab"><meta name="author" content="Sahil Lab"><meta property="og:title" content="Data AI Studio by Sahil Lab: chat with your data"><meta property="og:description" content="Ask your data anything. The analysis runs in your browser, and every answer shows its code."><meta property="og:url" content="https://sahiljangra12.github.io/data-ai-studio/">
-<meta name="theme-color" content="#02040a">
+<meta name="theme-color" content="#020305">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/studio.css">
@@ -20,7 +20,7 @@
 </aside>
 <div class="scrim" id="scrim" aria-hidden="true"></div>
 <div class="pane">
-<header class="sbar"><div class="brandrow"><button class="iconbtn" id="side-open" type="button" aria-label="Show or hide the sidebar" aria-controls="side" aria-expanded="true" title="Sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><a class="lablink inbar" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><a class="brand" href="./"><img class="dmark" src="img/logo.svg" alt="" width="30" height="30"><span>Data AI <b>Studio</b></span></a><label class="brainpill" title="Who answers"><span class="sr">Who answers</span><select id="fc-brain"><option value="auto">Data AI</option><option value="local">On this device</option><option value="builtin">Built-in, no AI</option></select></label></div>
+<header class="sbar"><div class="brandrow"><button class="iconbtn" id="side-open" type="button" aria-label="Show or hide the sidebar" aria-controls="side" aria-expanded="true" title="Sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><a class="lablink inbar" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><a class="brand" href="./"><span class="dmark" aria-hidden="true"></span><span>Data AI <b>Studio</b></span></a><label class="brainpill" title="Who answers"><span class="sr">Who answers</span><select id="fc-brain"><option value="auto">Data AI</option><option value="local">On this device</option><option value="builtin">Built-in, no AI</option></select></label></div>
 <nav class="slinks" aria-label="Site"><a href="#deeper" id="to-deeper" hidden>Deeper analysis</a><button class="theme" id="theme" type="button">Dark</button></nav></header>
 <main>
 <section class="studio" id="filechat" aria-labelledby="fc-h">
@@ -60,7 +60,7 @@
 </div>
 <div id="pastebox" class="pastebox glass" hidden><textarea id="paste" rows="6" aria-label="Table to read" placeholder="Paste rows copied from a spreadsheet, or CSV or JSON text"></textarea><button class="btn solid" id="paste-go" type="button">Read it</button></div>
 <input type="file" id="file" hidden>
-<div class="dropveil" aria-hidden="true"><div><img class="dmark big" src="img/logo.svg" alt="" width="54" height="54"><b>Drop to read it</b><span>It stays in your browser</span></div></div>
+<div class="dropveil" aria-hidden="true"><div><span class="dmark big" aria-hidden="true"></span><b>Drop to read it</b><span>It stays in your browser</span></div></div>
 </section>
 
 <div class="wrap">

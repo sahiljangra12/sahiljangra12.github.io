@@ -68,7 +68,7 @@ visitor's data, not a formal sandbox. A run is stopped after a minute, or when t
 | `assets/readers.js`, `stats.js`, `charts.js`, `brain-local.js`, `core.js` | File readers, statistics, charts, the on-device model, small helpers (from Open Data Company) |
 | `assets/site.css`, `assets/studio.css` | Styles: the shared design, and this site's frame, deep-space theme and Sahil Lab branding |
 | `assets/universe.js` | The particle universe behind the page: star field, constellation and the galaxy above the greeting. Opens dark; the Light button switches, and the choice is kept under `studio-theme` |
-| `img/logo.svg`, `img/icon.svg` | Data AI Studio's own mark (an orbit around rising bars, with one point in orbit) and the browser-tab icon made from it |
+| `img/logo.svg`, `img/icon.svg` | Data AI Studio's own mark (an orbit around rising bars, with one point in orbit), in platinum; the page tints it through a CSS mask, white-to-platinum on dark and black on light. The whole interface keeps to platinum, black and white; only status marks (ready, error) use colour |
 | `img/sahil-lab-logo.webp` | The Sahil Lab logo, shown through a CSS mask so the drawing is never altered, only tinted for light or dark |
 | `data/` | The two sample tables (the shop sales are made up for the demo; the countries table comes from Open Data Company) |
 | `vendor/` | Third-party readers, WebLLM and Pyodide, see `vendor/README.md` |
