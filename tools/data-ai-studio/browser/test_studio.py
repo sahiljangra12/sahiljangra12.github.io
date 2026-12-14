@@ -183,7 +183,7 @@ with sync_playwright() as pw:
     # ---- a phone ----
     c2, p2, e2 = make(b, vp=(390, 844)); p2.goto(BASE)
     check("phone: the sidebar starts closed and opens as a drawer over the page", p2.locator("#side").is_hidden() and p2.locator("#side-open").is_visible())
-    p2.click("#side-open"); p2.wait_for_timeout(400); check("phone: the drawer shows, with a scrim that closes it", p2.locator("#side").is_visible() and p2.locator("#scrim").is_visible()); p2.mouse.click(370, 500); p2.wait_for_timeout(400); check("phone: tapping outside closes the drawer", p2.locator("#side").is_hidden())
+    p2.click("#side-open"); p2.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'visible'", timeout=5000); check("phone: the drawer shows, with a scrim that closes it", p2.locator("#side").is_visible() and p2.locator("#scrim").is_visible()); p2.mouse.click(370, 500); p2.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'hidden'", timeout=5000); check("phone: tapping outside closes the drawer", p2.locator("#side").is_hidden())
     p2.wait_for_timeout(800); check("phone: the opening page fits without sideways scrolling", p2.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")); shot(p2, "home-phone.png")
     opn(p2, CSV); p2.select_option("#fc-brain", "builtin")
     t = fask(p2, "average units by region"); check("phone: works and fits", t.locator(".barrow").count() == 4 and p2.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
