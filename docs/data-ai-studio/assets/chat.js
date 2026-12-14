@@ -193,7 +193,7 @@ const FileChat = (() => {
     const KEEP = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "font-family", "font-size", "font-weight", "text-anchor", "dominant-baseline", "letter-spacing"];
     from.forEach((n, i) => { const cs = getComputedStyle(n); let st = ""; KEEP.forEach(k => { const v = cs.getPropertyValue(k); if (v) st += `${k}:${v};`; }); to[i].setAttribute("style", st); to[i].removeAttribute("class"); });
     copy.setAttribute("xmlns", "http://www.w3.org/2000/svg"); copy.setAttribute("width", W); copy.setAttribute("height", H);
-    const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect"); bg.setAttribute("width", "100%"); bg.setAttribute("height", "100%"); bg.setAttribute("style", `fill:${getComputedStyle(document.body).backgroundColor || "#fff"}`); copy.prepend(bg);
+    const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect"); bg.setAttribute("width", "100%"); bg.setAttribute("height", "100%"); bg.setAttribute("style", `fill:${document.documentElement.dataset.theme === "dark" ? "#070a14" : "#ffffff"}`); copy.prepend(bg);
     const text = new XMLSerializer().serializeToString(copy), svg = new Blob([text], { type: "image/svg+xml" });
     if (kind === "svg") return Promise.resolve(svg);
     return new Promise((ok, no) => { const im = new Image(), url = URL.createObjectURL(svg); im.onload = () => { const c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2; c.getContext("2d").drawImage(im, 0, 0, W * 2, H * 2); URL.revokeObjectURL(url); c.toBlob(b => (b ? ok(b) : no(new Error("no picture"))), "image/png"); }; im.onerror = () => { URL.revokeObjectURL(url); no(new Error("no picture")); }; im.src = url; });
@@ -593,13 +593,13 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   /* ================= saving: the table, and the conversation as a report ================= */
   const stamp = () => new Date().toISOString().slice(0, 10), base = () => (S.kind ? fileName().replace(/\.[a-z0-9.]+$/i, "") : "chat").replace(/[^\w .()-]+/g, " ").trim() || "chat";
   function reportMarkdown() {
-    const out = [`# ${fileName()}`, "", `A conversation in Data AI Studio, ${stamp()}.`, ""];
+    const out = [`# ${fileName()}`, "", `A conversation in Data AI Studio by Sahil Lab, ${stamp()}.`, ""];
     S.log.forEach(t => { out.push(`## ${t.q}`, "", t.a, ""); t.code.forEach(c => out.push("```python", c, "```", "")); });
     return out.join("\n");
   }
   async function reportWord() {
     const dataUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }), esc = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-    let html = `<h1>${esc(fileName())}</h1><p class="sub">A conversation in Data AI Studio, ${stamp()}.</p>`;
+    let html = `<h1>${esc(fileName())}</h1><p class="sub">A conversation in Data AI Studio by Sahil Lab, ${stamp()}.</p>`;
     for (const m of thread().querySelectorAll(".msg")) {
       if (m.classList.contains("user")) { html += `<h2>${esc(m.textContent.trim())}</h2>`; continue; }
       const live = m.querySelector(".bubble"), copy = live.cloneNode(true), figs = [...live.querySelectorAll(".fig")], cf = [...copy.querySelectorAll(".fig")];
@@ -611,7 +611,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(fileName())}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45}h1{font-size:20pt}h2{font-size:14pt;margin-top:22pt;color:#2b4bd6}h3,h4{font-size:11.5pt}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4pt 7pt;text-align:left}pre,code{font-family:Consolas,monospace;font-size:9.5pt}pre{background:#f3f4f8;padding:8pt}.sub,.ainote,.cap,small{color:#666;font-size:9.5pt}</style></head><body>${html}</body></html>`;
     saveBlob(new Blob(["﻿", doc], { type: "application/msword" }), `${base()}-report.doc`);
   }
-  function reportPrint() { document.documentElement.classList.add("print-chat"); const done = () => { document.documentElement.classList.remove("print-chat"); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); setTimeout(() => print(), 60); }
+  function reportPrint() {                                               // printed on white, whatever theme is on screen
+    const root = document.documentElement, was = root.dataset.theme; root.dataset.theme = "light"; root.classList.add("print-chat");
+    const done = () => { root.classList.remove("print-chat"); root.dataset.theme = was; removeEventListener("afterprint", done); }; addEventListener("afterprint", done); setTimeout(() => print(), 120);
+  }
   function saveMenu(show) {
     const menu = $("#fc-savemenu"), btn = $("#fc-save"); if (!menu || !btn) return;
     if (!show || !S.kind) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); return; }

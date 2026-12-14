@@ -14,7 +14,7 @@ const cssVar = name => getComputedStyle(document.documentElement).getPropertyVal
   const label = () => { if (!btn) return; const dark = root.dataset.theme === "dark"; btn.textContent = dark ? "Light" : "Dark"; btn.setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} mode`); };
   if (btn) btn.onclick = () => {
     root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* private mode: the choice lasts for this page only */ }
+    try { localStorage.setItem("studio-theme", root.dataset.theme); } catch (e) { /* private mode: the choice lasts for this page only */ }
     label(); document.dispatchEvent(new Event("themechange"));
   };
   label();

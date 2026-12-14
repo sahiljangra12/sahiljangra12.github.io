@@ -1,16 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Data AI Studio: chat with your data</title>
+<title>Data AI Studio by Sahil Lab: chat with your data</title>
 <meta name="description" content="Attach a spreadsheet, a PDF, a picture or a code file and ask anything, typed or spoken. Data AI writes the analysis, a Python engine in your browser runs it on your data, and you see the answer, the chart and the code. Your data stays in your browser.">
 <link rel="canonical" href="https://sahiljangra12.github.io/data-ai-studio/">
-<meta property="og:type" content="website"><meta property="og:title" content="Data AI Studio: chat with your data"><meta property="og:description" content="Ask your data anything. The analysis runs in your browser, and every answer shows its code."><meta property="og:url" content="https://sahiljangra12.github.io/data-ai-studio/">
-<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sahil Lab"><meta name="author" content="Sahil Lab"><meta property="og:title" content="Data AI Studio by Sahil Lab: chat with your data"><meta property="og:description" content="Ask your data anything. The analysis runs in your browser, and every answer shows its code."><meta property="og:url" content="https://sahiljangra12.github.io/data-ai-studio/">
+<meta name="theme-color" content="#02040a">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/studio.css">
-<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>(function(){var t="dark";try{t=localStorage.getItem("studio-theme")||"dark"}catch(e){}document.documentElement.dataset.theme=t==="light"?"light":"dark"})()</script>
 </head><body>
 <a class="skip" href="#fc-q">Skip to the question box</a>
-<header class="sbar"><a class="brand" href="./"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset=".5" stop-color="#9b72f5"/><stop offset="1" stop-color="#ff6fa8"/></linearGradient></defs><path d="M24 2c1.6 11.6 10.4 20.4 22 22-11.6 1.6-20.4 10.4-22 22-1.6-11.6-10.4-20.4-22-22C13.6 22.4 22.4 13.6 24 2z" fill="url(#lg)"/></svg><span>Data AI <b>Studio</b></span></a>
+<canvas id="universe" aria-hidden="true"></canvas>
+<header class="sbar"><div class="brandrow"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><i class="brandsep" aria-hidden="true"></i><a class="brand" href="./"><span>Data AI <b>Studio</b></span></a></div>
 <nav class="slinks" aria-label="Site"><a href="#deeper" id="to-deeper" hidden>Deeper analysis</a><a href="https://sahiljangra12.github.io/open-data-company/" class="ext">Open Data Company<span aria-hidden="true"> ↗</span></a><button class="theme" id="theme" type="button">Dark</button></nav></header>
 <main>
 <section class="studio" id="filechat" aria-labelledby="fc-h">
@@ -26,7 +27,8 @@
 <div class="fc-device" id="fc-device" hidden><p class="hint" id="fc-device-note"></p><label class="pick">Model <select id="fc-model"></select></label><div class="bar" id="fc-bar" hidden><i></i></div><button class="btn" id="fc-device-go" type="button">Download and turn on</button></div>
 <div class="stage">
 <div class="welcome drop" id="drop" aria-label="Drop a file anywhere on this page">
-<svg class="spark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset=".5" stop-color="#9b72f5"/><stop offset="1" stop-color="#ff6fa8"/></linearGradient></defs><path d="M24 2c1.6 11.6 10.4 20.4 22 22-11.6 1.6-20.4 10.4-22 22-1.6-11.6-10.4-20.4-22-22C13.6 22.4 22.4 13.6 24 2z" fill="url(#sg)"/></svg>
+<div class="orbit" aria-hidden="true"></div>
+<p class="kicker"><span>Sahil Lab</span><i aria-hidden="true"></i><span>Data AI Studio</span></p>
 <h1 class="greet"><span class="grad">Hello.</span><br>What shall we find in your data?</h1>
 <p class="sub">Attach a spreadsheet, a PDF, a picture or a code file and ask in plain words. Data AI writes the analysis, a Python engine in your browser runs it on your data, and you get the answer, the chart and the code behind it.</p>
 <ul class="proof" aria-label="What makes it different"><li><b>Runs on your device</b><span>Python, pandas and statistics inside this tab</span></li><li><b>Shows its work</b><span>Every figure comes with the code that made it</span></li><li><b>Any file in, any format out</b><span>CSV, Excel, Stata, SPSS, PDF, images</span></li></ul>
@@ -84,6 +86,6 @@
 </div>
 </div>
 </main>
-<footer class="sfoot"><div class="wrap"><p><b>Data AI Studio</b> is a sister project of <a href="https://sahiljangra12.github.io/open-data-company/">Open Data Company</a>, where Data AI answers questions about the world's open data. Your data is analysed in your browser and never stored. Part of <a href="/">Sahil Lab</a>. <a href="https://github.com/sahiljangra12/sahiljangra12.github.io/tree/main/docs/data-ai-studio">Source on GitHub</a>.</p></div></footer>
-<script src="assets/core.js"></script><script src="assets/stats.js"></script><script src="assets/charts.js"></script><script src="assets/readers.js"></script><script src="assets/pyengine.js"></script><script src="assets/analyse.js"></script><script src="assets/markdown.js"></script><script src="assets/chat.js"></script><script src="assets/brain-local.js"></script>
+<footer class="sfoot"><div class="wrap"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><p><b>Data AI Studio</b> is built by <a href="/">Sahil Lab</a>, which makes tools that turn large and mixed datasets into plain answers. Your data is analysed in your browser and never stored. Sister project of <a href="https://sahiljangra12.github.io/open-data-company/">Open Data Company</a>. <a href="https://github.com/sahiljangra12/sahiljangra12.github.io/tree/main/docs/data-ai-studio">Source on GitHub</a>.</p><p class="copy">© 2026 Sahil Lab</p></div></footer>
+<script src="assets/core.js"></script><script src="assets/universe.js"></script><script src="assets/stats.js"></script><script src="assets/charts.js"></script><script src="assets/readers.js"></script><script src="assets/pyengine.js"></script><script src="assets/analyse.js"></script><script src="assets/markdown.js"></script><script src="assets/chat.js"></script><script src="assets/brain-local.js"></script>
 </body></html>

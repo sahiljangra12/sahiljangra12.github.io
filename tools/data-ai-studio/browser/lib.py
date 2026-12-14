@@ -9,9 +9,9 @@ def mlog(): return json.loads(urllib.request.urlopen(FN + "/__log").read().decod
 res = []
 def check(name, ok, detail=""):
     res.append(bool(ok)); print(("ok   " if ok else "FAIL ") + name + ((" | " + str(detail)[:230]) if detail else ""))
-def make(browser, vp=(1280, 900), dark=False):
+def make(browser, vp=(1280, 900), dark=False, light=False):   # the studio opens dark (deep space) unless the visitor chose light
     c = browser.new_context(viewport={"width": vp[0], "height": vp[1]}, service_workers="block")
-    if dark: c.add_init_script("try{localStorage.setItem('theme','dark')}catch(e){}")
+    if dark or light: c.add_init_script("try{localStorage.setItem('studio-theme','%s')}catch(e){}" % ("light" if light else "dark"))
     def core(route):
         r = route.fetch(); route.fulfill(response=r, body=r.text().replace("https://open-data-ai.netlify.app/api/data-ai", FN + "/api/data-ai"))
     c.route("**/assets/core.js", core)
