@@ -25,7 +25,7 @@ const Chats = (() => {
   function setActive(id) { active = id; draw(); }
 
   /* ---------- the list ---------- */
-  const ICON = { table: "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13", document: "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4", image: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.5-2.5 5 5" };
+  const ICON = { none: "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.5 4.5", table: "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13", document: "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4", image: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.5-2.5 5 5" };
   const day = ms => { const d = new Date(ms), now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); return ms >= start ? "Today" : ms >= start - 864e5 ? "Yesterday" : ms >= start - 7 * 864e5 ? "This week" : "Earlier"; };
   function draw() {
     const box = $("#side-list"); if (!box) return;
@@ -65,6 +65,17 @@ const Chats = (() => {
     if (s) s.oninput = () => { query = s.value.trim().toLowerCase(); draw(); };
     addEventListener("keydown", e => { if (e.key === "Escape" && !wide() && root.classList.contains("ns-on")) setSide(false); });
     load();
+  })();
+  /* ---------- installing it as an app ---------- */
+  (function installable() {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => { /* still works as a page */ }); });
+    const b = $("#install"), hint = $("#install-hint"); let ask = null;
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (!b || standalone) return;
+    addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; b.hidden = false; });
+    addEventListener("appinstalled", () => { b.hidden = true; if (hint) hint.hidden = true; });
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream) b.hidden = false;   // Safari has no install prompt: say how
+    b.onclick = async () => { if (ask) { ask.prompt(); try { await ask.userChoice; } catch (e) { /* closed */ } ask = null; b.hidden = true; } else if (hint) hint.hidden = !hint.hidden; };
   })();
   return { save, remove, get, load, setActive, list: () => items.slice() };
 })();

@@ -260,7 +260,7 @@ const FileChat = (() => {
   /* ================= the tools, as the AI sees them ================= */
   const TOOLS = {
     describe_columns: a => ({ rows: T.n, columns: (a.columns && a.columns.length ? a.columns.map(n => need(n)) : T.cols).map(colProfile) }),
-    aggregate, get_rows: getRows, run_test: runTest,
+    aggregate, get_rows: getRows, run_test: runTest, search_papers: searchPapers,
     run_python: async (a, used) => {
       const code = String(a.code || "").slice(0, 12000); if (!code.trim()) throw new Error("No code was given.");
       const r = await Py.run(code, t => used.say(t + "."), AI.stop && AI.stop.signal), { display, table, ...slim } = r;
@@ -282,10 +282,62 @@ const FileChat = (() => {
     read_pages: a => { const d = S.doc, from = Math.max(1, Math.min(d.pages.length, a.from | 0 || 1)), to = Math.max(from, Math.min(d.pages.length, a.to | 0 || from)); let text = "", last = from - 1; for (let p = from; p <= to; p++) { const piece = `[${d.label} ${p}]\n${d.pages[p - 1]}\n`; if (text && text.length + piece.length > 5200) break; text += piece; last = p; } if (text.length > 5200) text = text.slice(0, 5200) + " …"; return { [d.label + "s"]: `${from}-${last}`, of: d.pages.length, text }; },
   };
   const SAYS = { describe_columns: () => "Reading the column profiles", aggregate: a => `Working out the ${a.stat || "count"}${a.measure ? " of " + a.measure : ""}${a.group_by ? " by " + a.group_by : ""}`, get_rows: a => `Reading rows${a.sort_by ? " sorted by " + a.sort_by : ""}`,
-    run_test: a => `Running a ${String(a.test || "").replace("_", " ")} test`, run_python: a => (a.purpose ? String(a.purpose).replace(/[.\s]+$/, "").slice(0, 110) : "Running Python on your table"), make_table: () => "Turning the picture's table into data", show_chart: a => `Drawing a ${a.kind} chart`, search_document: a => `Searching the document for "${a.query || ""}"`, read_pages: a => `Reading ${S.doc ? S.doc.label : "page"}s ${a.from}${a.to && a.to !== a.from ? "–" + a.to : ""}` };
+    run_test: a => `Running a ${String(a.test || "").replace("_", " ")} test`, search_papers: a => `Searching the research literature for "${String(a.query || "").slice(0, 80)}"`, run_python: a => (a.purpose ? String(a.purpose).replace(/[.\s]+$/, "").slice(0, 110) : "Running Python on your table"), make_table: () => "Turning the picture's table into data", show_chart: a => `Drawing a ${a.kind} chart`, search_document: a => `Searching the document for "${a.query || ""}"`, read_pages: a => `Reading ${S.doc ? S.doc.label : "page"}s ${a.from}${a.to && a.to !== a.from ? "–" + a.to : ""}` };
+  /* ---------- research: published papers, from OpenAlex (an open index of scholarly works), searched in the browser ---------- */
+  const PAPERS = "https://api.openalex.org/works";
+  function abstractOf(inv) {                                            // OpenAlex keeps abstracts as word -> positions
+    if (!inv || typeof inv !== "object") return ""; const words = [];
+    for (const [w, at] of Object.entries(inv)) for (const i of at) if (i < 400) words[i] = w;
+    return words.filter(Boolean).join(" ");
+  }
+  async function searchPapers(a, used) {
+    const q = String(a.query || "").replace(/\s+/g, " ").trim().slice(0, 200); if (!q) throw new Error("No search words were given.");
+    const u = new URL(PAPERS), f = [], now = new Date().getFullYear(), yr = v => { const n = Math.round(+v); return n >= 1800 && n <= now + 1 ? n : null; };
+    u.searchParams.set("search", q); u.searchParams.set("per_page", "8");
+    u.searchParams.set("select", "id,doi,title,publication_year,authorships,primary_location,cited_by_count,abstract_inverted_index,open_access,type");
+    if (yr(a.from_year)) f.push(`from_publication_date:${yr(a.from_year)}-01-01`); if (yr(a.to_year)) f.push(`to_publication_date:${yr(a.to_year)}-12-31`);
+    f.push("is_paratext:false"); u.searchParams.set("filter", f.join(","));
+    if (a.sort === "citations") u.searchParams.set("sort", "cited_by_count:desc"); else if (a.sort === "recent") u.searchParams.set("sort", "publication_date:desc");
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 20000), stop = AI.stop && AI.stop.signal, end = () => c.abort(); if (stop) stop.addEventListener("abort", end);
+    let j; try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw new Error(String(r.status)); j = await r.json(); } catch (e) { throw new Error("The research index could not be reached just now. Answer from general knowledge and say that no papers could be searched."); } finally { clearTimeout(t); if (stop) stop.removeEventListener("abort", end); }
+    used.papers = used.papers || [];
+    const list = (j.results || []).filter(w => w && w.title).map(w => {
+      let n = used.papers.findIndex(p => p.id === w.id) + 1;
+      const au = (w.authorships || []).map(x => x.author && x.author.display_name).filter(Boolean), src = w.primary_location && w.primary_location.source;
+      const p = { id: w.id, title: String(w.title).replace(/<[^>]+>/g, ""), authors: au.slice(0, 3).join(", ") + (au.length > 3 ? " et al." : ""), year: w.publication_year || null, venue: src ? src.display_name : "", cited_by: w.cited_by_count || 0,
+        open_access: !!(w.open_access && w.open_access.is_oa), link: w.doi || (w.primary_location && w.primary_location.landing_page_url) || w.id, abstract: abstractOf(w.abstract_inverted_index) };
+      if (!n) { used.papers.push(p); n = used.papers.length; } return { n, ...p };
+    });
+    const out = { searched: q, matches: (j.meta && j.meta.count) || list.length, papers: list.map(p => ({ n: p.n, title: p.title, authors: p.authors, year: p.year, venue: p.venue, cited_by: p.cited_by, open_access: p.open_access, link: p.link, abstract: p.abstract.slice(0, 420) })) };
+    for (let cap = 420; JSON.stringify(out).length > 5600 && cap > 60; cap -= 60) out.papers.forEach((p, i) => { p.abstract = list[i].abstract.slice(0, cap) + (list[i].abstract.length > cap ? "…" : ""); });
+    if (!list.length) out.note = "No works matched. Try broader or different words.";
+    paperCard({ query: q, matches: out.matches, papers: list }, used.box);
+    return out;
+  }
+  function paperCard(r, box) {                                         // a Sources card, like a search engine's, above the answer
+    const v = el("figure", "viz papers"), head = el("div", "phead"), FIRST = 4;
+    head.append(el("span", "pic", ""), el("h4", "", r.papers.length ? `${r.papers.length} papers on "${r.query}"` : `No papers found for "${r.query}"`));
+    head.firstChild.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M5 4.5h9.5L19 9v10.5H5zM14.5 4.5V9H19M8.5 13h7M8.5 16.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    v.append(head); const ol = el("ol", "plist");
+    r.papers.forEach((p, i) => { const li = el("li"); if (i >= FIRST) li.hidden = true; const num = el("span", "pn", String(p.n)), body = el("div", "pb"), a = el("a", "pt", p.title); a.href = p.link; a.target = "_blank"; a.rel = "noopener";
+      const meta = el("p", "pm", [p.authors, p.year, p.venue].filter(Boolean).join(" · ")); if (p.cited_by) meta.append(el("span", "pcite", `cited ${p.cited_by.toLocaleString("en-US")}×`)); if (p.open_access) meta.append(el("span", "poa", "Open access"));
+      body.append(a, meta); li.append(num, body); ol.append(li); });
+    v.append(ol);
+    if (r.papers.length > FIRST) { const more = el("button", "linkish", `Show all ${r.papers.length}`); more.type = "button"; more.onclick = () => { ol.querySelectorAll("li[hidden]").forEach(li => { li.hidden = false; }); more.remove(); }; v.append(more); }
+    v.append(el("p", "cap", `From OpenAlex, an open index of scholarly works. Only the search words were sent${S.kind && S.kind !== "none" ? "; your file was not" : ""}.`));
+    box.append(v);
+  }
+  function linkCites(root, papers) {                                    // [3] in an answer becomes a link to paper 3
+    if (!papers || !papers.length) return; const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+    while (walk.nextNode()) { const n = walk.currentNode; if (/\[\d+(?:[,–-]\s*\d+)*\]/.test(n.nodeValue) && !n.parentElement.closest("a,code,pre")) hits.push(n); }
+    hits.forEach(n => { const frag = document.createDocumentFragment(); let last = 0; const txt = n.nodeValue, re = /\[(\d+(?:[,–-]\s*\d+)*)\]/g; let m;
+      while ((m = re.exec(txt))) { frag.append(txt.slice(last, m.index)); const sup = el("span", "cites"); m[1].split(/\s*,\s*/).forEach(part => { const k = +part.split(/[–-]/)[0], p = papers[k - 1]; if (p) { const a = el("a", "cite", part.trim()); a.href = p.link; a.target = "_blank"; a.rel = "noopener"; a.title = `${p.title} (${p.authors}${p.year ? ", " + p.year : ""})`; sup.append(a); } else sup.append(el("span", "cite", part.trim())); }); frag.append(sup); last = re.lastIndex; }
+      frag.append(txt.slice(last)); n.replaceWith(frag); });
+  }
+
   async function runTool(name, args, used) {
-    const forKind = name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
-    if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind}.` };
+    const forKind = name === "search_papers" ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
+    if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind === "none" ? "chat: no file is open" : S.kind}.` };
     try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; }
     catch (e) { const r = { error: e && e.message ? e.message : "That could not be worked out." }; if (name === "run_python") used.reads.push({ name, args, r }); return r; }
   }
@@ -364,14 +416,15 @@ const FileChat = (() => {
   const NEXT = /(?:^|\n)[ \t]*>>[ \t]*([^\n]+)\s*$/;
   const stopped = () => Object.assign(new Error("Stopped"), { reason: "stopped" });
   async function hostedTurn(question, used, say, live) {
-    const file = { name: S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name, kind: S.kind, brief: S.brief || (S.brief = brief()) };
+    const file = S.kind === "none" ? { name: "", kind: "none" } : { name: S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name, kind: S.kind, brief: S.brief || (S.brief = brief()) };
     if (S.kind === "image") file.image = { media_type: S.img.type, data: S.img.data };
-    const lean = () => JSON.stringify({ messages, brief: file.brief }).length;
+    const lean = () => JSON.stringify({ messages, brief: file.brief || "" }).length;
     const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) }], stop = AI.stop = new AbortController();
     for (let round = 0; round < 7; round++) {
       if (stop.signal.aborted) throw stopped();
       if (S.kind !== file.kind) { file.kind = S.kind; file.name = T.name; file.brief = S.brief || (S.brief = brief()); delete file.image; }   // the picture became a table
-      else if (S.kind === "table" && !S.brief) file.brief = S.brief = brief();                                                              // Python changed the table
+      else if (S.kind === "table" && !S.brief) file.brief = S.brief = brief();
+      if (file.kind === "none") delete file.brief;                                                              // Python changed the table
       for (let i = 0; lean() > 50000 && i < messages.length - 1; i++) { const m = messages[i]; if (m.role === "user" && Array.isArray(m.content)) m.content = m.content.map(b => ({ ...b, content: '{"note":"left out to save space"}' })); }
       const body = JSON.stringify({ mode: "file", file, messages, stream: true });
       const c = new AbortController(), t = setTimeout(() => c.abort(), 75000), end = () => c.abort(); stop.signal.addEventListener("abort", end);
@@ -458,19 +511,21 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   function evidence(col, used) {
     if (!used.reads.length) return;
     const py = used.reads.some(x => x.name === "run_python"), d = el("details", "evidence"), list = el("ul", "caveats worked");
-    d.append(el("summary", "", py ? `How this was worked out: ${plural(used.reads.length, "step")}, with the code` : `What was read from your file (${plural(used.reads.length, "step")})`));
+    const searches = used.reads.filter(x => x.name === "search_papers").length;
+    d.append(el("summary", "", py ? `How this was worked out: ${plural(used.reads.length, "step")}, with the code` : searches === used.reads.length ? `How the papers were found (${searches} ${searches === 1 ? "search" : "searches"})` : `What was read from your file (${plural(used.reads.length, "step")})`));
     used.reads.forEach(x => { const li = el("li"); li.append(el("b", "", (SAYS[x.name] || (() => x.name))(x.args || {}) + ". "));
       if (x.name === "run_python") { li.append(Markdown.render("```python\n" + String((x.args && x.args.code) || "").trim() + "\n```")); const out = resultText(x.r); if (out) { const pre = el("pre", "pyout" + (x.r.error ? " bad" : ""), out); li.append(pre); } if (x.r.ms !== undefined && !x.r.error) li.append(el("small", "ran", `Ran in your browser in ${x.r.ms < 1000 ? x.r.ms + " ms" : (x.r.ms / 1000).toFixed(1) + " s"}.`)); }
       else { const js = JSON.stringify(x.r); li.append(el("code", "", js.slice(0, 600) + (js.length > 600 ? " …" : ""))); }
       list.append(li); });
     d.append(list); col.querySelector(".bubble").append(d);
   }
-  function chips(b, list) { if (!list || !list.length) return; const q = el("div", "quick"); list.forEach(t => { const x = el("button", "", t); x.type = "button"; x.onclick = () => ask(t); q.append(x); }); b.append(q); }
+  function chips(b, list) { if (!list || !list.length) return; const q = el("div", "quick"); list.forEach(t => { const x = el("button", t === "Run a full analysis" ? "primary" : "", t); x.type = "button"; x.onclick = () => ask(t); q.append(x); }); b.append(q); }
   const rank = n => (/(revenue|sales|amount|total|income|profit|turnover)/i.test(n) ? 2 : /(value|spend|cost|price|gdp|score|count|qty|quantity|units)/i.test(n) ? 1 : 0);   // the column a person most likely means by "how much"
   function suggestions(smart) {
+    if (S.kind === "none") return [];
     if (S.kind === "image") return ["Describe this image", "Read all the text in it", "Turn the table in it into data", "What does this chart show?"];
     if (S.kind === "document") return /^(Code file|Jupyter)/.test(S.doc.format) ? ["Explain what this code does", "Are there bugs or risks in it?", "How could it be simpler or faster?", "Write a short README for it"] : ["Summarise this document", "What are the main findings?", "What does it say about the methods?", "List the key numbers it reports"];
-    const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike).sort((a, b) => rank(b.name) - rank(a.name)), G = T.cols.filter(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 40), D = T.cols.find(c => c.kind === "date" || (c.kind === "num" && c.p.yearLike)), miss = T.cols.some(c => c.missing), out = [smart ? "Summarise this data and say what stands out" : "Summarise this data"];
+    const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike).sort((a, b) => rank(b.name) - rank(a.name)), G = T.cols.filter(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 40), D = T.cols.find(c => c.kind === "date" || (c.kind === "num" && c.p.yearLike)), miss = T.cols.some(c => c.missing), out = [smart ? "Run a full analysis" : "Summarise this data"];
     if (smart && N[0] && D && D.kind === "date") out.push(`Show ${N[0].name} month by month, with the trend`);
     if (N[0] && G[0]) out.push(`Average ${N[0].name} by ${G[0].name}`);
     if (!smart && N[0]) out.push(`Top 5 rows by ${N[0].name}`);
@@ -482,9 +537,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   const typing = () => { const p = el("p", "thinking"), d = el("span", "dots"); d.append(el("i"), el("i"), el("i")); p.append(d, el("span", "shimmer", "Reading your file")); return p; };
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
-  const hostedNote = (used, picture) => (picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "Every figure was computed in your browser by the Python code below, which the AI wrote; the AI then worded the answer. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
+  const hostedNote = (used, picture) => (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "Every figure was computed in your browser by the Python code below, which the AI wrote; the AI then worded the answer. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
   const HOW_NOTE = { local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
+    if (kind === "none") return { none: true };
     const BIG = 60e6, f = kind === "document" ? S.doc.file : kind === "image" ? S.img.file : T.file;
     if (typeof Blob !== "undefined" && f instanceof Blob) return f.size <= BIG ? { blob: f, name: f.name || fileName() } : { tooBig: true };
     if (kind !== "table" || T.n * T.cols.length > 3e6) return { tooBig: true };
@@ -514,7 +570,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     fresh(); const src = chat.source || {}, go = $("#fc-go");
     S.busy = true; S.restoring = chat; go.disabled = true;
     try {
-      if (src.blob) await open(new File([src.blob], src.name || chat.name || "file", { type: src.blob.type || "" }));
+      if (src.none) start("none");
+      else if (src.blob) await open(new File([src.blob], src.name || chat.name || "file", { type: src.blob.type || "" }));
       else if (src.raw) await open({ name: chat.name, size: 0 }, { table: src.raw });
       if (!S.kind) {                                                    // the file was too large to keep, or could not be read again: the words are still here
         $("#filechat").classList.add("has-file"); $("#drop").classList.add("small"); $("#fc-file").textContent = chat.name || "Saved chat"; $("#fc-meta").textContent = "Saved chat, without its file";
@@ -529,9 +586,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         if (t.how === "builtin" && S.kind === "table") { try { builtinTable(t.q, viz); } catch (e) { /* the words below still stand */ } }
         for (const st of t.steps || []) {
           if (st.name === "_undo") { try { const r = await Py.undo(); if (r && r.table) { await adopt(r.table, T.name, T.format, false); header(); const c = viz.querySelector(".changed"); if (c) c.replaceChildren(el("b", "", "Undone"), el("span", "", `The table is back to ${T.n.toLocaleString("en-US")} rows × ${T.cols.length} columns.`)); } } catch (e) { /* left as it is */ } }
+          else if (st.name === "search_papers" && st.r) { paperCard(st.r, viz); used.reads.push({ name: st.name, args: st.args, r: { searched: st.r.query, papers: st.r.papers } }); }
           else await runTool(st.name, st.args, used);
         }
-        text.append(mdLite(t.a)); if (t.note) ai.b.prepend(el("p", "ainote", t.note));
+        text.append(mdLite(t.a)); linkCites(text, t.papers); if (t.note) ai.b.prepend(el("p", "ainote", t.note));
         if (t.how !== "none") ai.b.append(el("p", "ainote", t.how === "hosted" ? hostedNote(used, !!t.picture) : HOW_NOTE[t.how] || HOW_NOTE.builtin));
         evidence(ai.col, used); S.log.push(t); actions(ai, t, used);
       }
@@ -542,16 +600,17 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     finally { S.busy = false; S.restoring = null; go.disabled = false; }
   }
   /* a clean page: the greeting, no file */
-  function fresh() { if (S.busy && AI.stop) AI.stop.abort(); reset(); T = null; $("#work").hidden = true; $("#docwork").hidden = true; const st = $("#status"); if (st) { st.hidden = true; st.textContent = ""; } const py = $("#fc-py"); if (py) py.hidden = true; }
+  function view(v) {
+    const root = document.documentElement; if (v !== "explore") v = "chat"; root.dataset.view = v;
+    [["#v-chat", "chat"], ["#v-explore", "explore"]].forEach(([id, k]) => { const b = $(id); if (b) { b.setAttribute("aria-selected", String(v === k)); b.tabIndex = v === k ? 0 : -1; } });
+    const m = document.querySelector(".pane > main"); if (m && v === "explore") m.scrollTop = 0;
+  }
+  function fresh() { view("chat"); const vt = $("#viewtabs"); if (vt) vt.hidden = true; if (S.busy && AI.stop) AI.stop.abort(); reset(); T = null; $("#work").hidden = true; $("#docwork").hidden = true; const st = $("#status"); if (st) { st.hidden = true; st.textContent = ""; } const py = $("#fc-py"); if (py) py.hidden = true; }
 
   function reset() { S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
-    if (!S.kind) {                                                      // no file yet: say how, and offer the world's data instead
-      $("#fc-q").value = ""; const me = bubble("user"); me.b.append(el("p", "you", question));
-      const ai = bubble("ai"); ai.b.append(mdLite("Attach a file first (the paperclip, or drop it anywhere on this page) and I will answer from it. No file to hand? Try one of the samples below."));
-      const a = el("a", "btn", "Ask Data AI about the world's open data instead"); a.href = "https://sahiljangra12.github.io/open-data-company/ask.html?q=" + encodeURIComponent(question); ai.b.append(a); scrollDown(); return;
-    }
+    if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
     S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
     const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown();
     const ai = bubble("ai"), wait = typing(), viz = el("div", "vizzes"), text = el("div", "aitext"); ai.b.classList.add("roomy"); ai.b.append(wait, viz, text); scrollDown();
@@ -559,9 +618,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     let res = null, how = "", note = "";
     try {
       const brain = S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
-      if (S.kind === "image" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Reading a picture needs the hosted AI. Set **Who answers** to Data AI and ask again." : "The AI is resting just now, and a picture can only be read by it. Please try again a little later.", next: [] }; how = "none"; }
+      if (S.kind === "none" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Questions without a file, and research with published papers, need the hosted AI. Set **Who answers** to Data AI, or attach a file to use the built-in reader." : "The AI is resting just now, so questions without a file cannot be answered. Attach a file to use the built-in reader, or try again a little later.", next: [] }; how = "none"; }
+      else if (S.kind === "image" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Reading a picture needs the hosted AI. Set **Who answers** to Data AI and ask again." : "The AI is resting just now, and a picture can only be read by it. Please try again a little later.", next: [] }; how = "none"; }
       else if (brain === "hosted") { try { res = await hostedTurn(question, used, say, live); how = "hosted"; } catch (e) { if (e.reason === "stopped") throw e; if (e.reason === "budget" || e.reason === "off") S.can = Promise.resolve(false);
-          if (S.kind === "image") { viz.replaceChildren(); text.replaceChildren(); res = { text: e.reason === "budget" ? "The AI's allowance for today is used up, and a picture can only be read by it. Please try again tomorrow." : "The AI could not read the picture just now. Please try again in a moment.", next: [] }; how = "none"; }
+          if (S.kind === "image" || S.kind === "none") { viz.replaceChildren(); text.replaceChildren(); const what = S.kind === "image" ? "a picture can only be read by it" : "questions without a file need it"; res = { text: e.reason === "budget" ? `The AI's allowance for today is used up, and ${what}. Please try again tomorrow.` : "The AI could not answer just now. Please try again in a moment.", next: [] }; how = "none"; }
           else { note = e.reason === "budget" ? "The AI's allowance for today is used up, so this was read straight from your file." : "The AI could not answer just now, so this was read straight from your file."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); if (AI.local && AI.local.ready()) { try { res = await localTurn(question, used, say, live); how = "local"; note = ""; } catch (x) { if (x.reason === "stopped") throw x; } } } }
       } else if (brain === "local") { try { res = await localTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
       if (!res) {
@@ -571,11 +631,11 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
         else res = { text: `I could not match that to the columns without the AI. Name a column and what you want, for example: ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
       }
-      wait.remove(); text.replaceChildren(mdLite(res.text)); if (res.after) text.append(res.after);
+      wait.remove(); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (note) ai.b.prepend(el("p", "ainote", note));
       if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : how === "local" ? HOW_NOTE.local : HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
-      const turn = { q: question, a: res.text, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => ({ name: x.name, args: x.args })) };
+      const turn = { q: question, a: res.text, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
       S.log.push(turn); actions(ai, turn, used); persist();
     } catch (e) {
       wait.remove();
@@ -603,15 +663,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
 
   /* ================= opening ================= */
-  const ICON = { document: "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4M9 12h6M9 15.5h6", table: "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13", image: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.5-2.5 5 5M15.5 9.2a.9.9 0 1 0 0 .01" };
-  const fileName = () => (S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name);
+  const ICON = { none: "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.5 4.5M8 10.5h5M10.5 8v5", document: "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4M9 12h6M9 15.5h6", table: "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13", image: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.5-2.5 5 5M15.5 9.2a.9.9 0 1 0 0 .01" };
+  const fileName = () => (S.kind === "none" ? "Research chat" : S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name);
   function header() {                                                    // the chip at the top: what is open
     const kind = S.kind, name = fileName();
-    $("#fc-meta").textContent = kind === "document" ? `${S.doc.format} · ${plural(S.doc.pages.length, S.doc.label)} · ${S.doc.words.toLocaleString("en-US")} words` : kind === "image" ? `Image · ${S.img.ow} × ${S.img.oh} pixels` : `${T.n.toLocaleString("en-US")} rows · ${plural(T.cols.length, "column")}${T.edited ? " · changed in this chat" : ""}`;
+    $("#fc-meta").textContent = kind === "none" ? "No file · papers from OpenAlex · attach a file any time" : kind === "document" ? `${S.doc.format} · ${plural(S.doc.pages.length, S.doc.label)} · ${S.doc.words.toLocaleString("en-US")} words` : kind === "image" ? `Image · ${S.img.ow} × ${S.img.oh} pixels` : `${T.n.toLocaleString("en-US")} rows · ${plural(T.cols.length, "column")}${T.edited ? " · changed in this chat" : ""}`;
     $("#fc-chip").dataset.kind = kind;
     $("#fc-icon").innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${ICON[kind]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    $("#fc-file").textContent = name; $("#fc-file").title = name; $("#fc-q").placeholder = `Ask anything about ${name.length > 40 ? "your " + (kind === "table" ? "table" : kind) : name}`;
-    const td = $("#to-deeper"); if (td) td.hidden = kind !== "table";
+    $("#fc-file").textContent = name; $("#fc-file").title = name; $("#fc-q").placeholder = kind === "none" ? "Ask a follow-up, or attach a file" : `Ask anything about ${name.length > 40 ? "your " + (kind === "table" ? "table" : kind) : name}`;
+    const vt = $("#viewtabs"); if (vt) { vt.hidden = !(kind === "table" || kind === "document"); const ex = $("#v-explore"); if (ex) ex.lastChild.textContent = kind === "document" ? "Document" : "Explore"; }
     const py = $("#fc-py"); if (py && kind !== "table") py.hidden = true;
   }
   function warmPython() {                                                // fetch the Python engine while the visitor reads, so the first analysis is quick
@@ -621,10 +681,11 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
   function start(kind) {
     S.kind = kind; S.memory = []; S.log = []; S.brief = null; S.turns = 0; AI.memory = []; saveMenu(false);
-    const name0 = kind === "document" ? S.doc.name : kind === "image" ? S.img.name : T.name;
+    const name0 = kind === "none" ? "Research chat" : kind === "document" ? S.doc.name : kind === "image" ? S.img.name : T.name;
     S.chat = S.restoring ? { id: S.restoring.id, created: S.restoring.created, name: S.restoring.name, kind: S.restoring.kind, source: S.restoring.source } : { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), created: Date.now(), name: name0, kind, source: source(kind) };
     if (!S.restoring && typeof Chats !== "undefined") Chats.setActive(null);
-    const sec = $("#filechat"); sec.hidden = false; sec.classList.add("has-file"); thread().replaceChildren(); $("#drop").classList.add("small");
+    const sec = $("#filechat"); sec.hidden = false; sec.classList.add("has-file"); thread().replaceChildren(); $("#drop").classList.add("small"); view("chat");
+    if (kind === "none") { header(); badge(); deviceBox(); return; }      // like any chat app: the question is the first message
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
     if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
     const hello = kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
@@ -716,9 +777,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const sel = $("#fc-brain"); sel.value = S.brain; sel.onchange = () => { S.brain = sel.value; try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
     $("#fc-clear").onclick = () => { if (S.kind) start(S.kind); };
     $("#fc-attach").onclick = () => $("#file").click();
+    document.querySelectorAll("#tryq button").forEach(b => { b.onclick = () => ask(b.textContent); });
     const save = $("#fc-save"); if (save) { save.onclick = e => { e.stopPropagation(); saveMenu($("#fc-savemenu").hidden); }; addEventListener("click", e => { if (!e.target.closest("#fc-savemenu")) saveMenu(false); }); addEventListener("keydown", e => { if (e.key === "Escape") saveMenu(false); }); }
     badge();
   })();
 
-  return { isDocument, isImage, openDocument, openImage, onTable, reset, fresh, restore, search, readDocument, builtinTable, TOOLS, brief, S, ask, reportMarkdown };
+  (function wireViews() {
+    [["#v-chat", "chat"], ["#v-explore", "explore"]].forEach(([id, k]) => { const b = $(id); if (b) b.onclick = () => view(k); });
+    const vt = $("#viewtabs"); if (vt) vt.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const next = document.documentElement.dataset.view === "explore" ? "chat" : "explore"; view(next); $(next === "chat" ? "#v-chat" : "#v-explore").focus(); e.preventDefault(); } });
+    view("chat");
+  })();
+  return { view, isDocument, isImage, openDocument, openImage, onTable, reset, fresh, restore, search, readDocument, builtinTable, TOOLS, brief, S, ask, reportMarkdown };
 })();

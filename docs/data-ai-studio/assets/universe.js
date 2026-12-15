@@ -9,7 +9,7 @@
   "use strict";
   var c = document.getElementById("universe"); if (!c || !c.getContext) return;
   var x = c.getContext("2d"), root = document.documentElement, studio = document.getElementById("filechat"), greet = document.querySelector(".greet");
-  var REDUCE = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var GALAXY = false, REDUCE = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var PHONE = Math.min(window.innerWidth, window.innerHeight) < 600, DPR = Math.min(window.devicePixelRatio || 1, PHONE ? 1.5 : 2);
   var W = 0, H = 0, stars = [], nodes = [], gal = [], run = true, last = 0, sy = 0, px = 0, py = 0, tx = 0, ty = 0, show = 1, dark = true;
   var kick = document.querySelector(".kicker"), at = null;              // where the galaxy sits, kept while it fades out
@@ -29,7 +29,7 @@
       gal.push({ r: r, th: th, y: gauss() * (core ? 0.05 : 0.018 + 0.02 * (1 - r)), w: 0.05 + 0.11 / (0.18 + r), k: rnd(), core: core });
     }
   }
-  function theme() { dark = root.dataset.theme === "dark"; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#020305" : "#ffffff"; }
+  function theme() { dark = root.dataset.theme === "dark"; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#0e0f17" : "#f8f7f4"; }
 
   function draw(t) {
     x.clearRect(0, 0, W, H);
@@ -39,21 +39,22 @@
       s = stars[i]; var yy = (s.y - sy * 0.1 * s.z) % H; if (yy < 0) yy += H;
       var xx = (s.x + t * 0.0011 * s.z * 6) % W, tw = 0.55 + 0.45 * Math.sin(t * 0.0012 * (0.4 + s.z) + s.p), r = s.s * (0.5 + s.z);
       a = (0.16 + 0.84 * s.z) * tw;
-      if (dark) x.fillStyle = s.h > 0.82 ? "rgba(255,255,255," + a + ")" : s.h > 0.5 ? "rgba(205,211,224," + a + ")" : "rgba(150,158,174," + a + ")";      // white, platinum and steel only
-      else x.fillStyle = s.h > 0.82 ? "rgba(11,11,15," + a * 0.5 + ")" : s.h > 0.5 ? "rgba(75,80,92," + a * 0.42 + ")" : "rgba(140,146,158," + a * 0.42 + ")";
+      if (dark) x.fillStyle = s.h > 0.9 ? "rgba(255,170,150," + a + ")" : s.h > 0.75 ? "rgba(140,232,220," + a + ")" : s.h > 0.5 ? "rgba(196,190,255," + a + ")" : "rgba(238,238,250," + a + ")";   // white, lavender, teal and coral
+      else x.fillStyle = s.h > 0.9 ? "rgba(255,111,78," + a * 0.38 + ")" : s.h > 0.72 ? "rgba(15,165,150," + a * 0.34 + ")" : "rgba(88,80,236," + a * 0.3 + ")";
       x.fillRect(xx, yy, r, r);
-      if (dark && s.z > 0.9) { x.fillStyle = "rgba(230,234,242," + a * 0.1 + ")"; x.beginPath(); x.arc(xx + r / 2, yy + r / 2, r * 2.6, 0, TAU); x.fill(); }   // a soft round glow on the nearest stars
+      if (dark && s.z > 0.9) { x.fillStyle = "rgba(210,206,255," + a * 0.1 + ")"; x.beginPath(); x.arc(xx + r / 2, yy + r / 2, r * 2.6, 0, TAU); x.fill(); }   // a soft round glow on the nearest stars
     }
     /* a constellation: points that drift, joined when near, like a graph of data */
     var D = PHONE ? 150 : 210; x.lineWidth = 1;
     for (i = 0; i < nodes.length; i++) { var p = nodes[i]; p.x += p.vx * 0.016; p.y += p.vy * 0.016; if (p.x < -20) p.x = W + 20; if (p.x > W + 20) p.x = -20; if (p.y < -20) p.y = H + 20; if (p.y > H + 20) p.y = -20; }
     for (i = 0; i < nodes.length; i++) for (var j = i + 1; j < nodes.length; j++) {
       var dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y, d = Math.sqrt(dx * dx + dy * dy);
-      if (d < D) { x.strokeStyle = (dark ? "rgba(210,216,228," : "rgba(60,64,74,") + (1 - d / D) * (dark ? 0.13 : 0.1) + ")"; x.beginPath(); x.moveTo(nodes[i].x, nodes[i].y); x.lineTo(nodes[j].x, nodes[j].y); x.stroke(); }
+      if (d < D) { x.strokeStyle = (dark ? "rgba(170,165,255," : "rgba(88,80,236,") + (1 - d / D) * (dark ? 0.13 : 0.1) + ")"; x.beginPath(); x.moveTo(nodes[i].x, nodes[i].y); x.lineTo(nodes[j].x, nodes[j].y); x.stroke(); }
     }
-    for (i = 0; i < nodes.length; i++) { a = 0.35 + 0.25 * Math.sin(t * 0.0015 + nodes[i].p); x.fillStyle = (dark ? "rgba(225,229,238," : "rgba(60,64,74,") + a * (dark ? 1 : 0.6) + ")"; x.beginPath(); x.arc(nodes[i].x, nodes[i].y, 1.5, 0, TAU); x.fill(); }
+    for (i = 0; i < nodes.length; i++) { a = 0.35 + 0.25 * Math.sin(t * 0.0015 + nodes[i].p); x.fillStyle = (dark ? "rgba(190,186,255," : "rgba(88,80,236,") + a * (dark ? 1 : 0.6) + ")"; x.beginPath(); x.arc(nodes[i].x, nodes[i].y, 1.5, 0, TAU); x.fill(); }
 
     /* the galaxy, only on the opening screen */
+    if (!GALAXY) return;                                                   // the app keeps the stars and the constellation; the galaxy is for the lab's films
     var want = studio && studio.classList.contains("has-file") ? 0 : 1; show += (want - show) * (want ? 0.08 : 0.16); if (show < 0.01 || !greet) return;
     if (want) {
       var g = (kick || greet).getBoundingClientRect(), g2 = greet.getBoundingClientRect(), nav = 64, room = g.top - nav;
@@ -64,8 +65,8 @@
     px += (tx - px) * 0.04; py += (ty - py) * 0.04;
     var tilt = (74 + py * 5) * Math.PI / 180, ct = Math.cos(tilt), st = Math.sin(tilt), roll = (-9 + px * 5) * Math.PI / 180, cr = Math.cos(roll), sr = Math.sin(roll), spin = t * 0.00006;
     var glow = x.createRadialGradient(cx, cy, 0, cx, cy, R * 0.42);
-    if (dark) { glow.addColorStop(0, "rgba(255,255,255," + 0.3 * alpha + ")"); glow.addColorStop(0.16, "rgba(205,211,224," + 0.13 * alpha + ")"); glow.addColorStop(1, "rgba(150,158,174,0)"); }
-    else { glow.addColorStop(0, "rgba(60,64,74," + 0.2 * alpha + ")"); glow.addColorStop(1, "rgba(60,64,74,0)"); }
+    if (dark) { glow.addColorStop(0, "rgba(255,245,250," + 0.3 * alpha + ")"); glow.addColorStop(0.16, "rgba(150,140,255," + 0.14 * alpha + ")"); glow.addColorStop(1, "rgba(60,180,170,0)"); }
+    else { glow.addColorStop(0, "rgba(139,92,246," + 0.16 * alpha + ")"); glow.addColorStop(1, "rgba(88,80,236,0)"); }
     x.save(); x.translate(cx, cy); x.scale(1, 0.42); x.fillStyle = glow; x.beginPath(); x.arc(0, 0, R * 0.42, 0, TAU); x.fill(); x.restore();
     if (dark) x.globalCompositeOperation = "lighter";
     for (i = 0; i < gal.length; i++) {
@@ -76,8 +77,8 @@
       var sy2 = cy + Y3 * R, veil = sy2 <= y0 ? 1 : sy2 >= y1 ? 0.16 : 1 - 0.84 * (sy2 - y0) / (y1 - y0);   // dimmed behind the words, so nothing fights the text
       a = alpha * depth * tw2 * veil * (q.core ? 0.85 : 0.16 + 0.74 * fade);
       var sz = (q.core ? 1.25 : 0.9 + q.k * 0.9) * (0.7 + 0.5 * depth) * (R / 520 + 0.25);
-      if (dark) x.fillStyle = q.core ? "rgba(255,255,255," + a + ")" : q.k > 0.86 ? "rgba(255,255,255," + a + ")" : q.r < 0.45 ? "rgba(214,219,230," + a + ")" : "rgba(150,158,174," + a + ")";
-      else x.fillStyle = q.core ? "rgba(11,11,15," + a + ")" : q.k > 0.86 ? "rgba(11,11,15," + a + ")" : q.r < 0.45 ? "rgba(60,64,74," + a + ")" : "rgba(130,136,148," + a + ")";
+      if (dark) x.fillStyle = q.core ? "rgba(255,244,248," + a + ")" : q.k > 0.88 ? "rgba(255,150,125," + a + ")" : q.r < 0.45 ? "rgba(185,178,255," + a + ")" : "rgba(95,220,205," + a + ")";
+      else x.fillStyle = q.core ? "rgba(88,80,236," + a + ")" : q.k > 0.88 ? "rgba(255,111,78," + a + ")" : q.r < 0.45 ? "rgba(139,92,246," + a + ")" : "rgba(15,165,150," + a + ")";
       x.fillRect(cx + X3 * R, sy2, sz, sz);
     }
     x.globalCompositeOperation = "source-over";

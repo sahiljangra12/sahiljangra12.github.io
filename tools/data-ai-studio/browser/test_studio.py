@@ -47,14 +47,15 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
     c, p, errs = make(b); p.goto(BASE)
     # ---- the page is a Data AI chat before any file ----
-    check("before a file: the chat and its drop zone are the page", p.locator("#filechat").is_visible() and p.locator("#drop").is_visible() and p.locator("#fc-attach").is_visible() and p.locator("#work").is_hidden() and p.locator(".starter").count() == 4 and p.locator(".greet").is_visible())
-    p.fill("#fc-q", "what is the average?"); p.click("#fc-go"); p.wait_for_timeout(300)
-    check("a question with no file says how to attach one and offers Data AI", "Attach a file first" in p.locator("#fc-thread .msg.ai").last.inner_text() and p.locator("#fc-thread a[href*='open-data-company/ask.html?q=']").count() == 1)
+    check("before a file: the chat and its drop zone are the page", p.locator("#filechat").is_visible() and p.locator("#drop").is_visible() and p.locator("#fc-attach").is_visible() and p.evaluate("document.querySelector('#work').hidden") and p.locator(".starter").count() == 4 and p.locator(".greet").is_visible())
+    p.fill("#fc-q", "what is a p-value?"); p.click("#fc-go")
+    p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg.ai').length === 1 && !document.querySelector('#fc-thread .thinking') && document.querySelector('#fc-go').dataset.state === 'send'", timeout=30000)
+    check("a question with no file is answered, as a research chat", p.inner_text("#fc-file") == "Research chat" and len(p.locator("#fc-thread .msg.ai .aitext").last.inner_text()) > 20 and p.locator("#fc-chip").get_attribute("data-kind") == "none")
     # ---- a table, built-in answers ----
     opn(p, CSV)
-    check("with a file: the drop zone gives way to the chat, deeper analysis below", p.locator("#drop").is_hidden() and p.locator(".starters").is_hidden() and p.locator("#fc-chip").get_attribute("data-kind") == "table" and "120 rows" in p.inner_text("#fc-meta") and p.locator(".deeper").is_visible() and "shops.csv" in p.get_attribute("#fc-q", "placeholder"))
+    check("with a file: the drop zone gives way to the chat, and an Explore view is one tab away", p.locator("#drop").is_hidden() and p.locator(".starters").is_hidden() and p.locator("#fc-chip").get_attribute("data-kind") == "table" and "120 rows" in p.inner_text("#fc-meta") and p.locator("#v-explore").is_visible() and "shops.csv" in p.get_attribute("#fc-q", "placeholder"))
     check("table: the chat opens with the file's name and suggestions", "shops.csv" in p.inner_text("#fc-file") and p.locator("#fc-thread .quick button").count() >= 3)
-    check("table: the analysis tools still show", not p.locator("#work").is_hidden() and p.locator("#tooltabs button").count() > 3)
+    check("table: the analysis tools still show", not p.evaluate("document.querySelector('#work').hidden") and p.locator("#tooltabs button").count() > 3)
     brain(p, "builtin")
     t = fask(p, "how many rows are there?"); check("built-in: row count", "120" in t.inner_text(), t.inner_text())
     t = fask(p, "average sales by region"); txt = t.inner_text()
@@ -80,7 +81,7 @@ with sync_playwright() as pw:
     t = fask(p, "boom"); check("hosted: service failure falls back to built-in with a note", "could not answer just now" in t.inner_text(), t.inner_text()[:200])
     # ---- a PDF ----
     opn(p, PDF)
-    check("pdf: read, table view hidden, document view shown", p.locator("#work").is_hidden() and not p.locator("#docwork").is_hidden() and "3 pages" in p.inner_text("#docbar"), p.inner_text("#docbar"))
+    check("pdf: read, table view hidden, document view shown", p.evaluate("document.querySelector('#work').hidden") and not p.evaluate("document.querySelector('#docwork').hidden") and "3 pages" in p.inner_text("#docbar"), p.inner_text("#docbar"))
     check("pdf: page text shown", "Annual report" in p.inner_text("#doctext"))
     t = fask(p, "what happened to water use in the pilot?"); txt = t.inner_text(); L = mlog()[-1]
     check("pdf hosted: searched and cites the page", "p. 3" in txt and L["file"]["kind"] == "document", txt[:200])
@@ -89,7 +90,7 @@ with sync_playwright() as pw:
     t = fask(p, "summarise it"); check("pdf built-in: overview", "3 pages" in t.inner_text(), t.inner_text()[:200])
     # ---- Word and text ----
     opn(p, DOCX); t = fask(p, "budget for solar panels"); check("docx: read, table cells too", "40,000" in t.inner_text() and "Wind turbine" in p.inner_text("#doctext"), t.inner_text()[:200])
-    opn(p, TXT); t = fask(p, "monsoon floods"); check("txt prose opens as a document", "Monsoon" in t.inner_text() and p.locator("#work").is_hidden(), t.inner_text()[:200])
+    opn(p, TXT); t = fask(p, "monsoon floods"); check("txt prose opens as a document", "Monsoon" in t.inner_text() and p.evaluate("document.querySelector('#work').hidden"), t.inner_text()[:200])
     # ---- the Python engine: the AI writes pandas, the browser runs it ----
     brain(p, "auto"); opn(p, CSV); p.wait_for_function("() => /AI answers are on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
     p.wait_for_function("() => /Python engine ready/.test(document.querySelector('#fc-py').textContent)", timeout=120000); check("python: the engine starts in the background after a table opens", p.locator("#fc-py").is_visible())
@@ -135,13 +136,13 @@ with sync_playwright() as pw:
     # ---- a picture: the one file that is sent, and said so ----
     p.set_input_files("#file", PNG); p.wait_for_function("() => document.querySelector('#fc-file').textContent === 'receipt.png' && document.querySelectorAll('#fc-thread .msg').length === 1", timeout=20000)
     w = p.locator("#fc-thread .msg.ai").first
-    check("image: opens with a preview and says it will be sent", w.locator("img.thumb").count() == 1 and "has to be sent" in w.inner_text() and p.locator("#work").is_hidden() and "900 × 600" in p.inner_text("#fc-meta"))
+    check("image: opens with a preview and says it will be sent", w.locator("img.thumb").count() == 1 and "has to be sent" in w.inner_text() and p.evaluate("document.querySelector('#work').hidden") and "900 × 600" in p.inner_text("#fc-meta"))
     t = fask(p, "describe it"); L = mlog()[-1]
     check("image: the picture travels with the question as a JPEG", "red square" in t.inner_text() and L["file"]["kind"] == "image" and L["file"]["image"]["type"] == "image/jpeg" and 1000 < L["file"]["image"]["chars"] < 1500001, L["file"])
     brain(p, "builtin"); t = fask(p, "describe it"); check("image: without the hosted AI it says so instead of guessing", "needs the hosted AI" in t.inner_text(), t.inner_text()[:160]); brain(p, "auto")
     p.wait_for_function("() => /AI answers are on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
     t = fask(p, "turn the table into data"); txt = t.inner_text()
-    check("image: a table in the picture becomes a real table, in the same conversation", "3 rows" in txt and p.evaluate("T && T.n") == 3 and p.inner_text("#fc-file") == "Receipt (from image)" and p.locator("#fc-thread .msg.user").count() == 3 and not p.locator("#work").is_hidden(), txt[:160])
+    check("image: a table in the picture becomes a real table, in the same conversation", "3 rows" in txt and p.evaluate("T && T.n") == 3 and p.inner_text("#fc-file") == "Receipt (from image)" and p.locator("#fc-thread .msg.user").count() == 3 and not p.evaluate("document.querySelector('#work').hidden"), txt[:160])
     check("image: the made table carries a warning to check it", "read from an image by an AI" in p.inner_text("#worth"))
     brain(p, "builtin"); t = fask(p, "total amount"); check("image: the new table answers like any other", "14.75" in t.inner_text(), t.inner_text()[:160])
     # ---- a code file opens as a document ----
@@ -167,7 +168,7 @@ with sync_playwright() as pw:
     p.wait_for_function("k => document.querySelectorAll('#fc-thread .msg').length === k && !document.querySelector('#fc-thread .thinking') && document.querySelector('#fc-go').dataset.state === 'send' && document.querySelectorAll('#fc-thread .mact .regen').length === 1", arg=k, timeout=30000)
     check("answers: Regenerate asks again and replaces the answer", len(mlog()) > n0 and "North" in p.locator("#fc-thread .msg.ai").last.inner_text() and "6 questions" in p.locator("#side-list .ns-item.on small").inner_text())
     p.fill("#side-q", "describe"); check("history: search narrows the list", titles() == ["describe it"], titles()); p.fill("#side-q", "")
-    p.click("#side-new"); check("shell: New chat returns to the greeting and keeps the saved chats", p.locator(".greet").is_visible() and p.locator("#fc-thread .msg").count() == 0 and p.locator("#work").is_hidden() and len(titles()) >= 3 and p.locator("#side-list .ns-item.on").count() == 0)
+    p.click("#side-new"); check("shell: New chat returns to the greeting and keeps the saved chats", p.locator(".greet").is_visible() and p.locator("#fc-thread .msg").count() == 0 and p.evaluate("document.querySelector('#work').hidden") and len(titles()) >= 3 and p.locator("#side-list .ns-item.on").count() == 0)
     p.locator("#side-list .ns-go", has_text="describe it").click()
     p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg.user').length === 4 && !document.querySelector('#fc-go').disabled && !document.querySelector('#fc-thread .thinking')", timeout=60000)
     check("history: a picture chat reopens, and the table made from it is rebuilt", p.inner_text("#fc-file") == "Receipt (from image)" and p.evaluate("T && T.n") == 3 and p.locator("#fc-thread img.thumb").count() == 1)
@@ -178,9 +179,42 @@ with sync_playwright() as pw:
     check("history: chats are still there after the page is reloaded", "show sales month by month" in titles() and "describe it" not in titles(), titles())
     p.click("#side-close"); p.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'hidden'", timeout=5000); check("shell: the sidebar closes, the logo moves to the top bar, and it opens again", p.locator("#side").is_hidden() and p.locator(".sbar .lablink.inbar").is_visible() and p.locator("#side-open").is_visible())
     p.click("#side-open"); p.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'visible'", timeout=5000); check("shell: the sidebar opens again", p.locator("#side").is_visible())
+    # ---- the app: two views, research without a file ----
+    opn(p, CSV); brain(p, "builtin")
+    check("views: Chat and Explore tabs appear for a table, Chat chosen", p.locator("#viewtabs").is_visible() and p.get_attribute("#v-chat", "aria-selected") == "true" and p.locator("#filechat").is_visible() and p.locator("#explore").is_hidden())
+    p.click("#v-explore"); check("views: Explore shows the column profile instead of the chat", p.locator("#coltable").is_visible() and p.locator("#filechat").is_hidden() and p.get_attribute("#v-explore", "aria-selected") == "true")
+    p.keyboard.press("ArrowLeft"); check("views: arrow keys move between the tabs", p.locator("#filechat").is_visible() and p.get_attribute("#v-chat", "aria-selected") == "true")
+    p.click("#side-new"); check("views: a new chat hides the tabs", p.locator("#viewtabs").is_hidden() and p.locator(".greet").is_visible())
+    brain(p, "auto"); p.wait_for_timeout(300)
+    check("welcome: research questions to try without a file", p.locator("#tryq button").count() == 3 and p.locator(".proof li").count() == 3)
+    n0 = len(OPENALEX); p.locator("#tryq button", has_text="trees and summer heat").click()
+    p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg.ai').length === 1 && !document.querySelector('#fc-thread .thinking') && document.querySelector('#fc-go').dataset.state === 'send'", timeout=30000)
+    t = p.locator("#fc-thread .msg.ai").last
+    check("research: a question with no file becomes a research chat", p.inner_text("#fc-file") == "Research chat" and mlog()[-1]["file"]["kind"] == "none" and p.locator("#fc-thread .msg.user").count() == 1)
+    check("research: the page searched the paper index itself, with only the search words", len(OPENALEX) == n0 + 1 and "search=street+trees+urban+heat+cooling" in OPENALEX[-1] and "from_publication_date%3A2010-01-01" in OPENALEX[-1], OPENALEX[-1:] )
+    check("research: a Sources card lists the papers, four shown and the rest one click away", t.locator(".viz.papers .plist li").count() == 5 and t.locator(".viz.papers .plist li:not([hidden])").count() == 4 and "Street trees and the cooling of urban air in summer" in t.locator(".viz.papers").inner_text() and "cited 412×" in t.locator(".viz.papers").inner_text())
+    got = mlog()[-1]["body"]; check("research: the model got titles, years and abstracts, numbered", '\\"n\\":1' in got and "Urban Climate" in got and "1.2 degrees" in got, got[:200])
+    check("research: [1] and [2] in the answer link to the papers", t.locator(".aitext a.cite").count() == 2 and t.locator(".aitext a.cite").first.get_attribute("href") == "https://doi.org/10.1000/trees.1")
+    check("research: the note says the answer comes from the listed papers", "from the papers listed above" in t.inner_text())
+    t = fask(p, "When should I use a mixed-effects model?"); check("research: a plain question needs no search", "grouped" in t.inner_text() and t.locator(".viz.papers").count() == 0 and len(OPENALEX) == n0 + 1)
+    p.wait_for_function("() => [...document.querySelectorAll('#side-list .ns-go b')].some(b => b.textContent.startsWith('What does research say'))", timeout=10000)
+    p.click("#side-new"); p.locator("#side-list .ns-go", has_text="What does research say").click()
+    p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg.user').length === 2 && !document.querySelector('#fc-go').disabled", timeout=20000)
+    check("research: a saved research chat reopens with its papers and links, without searching again", p.locator("#fc-thread .viz.papers").count() == 1 and p.locator("#fc-thread a.cite").count() == 2 and len(OPENALEX) == n0 + 1)
+    brain(p, "builtin"); t = fask(p, "Is shade more important than air temperature?"); check("research: without the hosted AI it says what is needed instead of guessing", "need the hosted AI" in t.inner_text(), t.inner_text()[:140]); brain(p, "auto")
+    # ---- a table offers the full analysis first ----
+    opn(p, CSV); p.wait_for_function("() => document.querySelector('#fc-thread .quick button.primary')", timeout=15000)
+    check("full analysis: offered first, as the main action", p.locator("#fc-thread .quick button").first.inner_text() == "Run a full analysis" and p.locator("#fc-thread .quick button.primary").count() == 1)
     # ---- back to a table resets the chat ----
-    opn(p, CSV); check("table again: document view hidden, fresh chat", p.locator("#docwork").is_hidden() and p.locator("#fc-thread .msg.user").count() == 0)
+    opn(p, CSV); check("table again: document view hidden, fresh chat", p.evaluate("document.querySelector('#docwork').hidden") and p.locator("#fc-thread .msg.user").count() == 0)
     # ---- a phone ----
+    # ---- it installs as an app ----
+    c3, p3, e3 = make(b, sw=True); p3.goto(BASE)
+    ok = p3.evaluate("async () => { const r = await navigator.serviceWorker.ready; return !!r.active; }")
+    man = p3.evaluate("async () => { const m = await (await fetch(document.querySelector('link[rel=manifest]').href)).json(); const icons = await Promise.all(m.icons.map(i => fetch(new URL(i.src, location).href).then(r => r.ok && r.headers.get('content-type').includes('png')))); return { name: m.name, display: m.display, icons: icons.every(Boolean), n: m.icons.length }; }")
+    check("app: a service worker is active and the manifest's icons load", ok and man["display"] == "standalone" and man["icons"] and man["n"] == 3 and "Sahil Lab" in man["name"], man)
+    p3.reload(); p3.wait_for_timeout(500); c3.set_offline(True); p3.reload(); p3.wait_for_timeout(800)
+    check("app: it opens again with no connection", p3.locator(".greet").is_visible() and p3.locator("#fc-q").is_visible()); c3.set_offline(False); c3.close()
     c2, p2, e2 = make(b, vp=(390, 844)); p2.goto(BASE)
     check("phone: the sidebar starts closed and opens as a drawer over the page", p2.locator("#side").is_hidden() and p2.locator("#side-open").is_visible())
     p2.click("#side-open"); p2.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'visible'", timeout=5000); check("phone: the drawer shows, with a scrim that closes it", p2.locator("#side").is_visible() and p2.locator("#scrim").is_visible()); p2.mouse.click(370, 500); p2.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'hidden'", timeout=5000); check("phone: tapping outside closes the drawer", p2.locator("#side").is_hidden())

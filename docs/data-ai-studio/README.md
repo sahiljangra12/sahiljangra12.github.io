@@ -26,8 +26,10 @@ questions about the world's open data. The studio started there as the "Your dat
 - **Saves** the table as CSV, Excel, OpenDocument, tab-separated text, JSON or Stata; any chart as PNG or SVG; any result
   table as CSV or Excel; and the conversation as PDF, Word or Markdown (with the code).
 - **Pictures**: describes them, reads their text and numbers, and can turn a table in a picture into a real table.
-- **Works like a chat app.** A sidebar of saved chats with search, New chat, and Copy and Regenerate under each answer. Chats and their files stay in the browser.
-- **Deeper analysis** below the chat: a profile of every column and nine analysis tools that pick the right test.
+- **Works like an app.** A sidebar of saved chats with search and New chat; Chat and Explore views in one frame; Copy and Regenerate under each answer; installs on a phone or computer (web app manifest and a service worker, `sw.js`) and opens offline. Chats and their files stay in the browser.
+- **Researches.** With or without a file, Data AI can search the published literature (`search_papers`, run in the browser against [OpenAlex](https://openalex.org), an open index of scholarly works). The papers found appear as a Sources card, and each [n] in the answer links to its paper. Only the search words are sent to OpenAlex.
+- **Runs a full analysis.** One click asks for a senior data scientist's pass over a table: data quality, distributions, relationships, trends, group differences with tests, three to five charts, and ranked findings.
+- **Explore view**, one tab from the chat: a profile of every column and nine analysis tools that pick the right test.
 
 ## Who answers
 
@@ -38,7 +40,7 @@ questions about the world's open data. The studio started there as the "Your dat
 | Built-in, no AI | Rules over the file for common questions; BM25 search for documents | Nothing |
 
 The model never sees the table. It asks for tools (`describe_columns`, `aggregate`, `get_rows`, `run_test`, `show_chart`,
-`run_python`, `search_document`, `read_pages`, and `make_table` for pictures); the browser runs each one and sends back
+`run_python`, `search_papers`, `search_document`, `read_pages`, and `make_table` for pictures); the browser runs each one and sends back
 only its result. If the hosted service is resting or its daily allowance is used, the on-device model answers when it is
 on, otherwise the built-in reader, with a note saying so. The Python engine and pictures need the hosted AI. The service
 is shared with Open Data Company and paid from its daily budget.
@@ -62,13 +64,15 @@ visitor's data, not a formal sandbox. A run is stopped after a minute, or when t
 |---|---|
 | `index.html` | The page: the studio (greeting, glass composer, starters, chat) and the deeper analysis |
 | `assets/chat.js` | The chat: document readers, the tools, the three brains, pictures, saving, the window |
+| `manifest.webmanifest`, `sw.js`, `img/app-*.png` | Installing it as an app: the manifest, a service worker (network first for the page, saved copies of the Python engine), and the app icons |
+| `fonts/plus-jakarta-sans-*.woff2` | Plus Jakarta Sans, the interface font (SIL Open Font License, `fonts/PlusJakartaSans-OFL.txt`) |
 | `assets/history.js` | The sidebar and saved chats. A chat is kept in the browser's IndexedDB with its file (up to 60 MB) once its first question is answered; the 40 most recent are kept. Opening one reads the file again and replays each answer's steps (the same tools and Python code), so charts, tables and table changes come back without any AI call |
 | `assets/pyengine.js`, `assets/py-worker.js`, `assets/engine.py` | The Python analysis engine: the page's side, the worker, and the Python that checks and runs the code |
 | `assets/analyse.js` | Reading a table, the column profile and the nine analysis tools |
 | `assets/readers.js`, `stats.js`, `charts.js`, `brain-local.js`, `core.js` | File readers, statistics, charts, the on-device model, small helpers (from Open Data Company) |
 | `assets/site.css`, `assets/studio.css` | Styles: the shared design, and this site's frame, deep-space theme and Sahil Lab branding |
-| `assets/universe.js` | The particle universe behind the page: star field, constellation and the galaxy above the greeting. Opens dark; the Light button switches, and the choice is kept under `studio-theme` |
-| `img/logo.svg`, `img/icon.svg` | Data AI Studio's own mark (an orbit around rising bars, with one point in orbit), in platinum; the page tints it through a CSS mask, white-to-platinum on dark and black on light. The whole interface keeps to platinum, black and white; only status marks (ready, error) use colour |
+| `assets/universe.js` | The particle universe behind the page: star field, constellation and the galaxy above the greeting. Stars and a drifting constellation in the app's colours. Opens light; the moon button switches to dark, and the choice is kept under `studio-theme` |
+| `img/logo.svg`, `img/logo-dark.svg`, `img/icon.svg` | Data AI Studio's own mark (an orbit around rising bars, with one point in orbit), for light and dark, and the tab icon. The palette: indigo first, with teal, coral and amber |
 | `img/sahil-lab-logo.webp` | The Sahil Lab logo, shown through a CSS mask so the drawing is never altered, only tinted for light or dark |
 | `data/` | The two sample tables (the shop sales are made up for the demo; the countries table comes from Open Data Company) |
 | `vendor/` | Third-party readers, WebLLM and Pyodide, see `vendor/README.md` |

@@ -12,13 +12,14 @@ http.createServer((req, res) => {
     const j = JSON.parse(body || "{}"), msgs = j.messages || [], first = ([...msgs].reverse().find(m => typeof m.content === "string" && m.role === "user") || { content: "" }).content.toLowerCase();
     const results = msgs.filter(m => Array.isArray(m.content)).flatMap(m => m.content).filter(b => b.type === "tool_result");
     log.push({ mode: j.mode, file: j.file ? { name: j.file.name, kind: j.file.kind, brief: (j.file.brief || "").length, image: j.file.image ? { type: j.file.image.media_type, chars: (j.file.image.data || "").length } : null } : null, question: first, sent: body.length - (j.file && j.file.image ? j.file.image.data.length : 0), body: body.replace(j.file && j.file.image ? j.file.image.data : "\u0000", "") });
-    if (j.mode !== "file" || !j.file || !j.file.brief) return reply(res, 400, { ok: false, reason: "bad", message: "The file brief is missing." });
+    if (j.mode !== "file" || !j.file || (!j.file.brief && j.file.kind !== "none")) return reply(res, 400, { ok: false, reason: "bad", message: "The file brief is missing." });
     const send = (content, stop) => reply(res, 200, { ok: true, content, stop_reason: stop, usage: { usd: 0.0003 } });
     const use = (name, input) => ({ type: "tool_use", id: "toolu_" + Math.random().toString(36).slice(2, 8), name, input });
     if (first.includes("boom")) return reply(res, 502, { ok: false, reason: "error", message: "The AI service did not answer" });
     if (results.length) {
       const all = results.map(r => JSON.parse(r.content)), last = all[all.length - 1], test = all.find(r => r.pearson_r !== undefined);
       if (last.error && last.hint && first.includes("broken") && results.length < 2) return send([use("run_python", { code: "round(float(df['sales'].mean()), 2)", purpose: "Average sales, second try" })], "tool_use");
+      if (last.papers) return last.papers.length ? send([{ type: "text", text: `Street trees cool the air nearby by about 1 to 2 °C on summer afternoons [1], and the effect grows with canopy cover [2].\n\n**Sources**\n1. [${last.papers[0].title}](${last.papers[0].link})\n2. [${last.papers[1].title}](${last.papers[1].link})\n\n>> How was cooling measured? | Which tree species cool most?` }], "end_turn") : send([{ type: "text", text: "No papers matched, so this is from general knowledge." }], "end_turn");
       if (last.error) return send([{ type: "text", text: "That did not work: " + last.error }], "end_turn");
       if (last.opened) return send([{ type: "text", text: `I read the table in the picture: **${last.rows} rows** and ${last.columns} columns. Check it against the image.\n\n>> Total of amount | Chart amount by item` }], "end_turn");
       if (last.table_changed) return send([{ type: "text", text: `Done: the table now has **${last.table_changed.rows} rows** and ${last.table_changed.columns} columns (it had ${last.table_changed.rows_before}). You can undo this or save it from the Save menu.` }], "end_turn");
@@ -29,6 +30,8 @@ http.createServer((req, res) => {
       if (last.passages) { const h = last.passages[0]; return send([{ type: "text", text: h ? `The report says the pilot cut water use (p. ${h.page}).\n\n>> What were the costs? | Summarise the report` : "The document does not say." }], "end_turn"); }
       return send([{ type: "text", text: "I read it." }], "end_turn");
     }
+    if (j.file.kind === "none") return /research|evidence|papers|studies/i.test(first) ? send([use("search_papers", { query: "street trees urban heat cooling", from_year: 2010 })], "tool_use") : send([{ type: "text", text: "A mixed-effects model fits when observations are grouped, such as pupils within schools.\n\n>> Show me the code | When is it not needed?" }], "end_turn");
+    if (/research says|what do studies/i.test(first)) return send([use("search_papers", { query: "street trees urban heat cooling" })], "tool_use");
     if (j.file.kind === "image") return first.includes("table") ? send([use("make_table", { name: "Receipt", columns: ["item", "amount"], rows: [["Tea", 4.5], ["Bread", 3], ["Cheese", 7.25]] })], "tool_use") : send([{ type: "text", text: "The picture shows a red square on a white background." }], "end_turn");
     const y = first.includes("revenue") ? "revenue" : "sales";
     if (first.includes("month by month")) return send([use("run_python", { purpose: "Sales for each month", code: `m = df.groupby(df['date'].dt.to_period('M'))['${y}'].sum().round(2)\nchart(m, kind='line', title='Sales by month')\nshow(m.rename('sales').to_frame(), 'Sales by month')\nfloat(m.max())` })], "tool_use");
