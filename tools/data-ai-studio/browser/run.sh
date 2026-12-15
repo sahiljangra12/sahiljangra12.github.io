@@ -2,6 +2,7 @@
 # The studio in headless Chromium against a stand-in Data AI service. Spends nothing.
 # Needs: python3 with playwright (and chromium), reportlab and python-docx; node.  Use (from the repository root):  bash tools/data-ai-studio/browser/run.sh
 cd "$(dirname "$0")/../../.."
+python3 tools/stamp_assets.py --check docs/data-ai-studio/index.html || exit 1
 (cd docs/data-ai-studio && exec python3 -m http.server 8766 >/dev/null 2>&1) & site=$!
 node tools/data-ai-studio/browser/stand_in.mjs >/dev/null 2>&1 & fn=$!
 trap 'kill $site $fn 2>/dev/null' EXIT
