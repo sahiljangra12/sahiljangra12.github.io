@@ -70,8 +70,8 @@ jobs:
             "competition_sources": []
           }
           EOF
-          out="$(kaggle kernels push -p /tmp/push --accelerator NvidiaTeslaT4 --timeout 41400 2>&1)"; echo "$out"
-          if echo "$out" | grep -qi "error"; then
+          out="$(kaggle kernels push -p /tmp/push --accelerator NvidiaTeslaT4 --timeout 41400 2>&1)" || code=$?; echo "$out"
+          if [ -n "${code:-}" ] || echo "$out" | grep -qi "error"; then
             echo "::error::Kaggle did not start the run: $(echo "$out" | grep -i error | head -1)"
             exit 1
           fi
