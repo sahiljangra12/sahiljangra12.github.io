@@ -355,6 +355,28 @@ const FileChat = (() => {
         fitting_columns: (fits.length ? fits : d.columns.slice(0, 6)).map(c => `${c.name}: ${c.title || c.name}${c.unit ? " (" + c.unit + ")" : ""}`) })),
       note: "Open the ones you need with open_dataset (country-and-year datasets can be opened together, filtered to the places asked about)." };
   }
+  /* the first look at data opened from the database: computed here, so any model, even the free one, has real figures to talk about */
+  const KEY_MEASURES = ["renewables_share_energy", "renewables_share_elec", "low_carbon_share_elec", "low_carbon_share_energy", "co2", "co2_per_capita", "total_ghg", "ghg_per_capita", "co2_per_gdp", "coal_share_energy", "coal_share_elec", "forest_area", "access_to_electricity", "electricity_access", "pm25", "energy_per_capita", "gdp_per_capita", "life_expectancy", "population", "poverty", "hdi"];
+  function overviewOf(columns, rows, guide) {
+    const ci = c => columns.indexOf(c), yi = ci("year"); if (yi < 0 || !rows.length) return null;
+    const val = v => (typeof v === "number" ? (isFinite(v) ? v : null) : v !== null && v !== undefined && String(v).trim() !== "" && isFinite(+v) ? +v : null);
+    const num = columns.filter(c => !["code", "country", "year"].includes(c) && rows.some(r => val(r[ci(c)]) !== null));
+    const filled = c => rows.filter(r => val(r[ci(c)]) !== null).length;
+    const rank = c => { const k = KEY_MEASURES.findIndex(x => c === x || c.startsWith(x)); return k < 0 ? 100 + (1 - filled(c) / rows.length) : k; };
+    const pick = num.filter(c => filled(c) >= 3).sort((p, q) => rank(p) - rank(q)).slice(0, 8);
+    const out = pick.map(c => {
+      const pts = rows.map(r => [val(r[yi]), val(r[ci(c)])]).filter(p => p[0] !== null && p[1] !== null).sort((p, q) => p[0] - q[0]); if (!pts.length) return null;
+      const last = pts[pts.length - 1], back = [...pts].reverse().find(p => p[0] <= last[0] - 10) || pts[0];
+      const ch = back[1] ? Math.round((last[1] / back[1] - 1) * 1000) / 10 : null;
+      return { column: c, measure: guide[c] || c, latest_year: last[0], latest: +last[1].toPrecision(4), earlier_year: back[0], earlier: +back[1].toPrecision(4), change_pct: ch, pts };
+    }).filter(Boolean);
+    return out.length ? out : null;
+  }
+  function drawOverview(ov, place, box) {
+    drawTable({ title: `Key measures${place ? " for " + place : ""}`, columns: ["Measure", "Latest year", "Latest", "Earlier year", "Earlier", "Change %"], rows: ov.map(o => [o.measure, o.latest_year, o.latest, o.earlier_year, o.earlier, o.change_pct]), rows_total: ov.length }, box);
+    const shares = ov.filter(o => /%|share|percent/i.test(o.measure)).slice(0, 3), lines = (shares.length >= 2 ? shares : ov.slice(0, 1));
+    drawChart({ kind: "line", title: lines.length > 1 ? `${lines.map(o => o.measure.replace(/\s*\(.*\)$/, "")).join(", ")} over time` : `${lines[0].measure} over time`, series: lines.map(o => ({ name: o.measure.replace(/\s*\(.*\)$/, ""), pts: o.pts })), x: "year", xLabel: "year" }, box);
+  }
   async function openDataset(a, used) {
     const ids = [].concat(a.datasets || a.dataset || []).map(String).slice(0, 6); if (!ids.length) throw new Error("Name at least one dataset id from search_database.");
     const [all, pl] = await Promise.all([dbIndex(), dbPlaces()]), metas = ids.map(id => all.find(d => d.id === id));
@@ -393,8 +415,11 @@ const FileChat = (() => {
     let name = `${place ? place + " – " : ""}${metas.map(d => d.title).join(" + ")}`; if (name.length > 90) name = `${place ? place + " – " : ""}${metas[0].title} + ${metas.length - 1} more`;
     const notes = [`From Open Data Company's database: ${metas.map(d => `${d.title} (${d.source}; ${d.licence || "open licence"})`).join("; ")}.`];
     await open({ name, size: 0 }, { table: { columns, rows, name, format: "Open Data Company database", notes, labels: {} }, keepChat: true });
+    const ov = codes.size <= 1 ? overviewOf(columns, rows, guide) : null;
+    if (ov && used.box) { try { drawOverview(ov, place, used.box); used.shown = (used.shown || []).concat([{ rows: ov.map(o => [o.latest_year, o.latest, o.earlier_year, o.earlier, o.change_pct]) }]); } catch (e) { console.warn("overview", e); } }
     S.kind = "table"; if (S.chat) { S.chat.name = name; S.chat.kind = "table"; } T.guide = guide; T.sources = metas.map(d => ({ title: d.title, source: d.source, url: d.source_url })); S.brief = null; header();
-    return { note: "The table is now open in the page. Do not stop at saying so: in this same answer, compute with run_python the 3 or 4 most telling facts for what the person asked (the latest values and how they changed over the years, with numbers), draw one chart with chart(...), then give the reading in plain words, name the sources, and suggest what to explore next.", opened: true, name, rows: rows.length, columns: columns.length, places: place || "all places", years: from || to ? `${from || "start"} to ${to || "latest"}` : "all years",
+    return { note: ov ? "The table is open, and a table of its key measures and a trend chart are already shown above your reply. Now write the overview: the 3 or 4 most telling facts from key_measures below (latest values and how they changed, with the numbers), what they mean, the sources, and what to explore next. Do not just say the table is open." : "The table is now open in the page. Do not stop at saying so: in this same answer, compute with run_python the 3 or 4 most telling facts for what the person asked (the latest values and how they changed over the years, with numbers), draw one chart with chart(...), then give the reading in plain words, name the sources, and suggest what to explore next.",
+      ...(ov ? { key_measures: ov.map(({ pts, column, ...o }) => o) } : {}), opened: true, name, rows: rows.length, columns: columns.length, places: place || "all places", years: from || to ? `${from || "start"} to ${to || "latest"}` : "all years",
       sources: metas.map(d => ({ dataset: d.id, title: d.title, source: d.source, source_url: d.source_url, licence: d.licence })),
       column_guide: Object.fromEntries(Object.entries(guide).slice(0, 120)), ...(unknown.length ? { places_not_found: unknown } : {}) };
   }
