@@ -21,7 +21,7 @@ OG_IMAGE = SITE + '/assets/social/sahil-preview-4.png'
 NAME = 'Sahil'
 
 PROJECTS = [  # id in the app, address slug
-    ('s-replicaudit', 'replicaudit'), ('s-flu', 'flu-forecast'), ('s-air', 'baltimore-air'), ('s-opendata', 'open-data-company'), ('s-studio', 'data-ai-studio'), ('s-medbio', 'medbio-research-assistant'), ('s-grid', 'grid-data-centers'), ('s-asda', 'asda-lab'), ('s-email', 'email-experiment'), ('s-krishi', 'krishi-mitra-haryana'),
+    ('s-replicaudit', 'replicaudit'), ('s-elnino', 'elnino-2026'), ('s-flu', 'flu-forecast'), ('s-air', 'baltimore-air'), ('s-opendata', 'open-data-company'), ('s-studio', 'data-ai-studio'), ('s-medbio', 'medbio-research-assistant'), ('s-grid', 'grid-data-centers'), ('s-asda', 'asda-lab'), ('s-email', 'email-experiment'), ('s-krishi', 'krishi-mitra-haryana'),
     ('s-billback', 'billback-baltimore'), ('s-neural', 'neural-network-lab'), ('s-charm', 'charm-city-pulse'),
     ('s-policyaudit', 'policy-audit'), ('s-basket', 'basket-compare'), ('s-claimback', 'claimback'),
     ('s-trees', 'street-trees'), ('s-heat', 'baltimore-heat-atlas'), ('s-climate', 'social-shortfall-climate-overshoot'),
