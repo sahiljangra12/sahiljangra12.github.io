@@ -11,8 +11,10 @@ on:
         options: ["1.5b", "7b"]
         default: "1.5b"
   schedule:
-    - cron: "23 7 * * 0"      # Sundays: the 1.5B model (about 4 hours of Kaggle's 30 free GPU hours a week)
-    - cron: "23 7 * * 3"      # Wednesdays: the 7B model (about 7 hours)
+    # Every day at 07:23 UTC. Until a 1.5B model is published, every day tries the 1.5B (Kaggle may refuse a new account
+    # for a while). After that: Sundays the 1.5B (about 4 hours of Kaggle's 30 free GPU hours a week), Wednesdays the 7B
+    # (about 7 hours), and other days nothing.
+    - cron: "23 7 * * *"
 permissions:
   contents: read
 concurrency: sahil-lab-model-train
@@ -23,7 +25,7 @@ jobs:
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-      MODEL: ${{ github.event.schedule == '23 7 * * 3' && '7b' || inputs.model || '1.5b' }}
+      MODEL: ${{ inputs.model || '1.5b' }}
     steps:
       - uses: actions/checkout@v4
       - name: Check the Kaggle account is set up
@@ -51,8 +53,12 @@ jobs:
           if [ -z "$who" ] || [ "$who" = "None" ]; then echo "Kaggle did not report the account name; using the KAGGLE_USERNAME secret."
           elif [ "$who" != "$KAGGLE_USERNAME" ]; then echo "::warning::The KAGGLE_USERNAME secret is not the account's own name ($who); using $who. Update the secret to match."; export KAGGLE_USERNAME="$who"
           else echo "The KAGGLE_USERNAME secret matches the account."; fi
-          # the 1.5B model comes first: until one is published, every scheduled run trains it
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && ! python3 -c "import json,sys; c=json.load(open('docs/data-ai-studio/model/scorecard.json')); sys.exit(0 if any(m.get('key')=='1.5b' and m.get('published') for m in c.get('models',[])) else 1)"; then MODEL=1.5b; fi
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            if ! python3 -c "import json,sys; c=json.load(open('docs/data-ai-studio/model/scorecard.json')); sys.exit(0 if any(m.get('key')=='1.5b' and m.get('published') for m in c.get('models',[])) else 1)"; then MODEL=1.5b
+            elif [ "$(date -u +%u)" = "7" ]; then MODEL=1.5b
+            elif [ "$(date -u +%u)" = "3" ]; then MODEL=7b
+            else echo "::notice::No training today."; exit 0; fi
+          fi
           kernel="$KAGGLE_USERNAME/sahil-lab-data-ai-training"
           state="$(kaggle kernels status "$kernel" 2>&1 || true)"
           echo "$state"
@@ -78,6 +84,10 @@ jobs:
           }
           EOF
           out="$(kaggle kernels push -p /tmp/push --accelerator NvidiaTeslaT4 --timeout 41400 2>&1)" || code=$?; echo "$out"
+          if echo "$out" | grep -qi "too new"; then
+            echo "::notice::Kaggle says the account is still too new to run notebooks. Tomorrow's run tries again by itself."
+            exit 0
+          fi
           if [ -n "${code:-}" ] || echo "$out" | grep -qi "error"; then
             echo "::error::Kaggle did not start the run: $(echo "$out" | grep -i error | head -1)"
             exit 1
