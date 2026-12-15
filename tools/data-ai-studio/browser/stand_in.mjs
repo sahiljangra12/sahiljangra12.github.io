@@ -19,7 +19,7 @@ http.createServer((req, res) => {
     if (first.includes("boom")) return reply(res, 502, { ok: false, reason: "error", message: "The AI service did not answer" });
     if (results.length) {
       const all = results.map(r => JSON.parse(r.content)), last = all[all.length - 1], test = all.find(r => r.pearson_r !== undefined);
-      if (last.groups && first.includes("made up")) return send([{ type: "text", text: `The average sales are highest in **${last.groups[0].group}** at **${last.groups[0].value}**, and the shop made **98,765** last year.` }], "end_turn");
+      if (last.groups && first.includes("made up")) return send([{ type: "text", text: `The average sales are highest in **${last.groups[0].group}** at **${last.groups[0].value}**, and the shop made **98,765** last year. Together the regions average **${Math.round(last.groups.reduce((t, g) => t + g.value, 0) * 100) / 100}** a row.` }], "end_turn");
       if (last.error && last.hint && first.includes("broken") && results.length < 2) return send([use("run_python", { code: "round(float(df['sales'].mean()), 2)", purpose: "Average sales, second try" })], "tool_use");
       if (last.papers) return last.papers.length ? send([{ type: "text", text: `Street trees cool the air nearby by about 1 to 2 °C on summer afternoons [1], and the effect grows with canopy cover [2].\n\n**Sources**\n1. [${last.papers[0].title}](${last.papers[0].link})\n2. [${last.papers[1].title}](${last.papers[1].link})\n\n>> How was cooling measured? | Which tree species cool most?` }], "end_turn") : send([{ type: "text", text: "No papers matched, so this is from general knowledge." }], "end_turn");
       if (last.error) return send([{ type: "text", text: "That did not work: " + last.error }], "end_turn");

@@ -347,8 +347,19 @@ const FileChat = (() => {
     if (typeof v === "object") Object.values(v).forEach(x => numbersIn(x, out));
     return out;
   }
+  /* totals of each column in a result the tools returned: adding up a shown column is safe, so a grand total counts as computed */
+  function totalsIn(v, out) {
+    if (!v || typeof v !== "object") return out;
+    if (Array.isArray(v)) {
+      if (v.length > 1 && v.every(Array.isArray)) { const w = Math.max(...v.map(r => r.length)); for (let j = 0; j < w; j++) { const xs = v.map(r => r[j]).filter(x => typeof x === "number" && isFinite(x)); if (xs.length > 1) out.push(xs.reduce((a, b) => a + b, 0)); } }
+      if (v.length > 1 && v.every(x => x && typeof x === "object" && !Array.isArray(x))) { const keys = new Set(v.flatMap(Object.keys)); keys.forEach(k => { const xs = v.map(x => x[k]).filter(x => typeof x === "number" && isFinite(x)); if (xs.length > 1) out.push(xs.reduce((a, b) => a + b, 0)); }); }
+      v.forEach(x => totalsIn(x, out)); return out;
+    }
+    Object.values(v).forEach(x => totalsIn(x, out)); return out;
+  }
   function checkFigures(textEl, used, question) {
-    const pool = numbersIn([used.reads.map(x => x.r), used.shown || [], question, S.brief || "", T && S.kind === "table" ? [T.n, T.cols.length] : []], []);
+    const got = [used.reads.map(x => x.r), used.shown || []];
+    const pool = numbersIn([got, question, S.brief || "", T && S.kind === "table" ? [T.n, T.cols.length] : []], []).concat(totalsIn(got, []));
     if (!pool.length) return null;
     const found = [], missing = [], skip = new Set(["CODE", "PRE", "A", "SUP", "KBD"]);
     const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT, { acceptNode: n => { for (let p = n.parentElement; p && p !== textEl; p = p.parentElement) if (skip.has(p.tagName) || p.classList.contains("katex")) return NodeFilter.FILTER_REJECT; return NodeFilter.FILTER_ACCEPT; } });
