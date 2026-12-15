@@ -397,7 +397,7 @@ const FileChat = (() => {
     return { opened: true, name, rows: rows.length, columns: columns.length, places: place || "all places", years: from || to ? `${from || "start"} to ${to || "latest"}` : "all years",
       sources: metas.map(d => ({ dataset: d.id, title: d.title, source: d.source, source_url: d.source_url, licence: d.licence })),
       column_guide: Object.fromEntries(Object.entries(guide).slice(0, 120)), ...(unknown.length ? { places_not_found: unknown } : {}),
-      note: "The table is now open in the page. Analyse it with the table tools and run_python; name the sources in the answer." };
+      note: "The table is now open in the page. Do not stop at saying so: in this same answer, compute with run_python the 3 or 4 most telling facts for what the person asked (the latest values and how they changed over the years, with numbers), draw one chart with chart(...), then give the reading in plain words, name the sources, and suggest what to explore next." };
   }
 
   /* ================= everyday answers: live weather (Open-Meteo) and exchange rates (Frankfurter, ECB rates), read in the browser ================= */
