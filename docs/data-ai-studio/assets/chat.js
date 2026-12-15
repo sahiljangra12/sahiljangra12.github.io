@@ -394,10 +394,9 @@ const FileChat = (() => {
     const notes = [`From Open Data Company's database: ${metas.map(d => `${d.title} (${d.source}; ${d.licence || "open licence"})`).join("; ")}.`];
     await open({ name, size: 0 }, { table: { columns, rows, name, format: "Open Data Company database", notes, labels: {} }, keepChat: true });
     S.kind = "table"; if (S.chat) { S.chat.name = name; S.chat.kind = "table"; } T.guide = guide; T.sources = metas.map(d => ({ title: d.title, source: d.source, url: d.source_url })); S.brief = null; header();
-    return { opened: true, name, rows: rows.length, columns: columns.length, places: place || "all places", years: from || to ? `${from || "start"} to ${to || "latest"}` : "all years",
+    return { note: "The table is now open in the page. Do not stop at saying so: in this same answer, compute with run_python the 3 or 4 most telling facts for what the person asked (the latest values and how they changed over the years, with numbers), draw one chart with chart(...), then give the reading in plain words, name the sources, and suggest what to explore next.", opened: true, name, rows: rows.length, columns: columns.length, places: place || "all places", years: from || to ? `${from || "start"} to ${to || "latest"}` : "all years",
       sources: metas.map(d => ({ dataset: d.id, title: d.title, source: d.source, source_url: d.source_url, licence: d.licence })),
-      column_guide: Object.fromEntries(Object.entries(guide).slice(0, 120)), ...(unknown.length ? { places_not_found: unknown } : {}),
-      note: "The table is now open in the page. Do not stop at saying so: in this same answer, compute with run_python the 3 or 4 most telling facts for what the person asked (the latest values and how they changed over the years, with numbers), draw one chart with chart(...), then give the reading in plain words, name the sources, and suggest what to explore next." };
+      column_guide: Object.fromEntries(Object.entries(guide).slice(0, 120)), ...(unknown.length ? { places_not_found: unknown } : {}) };
   }
 
   /* ================= everyday answers: live weather (Open-Meteo) and exchange rates (Frankfurter, ECB rates), read in the browser ================= */
