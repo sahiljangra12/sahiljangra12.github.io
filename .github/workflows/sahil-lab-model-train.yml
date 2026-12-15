@@ -70,5 +70,9 @@ jobs:
             "competition_sources": []
           }
           EOF
-          kaggle kernels push -p /tmp/push --accelerator NvidiaTeslaT4 --timeout 41400
+          out="$(kaggle kernels push -p /tmp/push --accelerator NvidiaTeslaT4 --timeout 41400 2>&1)"; echo "$out"
+          if echo "$out" | grep -qi "error"; then
+            echo "::error::Kaggle did not start the run: $(echo "$out" | grep -i error | head -1)"
+            exit 1
+          fi
           echo "::notice::Training of the $MODEL model started on Kaggle: https://www.kaggle.com/code/$kernel"
