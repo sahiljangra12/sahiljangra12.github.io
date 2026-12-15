@@ -41,6 +41,7 @@ http.createServer((req, res) => {
       if (last.passages) { const h = last.passages[0]; return send([{ type: "text", text: h ? `The report says the pilot cut water use (p. ${h.page}).\n\n>> What were the costs? | Summarise the report` : "The document does not say." }], "end_turn"); }
       return send([{ type: "text", text: "I read it." }], "end_turn");
     }
+    if (first.includes("weather like today")) return send([use("get_weather", { place: "New York" })], "tool_use");
     if (first.includes("weather")) return send([use("get_weather", { place: "Baltimore" })], "tool_use");
     if (/sustainability data|open data/.test(first)) return send([use("search_database", { query: "sustainability" })], "tool_use");
     if (first.includes("open the link")) return send([use("open_link", { url: "http://localhost:8767/linked.csv" })], "tool_use");

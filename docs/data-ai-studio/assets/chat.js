@@ -434,7 +434,10 @@ const FileChat = (() => {
   const here = () => new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("no location")); navigator.geolocation.getCurrentPosition(p => ok({ latitude: +p.coords.latitude.toFixed(3), longitude: +p.coords.longitude.toFixed(3), name: "your location" }), () => no(new Error("no location")), { timeout: 9000, maximumAge: 600000 }); });
   async function getWeather(a) {
     let at; const place = String(a.place || "").trim().slice(0, 100);
-    if (place) {
+    const named = p => { const w = dbNorm(p.split(",")[0]); return !!w && (dbNorm(S.lastQ || "").includes(w) || Notes.all().some(n => dbNorm(n).includes(w))); };
+    if (place && !named(place)) { try { at = await here(); } catch (e) { /* no permission: fall back to the place the AI chose */ } }   // the person did not name it: their real location beats a guess from the time zone
+    if (at) { /* located */ }
+    else if (place) {
       const name = place.split(",")[0].trim(), rest = dbNorm(place.split(",").slice(1).join(" "));
       const g = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=en&format=json`), list = g.results || [];
       const hit = (rest && list.find(r => dbNorm([r.country, r.admin1, r.country_code].join(" ")).includes(rest))) || list[0];
@@ -956,7 +959,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     question = String(question || "").trim(); if (!question || S.busy) return;
     if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
     S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
-    watchScroll(); const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown(true);
+    S.lastQ = question; watchScroll(); const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown(true);
     const ai = bubble("ai"), wait = typing(), viz = el("div", "vizzes"), text = el("div", "aitext"); ai.b.classList.add("roomy"); ai.b.append(wait, viz, text); scrollDown();
     const say = s => { const last = wait.querySelector("li.run:last-child"); wait.lastChild.textContent = last && String(last.textContent).replace(/[.…\s]+$/, "") === String(s).replace(/[.…\s]+$/, "") ? "" : s; wait.hidden = false; scrollDown(); }, used = { reads: [], usd: 0, box: viz, say, wait };
     const ty = typer(s => { text.classList.add("typing"); text.replaceChildren(mdLite(s)); scrollDown(); }), live = s => { ty.set(s); if (s) wait.hidden = true; };

@@ -277,6 +277,9 @@ with sync_playwright() as pw:
     p.evaluate("document.querySelector('#side-new').click()"); p.wait_for_timeout(300)
     t = fask(p, "what is the weather today in Baltimore"); L = mlog()[-1]
     check("everyday: a weather question gets a live answer, in °F for a US city, with its figures checked", "34.7°F" in t.inner_text() and "light rain" in t.inner_text() and t.locator(".figcheck:not(.warn)").count() == 1, t.inner_text()[:220])
+    p.context.grant_permissions(["geolocation"]); p.context.set_geolocation({"latitude": 39.33, "longitude": -76.62})
+    t = fask(p, "what's the weather like today"); u = p.evaluate("performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes('api.open-meteo.com')).pop() || ''")
+    check("everyday: with no place named, Data AI uses the person's real location, not a guess", "latitude=39.33" in u, u)
     check("everyday: the person's local date, time and time zone go with each question", bool(L["now"]) and "(" in L["now"] and "202" in L["now"], L["now"])
     p.evaluate("""() => { window.__paused = false; new MutationObserver(() => { if (/pausing\. Carrying on in/.test(document.querySelector('#fc-thread').textContent)) window.__paused = true; }).observe(document.querySelector('#fc-thread'), { subtree: true, childList: true, characterData: true }); }""")
     t = fask(p, "pacing test question")
