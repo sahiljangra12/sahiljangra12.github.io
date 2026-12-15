@@ -400,6 +400,30 @@ const FileChat = (() => {
       note: "The table is now open in the page. Analyse it with the table tools and run_python; name the sources in the answer." };
   }
 
+  /* ================= everyday answers: live weather (Open-Meteo) and exchange rates (Frankfurter, ECB rates), read in the browser ================= */
+  const WX = { 0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "freezing fog", 51: "light drizzle", 53: "drizzle", 55: "heavy drizzle", 56: "freezing drizzle", 57: "heavy freezing drizzle", 61: "light rain", 63: "rain", 65: "heavy rain", 66: "freezing rain", 67: "heavy freezing rain", 71: "light snow", 73: "snow", 75: "heavy snow", 77: "snow grains", 80: "light showers", 81: "showers", 82: "heavy showers", 85: "snow showers", 86: "heavy snow showers", 95: "thunderstorm", 96: "thunderstorm with hail", 99: "thunderstorm with heavy hail" };
+  const here = () => new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("no location")); navigator.geolocation.getCurrentPosition(p => ok({ latitude: +p.coords.latitude.toFixed(3), longitude: +p.coords.longitude.toFixed(3), name: "your location" }), () => no(new Error("no location")), { timeout: 9000, maximumAge: 600000 }); });
+  async function getWeather(a) {
+    let at; const place = String(a.place || "").trim().slice(0, 100);
+    if (place) {
+      const name = place.split(",")[0].trim(), rest = dbNorm(place.split(",").slice(1).join(" "));
+      const g = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=en&format=json`), list = g.results || [];
+      const hit = (rest && list.find(r => dbNorm([r.country, r.admin1, r.country_code].join(" ")).includes(rest))) || list[0];
+      if (!hit) throw new Error(`No place called ${place} was found. Ask the person which town they mean.`);
+      at = { latitude: hit.latitude, longitude: hit.longitude, name: [hit.name, hit.admin1, hit.country].filter(Boolean).join(", ") };
+    } else { try { at = await here(); } catch (e) { throw new Error("The person's location is not available (no permission). Ask which city they are in."); } }
+    const w = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${at.latitude}&longitude=${at.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=3`);
+    const c = w.current || {}, d = w.daily || {}, f = x => (x === null || x === undefined ? null : Math.round((x * 9 / 5 + 32) * 10) / 10);
+    return { place: at.name, local_time: c.time, timezone: w.timezone, now: { conditions: WX[c.weather_code] || "unknown", temperature_c: c.temperature_2m, temperature_f: f(c.temperature_2m), feels_like_c: c.apparent_temperature, feels_like_f: f(c.apparent_temperature), humidity_pct: c.relative_humidity_2m, wind_kmh: c.wind_speed_10m, precipitation_mm: c.precipitation },
+      days: (d.time || []).map((t, i) => ({ date: t, conditions: WX[d.weather_code[i]] || "unknown", high_c: d.temperature_2m_max[i], low_c: d.temperature_2m_min[i], high_f: f(d.temperature_2m_max[i]), low_f: f(d.temperature_2m_min[i]), chance_of_rain_pct: d.precipitation_probability_max[i], rain_mm: d.precipitation_sum[i] })),
+      source: "Open-Meteo (live forecast)", note: "Give °F first for places in the United States, °C first elsewhere, with the other in brackets." };
+  }
+  async function getRate(a) {
+    const from = String(a.from || "").toUpperCase().slice(0, 3), to = String(a.to || "").toUpperCase().slice(0, 3); if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) throw new Error("Give three-letter currency codes, like USD and INR.");
+    const j = await getJSON(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`), rate = j.rates && j.rates[to]; if (!rate) throw new Error(`No rate from ${from} to ${to}.`);
+    const amt = +a.amount; return { from, to, rate, date: j.date, ...(amt ? { amount: amt, converted: Math.round(amt * rate * 100) / 100 } : {}), source: "European Central Bank reference rate, via Frankfurter (updated each working day)" };
+  }
+
   /* ================= looking something up: Wikipedia, read in the browser ================= */
   async function lookUp(a) {
     const q = String(a.query || "").replace(/\s+/g, " ").trim().slice(0, 200); if (!q) throw new Error("No search words were given.");
@@ -478,6 +502,8 @@ const FileChat = (() => {
       if (!r.ok) slim.hint = "Fix the code and call run_python again.";
       return slim;
     },
+    get_weather: a => getWeather(a),
+    get_exchange_rate: a => getRate(a),
     search_database: a => searchDatabase(a),
     open_dataset: (a, used) => openDataset(a, used),
     save_file: (a, used) => saveFile(a, used),
@@ -496,7 +522,7 @@ const FileChat = (() => {
     search_document: a => { const hits = search(S.doc, a.query || "", Math.max(1, Math.min(8, a.n || 5))); return hits.length ? { query: a.query, passages: hits.map(h => ({ [S.doc.label]: h.page, text: h.text })) } : { query: a.query, passages: [], note: "Nothing matched. Try other words, or read_pages." }; },
     read_pages: a => { const d = S.doc, from = Math.max(1, Math.min(d.pages.length, a.from | 0 || 1)), to = Math.max(from, Math.min(d.pages.length, a.to | 0 || from)); let text = "", last = from - 1; for (let p = from; p <= to; p++) { const piece = `[${d.label} ${p}]\n${d.pages[p - 1]}\n`; if (text && text.length + piece.length > 5200) break; text += piece; last = p; } if (text.length > 5200) text = text.slice(0, 5200) + " …"; return { [d.label + "s"]: `${from}-${last}`, of: d.pages.length, text }; },
   };
-  const SAYS = { search_database: a => `Searching Open Data Company's database for "${String(a.query || "").slice(0, 60)}"`, open_dataset: a => `Opening ${[].concat(a.datasets || a.dataset || []).length > 1 ? [].concat(a.datasets).length + " datasets" : "the dataset"}${[].concat(a.places || a.place || []).length ? " for " + [].concat(a.places || a.place).slice(0, 3).join(", ") : ""} from the database`, save_file: a => `Making the ${String(a.format || "").toUpperCase()} file`, open_link: a => `Opening the data at ${String(a.url || "").replace(/^https?:\/\//, "").slice(0, 60)}`, look_up: a => `Looking up "${String(a.query || "").slice(0, 60)}"`, remember: () => "Saving that to memory",
+  const SAYS = { get_weather: a => `Checking the weather${a.place ? " in " + String(a.place).slice(0, 40) : " where you are"}`, get_exchange_rate: a => `Checking the ${String(a.from || "").toUpperCase()} to ${String(a.to || "").toUpperCase()} rate`, search_database: a => `Searching Open Data Company's database for "${String(a.query || "").slice(0, 60)}"`, open_dataset: a => `Opening ${[].concat(a.datasets || a.dataset || []).length > 1 ? [].concat(a.datasets).length + " datasets" : "the dataset"}${[].concat(a.places || a.place || []).length ? " for " + [].concat(a.places || a.place).slice(0, 3).join(", ") : ""} from the database`, save_file: a => `Making the ${String(a.format || "").toUpperCase()} file`, open_link: a => `Opening the data at ${String(a.url || "").replace(/^https?:\/\//, "").slice(0, 60)}`, look_up: a => `Looking up "${String(a.query || "").slice(0, 60)}"`, remember: () => "Saving that to memory",
     describe_columns: () => "Reading the column profiles", aggregate: a => `Working out the ${a.stat || "count"}${a.measure ? " of " + a.measure : ""}${a.group_by ? " by " + a.group_by : ""}`, get_rows: a => `Reading rows${a.sort_by ? " sorted by " + a.sort_by : ""}`,
     run_test: a => `Running a ${String(a.test || "").replace("_", " ")} test`, search_papers: a => `Searching the research literature for "${String(a.query || "").slice(0, 80)}"`, run_python: a => (a.purpose ? String(a.purpose).replace(/[.\s]+$/, "").slice(0, 110) : "Running Python on your table"), make_table: () => "Turning the picture's table into data", show_chart: a => `Drawing a ${a.kind} chart`, search_document: a => `Searching the document for "${a.query || ""}"`, read_pages: a => `Reading ${S.doc ? S.doc.label : "page"}s ${a.from}${a.to && a.to !== a.from ? "–" + a.to : ""}` };
   /* ---------- research: published papers, from OpenAlex (an open index of scholarly works), searched in the browser ---------- */
@@ -556,7 +582,7 @@ const FileChat = (() => {
     if (end) end(!(out && out.error) && !(out && out.ok === false)); return out;
   }
   async function runToolInner(name, args, used) {
-    const forKind = ["search_papers", "save_file", "open_link", "look_up", "remember", "search_database", "open_dataset"].includes(name) ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
+    const forKind = ["search_papers", "save_file", "open_link", "look_up", "remember", "search_database", "open_dataset", "get_weather", "get_exchange_rate"].includes(name) ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
     if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind === "none" ? "chat: no file is open" : S.kind}.` };
     try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; }
     catch (e) { const r = { error: e && e.message ? e.message : "That could not be worked out." }; if (name === "run_python") used.reads.push({ name, args, r }); return r; }
@@ -641,6 +667,7 @@ const FileChat = (() => {
     const file = S.kind === "none" ? { name: "", kind: "none" } : { name: S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name, kind: S.kind, brief: S.brief || (S.brief = brief()) };
     if (S.kind === "image") file.image = { media_type: S.img.type, data: S.img.data };
     const notes = Notes.all(); if (notes.length) file.memory = notes;
+    try { const d = new Date(); file.now = `${d.toLocaleString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`; } catch (e) { /* the date alone is still known */ }
     const lean = () => JSON.stringify({ messages, brief: file.brief || "" }).length;
     const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) }], stop = AI.stop = new AbortController();
     const ROUNDS = S.deep ? 14 : 7;
@@ -655,6 +682,12 @@ const FileChat = (() => {
       let r, j, shown = "";
       try { r = await fetch(DATA_AI_URL, { method: "POST", headers: { "content-type": "application/json" }, body, signal: c.signal }); j = r.ok && (r.headers.get("content-type") || "").includes("ndjson") ? await readLines(r, p => { shown += p; live(shown); }) : await r.json(); }
       catch (e) { if (stop.signal.aborted) throw stopped(); throw Object.assign(new Error("unreachable"), { reason: "error" }); } finally { clearTimeout(t); stop.signal.removeEventListener("abort", end); }
+      if (j && j.reason === "slow" && (S.slowTries = (S.slowTries || 0) + 1) <= 6) {         // the free model's per-minute limit: wait it out, then take the same step again
+        const secs = Math.max(5, Math.min(65, +j.wait || 20));
+        for (let k = secs; k > 0; k--) { if (stop.signal.aborted) throw stopped(); say(`The free AI allows only a few steps a minute, so it is pausing. Carrying on in ${k}s`); await new Promise(ok => setTimeout(ok, 1000)); }
+        shown = ""; live(""); round--; continue;
+      }
+      S.slowTries = 0;
       if (!r.ok || !j || !j.ok) throw Object.assign(new Error((j && j.message) || "The AI service did not answer"), { reason: (j && j.reason) || "error" });
       messages.push({ role: "assistant", content: j.content }); if (j.usage) used.usd += j.usage.usd || 0;
       const calls = j.content.filter(b => b.type === "tool_use");

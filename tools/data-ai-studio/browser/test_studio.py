@@ -273,6 +273,13 @@ with sync_playwright() as pw:
     check("database: the saved chat is labelled with the opened data, not as a research chat", "India – " in p.locator("#side-list .ns-go").first.inner_text() and "Research chat" not in p.locator("#side-list .ns-go").first.inner_text(), p.locator("#side-list .ns-go").first.inner_text())
     t = fask(p, "average renewables_share_energy")
     check("database: the opened table works with the table tools like any file", turns(p) >= 2 and "That did not work" not in t.inner_text())
+    p.evaluate("document.querySelector('#side-new').click()"); p.wait_for_timeout(300)
+    t = fask(p, "what is the weather today in Baltimore"); L = mlog()[-1]
+    check("everyday: a weather question gets a live answer, in °F for a US city, with its figures checked", "34.7°F" in t.inner_text() and "light rain" in t.inner_text() and t.locator(".figcheck:not(.warn)").count() == 1, t.inner_text()[:220])
+    check("everyday: the person's local date, time and time zone go with each question", bool(L["now"]) and "(" in L["now"] and "202" in L["now"], L["now"])
+    p.evaluate("""() => { window.__paused = false; new MutationObserver(() => { if (/pausing\. Carrying on in/.test(document.querySelector('#fc-thread').textContent)) window.__paused = true; }).observe(document.querySelector('#fc-thread'), { subtree: true, childList: true, characterData: true }); }""")
+    t = fask(p, "pacing test question")
+    check("free model limit: Data AI says it is pausing, waits, and then answers instead of failing", p.evaluate("window.__paused") and "Answered after a short pause" in t.inner_text(), t.inner_text()[:160])
     p.evaluate("localStorage.removeItem('studio-memory')")
     # ---- the microphone stops by itself when the speaker pauses ----
     cm, pm, em = make(b)

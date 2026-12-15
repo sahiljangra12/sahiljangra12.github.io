@@ -12,13 +12,16 @@ http.createServer((req, res) => {
   let body = ""; req.on("data", d => (body += d)); req.on("end", () => {
     const j = JSON.parse(body || "{}"), msgs = j.messages || [], first = ([...msgs].reverse().find(m => typeof m.content === "string" && m.role === "user") || { content: "" }).content.toLowerCase();
     const results = msgs.filter(m => Array.isArray(m.content)).flatMap(m => m.content).filter(b => b.type === "tool_result");
-    log.push({ memory: (j.file && j.file.memory) || null, options: j.options || null, mode: j.mode, file: j.file ? { name: j.file.name, kind: j.file.kind, brief: (j.file.brief || "").length, image: j.file.image ? { type: j.file.image.media_type, chars: (j.file.image.data || "").length } : null } : null, question: first, sent: body.length - (j.file && j.file.image ? j.file.image.data.length : 0), body: body.replace(j.file && j.file.image ? j.file.image.data : "\u0000", "") });
+    log.push({ now: (j.file && j.file.now) || null, memory: (j.file && j.file.memory) || null, options: j.options || null, mode: j.mode, file: j.file ? { name: j.file.name, kind: j.file.kind, brief: (j.file.brief || "").length, image: j.file.image ? { type: j.file.image.media_type, chars: (j.file.image.data || "").length } : null } : null, question: first, sent: body.length - (j.file && j.file.image ? j.file.image.data.length : 0), body: body.replace(j.file && j.file.image ? j.file.image.data : "\u0000", "") });
     if (j.mode !== "file" || !j.file || (!j.file.brief && j.file.kind !== "none")) return reply(res, 400, { ok: false, reason: "bad", message: "The file brief is missing." });
     const send = (content, stop) => reply(res, 200, { ok: true, content, stop_reason: stop, usage: { usd: 0.0003 } });
     const use = (name, input) => ({ type: "tool_use", id: "toolu_" + Math.random().toString(36).slice(2, 8), name, input });
+    if (first.includes("pacing") && !globalThis.__paced) { globalThis.__paced = true; return reply(res, 429, { ok: false, reason: "slow", wait: 2, message: "The free AI allows only a few steps a minute." }); }
+    if (first.includes("pacing")) return send([{ type: "text", text: "Answered after a short pause." }], "end_turn");
     if (first.includes("boom")) return reply(res, 502, { ok: false, reason: "error", message: "The AI service did not answer" });
     if (results.length) {
       const all = results.map(r => JSON.parse(r.content)), last = all[all.length - 1], test = all.find(r => r.pearson_r !== undefined);
+      if (last.now && last.days) return send([{ type: "text", text: `In ${last.place} it is ${last.now.conditions}, **${last.now.temperature_f}°F** (${last.now.temperature_c}°C), feeling like ${last.now.feels_like_f}°F. Tomorrow: ${last.days[1].conditions}, ${last.days[1].chance_of_rain_pct}% chance of rain.` }], "end_turn");
       if (last.matches && last.database) return send([use("open_dataset", { datasets: last.matches.filter(m => m.by === "country and year").slice(0, 2).map(m => m.dataset), places: ["India"] })], "tool_use");
       if (last.opened && last.sources) return send([{ type: "text", text: `I opened **${last.name}** from our database: ${last.rows} rows and ${last.columns} columns, from ${last.sources.map(x => x.source).join(" and ")}. India's renewables share was **10.4%** in 2002.\n\n>> Chart the renewables share | Compare with China` }], "end_turn");
       if (last.groups && first.includes("made up")) return send([{ type: "text", text: `The average sales are highest in **${last.groups[0].group}** at **${last.groups[0].value}**, and the shop made **98,765** last year. Together the regions average **${Math.round(last.groups.reduce((t, g) => t + g.value, 0) * 100) / 100}** a row.` }], "end_turn");
@@ -38,6 +41,7 @@ http.createServer((req, res) => {
       if (last.passages) { const h = last.passages[0]; return send([{ type: "text", text: h ? `The report says the pilot cut water use (p. ${h.page}).\n\n>> What were the costs? | Summarise the report` : "The document does not say." }], "end_turn"); }
       return send([{ type: "text", text: "I read it." }], "end_turn");
     }
+    if (first.includes("weather")) return send([use("get_weather", { place: "Baltimore" })], "tool_use");
     if (/sustainability data|open data/.test(first)) return send([use("search_database", { query: "sustainability" })], "tool_use");
     if (first.includes("open the link")) return send([use("open_link", { url: "http://localhost:8767/linked.csv" })], "tool_use");
     if (first.includes("look up")) return send([use("look_up", { query: "Baltimore" })], "tool_use");
