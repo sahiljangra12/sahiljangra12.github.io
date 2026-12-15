@@ -51,6 +51,8 @@ jobs:
           if [ -z "$who" ] || [ "$who" = "None" ]; then echo "Kaggle did not report the account name; using the KAGGLE_USERNAME secret."
           elif [ "$who" != "$KAGGLE_USERNAME" ]; then echo "::warning::The KAGGLE_USERNAME secret is not the account's own name ($who); using $who. Update the secret to match."; export KAGGLE_USERNAME="$who"
           else echo "The KAGGLE_USERNAME secret matches the account."; fi
+          # the 1.5B model comes first: until one is published, every scheduled run trains it
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && ! python3 -c "import json,sys; c=json.load(open('docs/data-ai-studio/model/scorecard.json')); sys.exit(0 if any(m.get('key')=='1.5b' and m.get('published') for m in c.get('models',[])) else 1)"; then MODEL=1.5b; fi
           kernel="$KAGGLE_USERNAME/sahil-lab-data-ai-training"
           state="$(kaggle kernels status "$kernel" 2>&1 || true)"
           echo "$state"
