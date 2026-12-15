@@ -987,6 +987,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
         else res = { text: `I could not match that to the columns without the AI. Name a column and what you want, for example: ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
       }
+      if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add
       wait.hidden = true; await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
       text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
