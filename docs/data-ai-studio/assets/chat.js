@@ -497,7 +497,49 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   const thread = () => $("#fc-thread");
   const mdLite = text => Markdown.render(text);                       // full Markdown: markdown.js
   function bubble(role) { const m = el("div", `msg ${role}`), col = el("div", "col"), b = el("div", "bubble"); if (role === "ai") m.append(Object.assign(el("span", "avatar", "AI"), { ariaHidden: "true" })); col.append(b); m.append(col); thread().append(m); return { m, col, b }; }
-  function scrollDown() { const t = thread(); t.scrollTop = t.scrollHeight; }
+  /* The thread follows new words only while the reader is at the bottom. Scrolling up to read stops it, and the
+     round button above the box brings the reader back down. */
+  let follow = true;
+  const gap = t => t.scrollHeight - t.scrollTop - t.clientHeight;
+  function latestBtn() { const b = $("#to-latest"), t = thread(); if (b && t) b.classList.toggle("show", !follow && gap(t) > 120); }
+  function scrollDown(force) { const t = thread(); if (!t) return; if (force) follow = true; if (follow) t.scrollTop = t.scrollHeight; latestBtn(); }
+  function watchScroll() {
+    const t = thread(); if (!t || t.dataset.watch) return; t.dataset.watch = "1";
+    const up = () => { if (gap(t) > 8) { follow = false; latestBtn(); } };
+    t.addEventListener("wheel", e => { if (e.deltaY < 0) follow = false; setTimeout(latestBtn, 60); }, { passive: true });
+    t.addEventListener("touchmove", () => setTimeout(up, 30), { passive: true });
+    t.addEventListener("keydown", e => { if (["ArrowUp", "PageUp", "Home"].includes(e.key)) follow = false; });
+    t.addEventListener("scroll", () => { if (gap(t) < 40) follow = true; latestBtn(); }, { passive: true });
+    const bar = $(".askbar"); if (bar && !$("#to-latest")) {
+      const b = el("button", "tolatest"); b.id = "to-latest"; b.type = "button"; b.setAttribute("aria-label", "Go to the latest message"); b.title = "Go to the latest message";
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      b.onclick = () => { follow = true; t.scrollTo({ top: t.scrollHeight, behavior: "smooth" }); latestBtn(); }; bar.prepend(b);
+    }
+  }
+  /* Words arrive in bursts from the network; this lets them out at a steady reading pace instead, a little faster
+     when a backlog builds up, and finishes any remainder briskly once the answer is complete. */
+  function typer(render) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let target = "", shown = 0, done = false, raf = 0, last = 0, ended = null;
+    const common = (a, b) => { let i = 0; const n = Math.min(a.length, b.length); while (i < n && a[i] === b[i]) i++; return i; };
+    const tick = now => {
+      raf = 0; const dt = last ? Math.min(80, now - last) : 16; last = now; const back = target.length - shown;
+      if (back > 0) {
+        const rate = done ? Math.max(120, back / 0.8) : Math.max(60, Math.min(420, back / 1.4));      // characters a second
+        let end = Math.min(target.length, shown + Math.max(1, Math.round(rate * dt / 1000)));
+        const sp = target.indexOf(" ", end); if (sp > 0 && sp - end < 10) end = sp;                   // stop at the end of a word
+        shown = end; render(target.slice(0, shown), true);
+      }
+      if (shown < target.length) raf = requestAnimationFrame(tick);
+      else { last = 0; if (done && ended) { const f = ended; ended = null; f(); } }
+    };
+    const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    return {
+      set(s) { s = s || ""; if (shown > s.length || common(target.slice(0, shown), s) < shown) { shown = common(target.slice(0, shown), s); render(s.slice(0, shown), true); } target = s; if (reduce || document.hidden) { shown = s.length; render(s, true); return; } go(); },
+      finish(s) { if (s != null) this.set(s); done = true; if (reduce || document.hidden || shown >= target.length) return Promise.resolve(); return new Promise(r => { ended = r; go(); }); },
+      stop() { cancelAnimationFrame(raf); raf = 0; if (ended) { const f = ended; ended = null; f(); } }
+    };
+  }
   function passageList(hits, terms) {
     const ul = el("ul", "passages"); hits.forEach(h => { const li = el("li"), q = el("blockquote"), txt = h.text.length > 700 ? h.text.slice(0, 700) + "…" : h.text, re = terms && terms.length ? new RegExp(`\\b(${terms.filter(w => w.length > 2).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\w*`, "gi") : null;
       if (re) { let at = 0; for (const m of txt.matchAll(re)) { q.append(document.createTextNode(txt.slice(at, m.index)), el("mark", "", m[0])); at = m.index + m[0].length; } q.append(document.createTextNode(txt.slice(at))); } else q.textContent = txt;
@@ -632,9 +674,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     question = String(question || "").trim(); if (!question || S.busy) return;
     if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
     S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
-    const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown();
+    watchScroll(); const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown(true);
     const ai = bubble("ai"), wait = typing(), viz = el("div", "vizzes"), text = el("div", "aitext"); ai.b.classList.add("roomy"); ai.b.append(wait, viz, text); scrollDown();
-    const say = s => { const last = wait.querySelector("li.run:last-child"); wait.lastChild.textContent = last && String(last.textContent).replace(/[.…\s]+$/, "") === String(s).replace(/[.…\s]+$/, "") ? "" : s; wait.hidden = false; scrollDown(); }, used = { reads: [], usd: 0, box: viz, say, wait }, live = s => { text.replaceChildren(mdLite(s)); if (s) wait.hidden = true; scrollDown(); };
+    const say = s => { const last = wait.querySelector("li.run:last-child"); wait.lastChild.textContent = last && String(last.textContent).replace(/[.…\s]+$/, "") === String(s).replace(/[.…\s]+$/, "") ? "" : s; wait.hidden = false; scrollDown(); }, used = { reads: [], usd: 0, box: viz, say, wait };
+    const ty = typer(s => { text.classList.add("typing"); text.replaceChildren(mdLite(s)); scrollDown(); }), live = s => { ty.set(s); if (s) wait.hidden = true; };
     let res = null, how = "", note = "";
     try {
       const brain = S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
@@ -651,15 +694,16 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
         else res = { text: `I could not match that to the columns without the AI. Name a column and what you want, for example: ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
       }
+      wait.hidden = true; await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
-      text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
+      text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (note) ai.b.prepend(el("p", "ainote", note));
       if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : how === "local" ? HOW_NOTE.local : HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
       const turn = { q: question, a: res.text, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
       S.log.push(turn); actions(ai, turn, used); persist();
     } catch (e) {
-      wait.stop(); wait.remove();
+      ty.stop(); text.classList.remove("typing"); wait.stop(); wait.remove();
       if (e.reason === "stopped") { if (!text.textContent) text.replaceChildren(el("p", "hint", "Stopped.")); else text.append(el("p", "hint", "Stopped.")); }
       else { console.warn(e); text.replaceChildren(el("p", "note blocked", e && e.message && /\.$/.test(e.message) ? e.message : "Something went wrong reading that. Try asking another way.")); }
     } finally { S.busy = false; state("send"); AI.stop = null; scrollDown(); }
@@ -671,7 +715,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (S.brain === "builtin") return set("Built-in answers only. Nothing leaves your browser.", true);
     if (S.brain === "local") return set(AI.local && AI.local.ready() ? "The on-device model answers. Nothing leaves your device." : "Turn on the on-device model below. Until then, built-in answers.", AI.local && AI.local.ready());
     set("Checking the AI service.");
-    serviceCan().then(on => set(on ? "AI answers are on. Only results leave your browser." : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
+    serviceCan().then(on => set(on ? "AI on · only results leave your browser" : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
   }
   function deviceBox() {
     const box = $("#fc-device"), L = AI.local; box.hidden = S.brain !== "local"; if (box.hidden || !L) return;

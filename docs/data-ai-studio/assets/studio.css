@@ -435,3 +435,37 @@ a.cite:hover{background:var(--ink);color:var(--on-accent)}
 }
 .studio .thinking.work{display:block;margin:0 0 12px;font-size:13.5px}
 .studio .work-now:empty{display:none}
+/* ---- the app frame: a wider reading column, the chat starting higher and the box sitting lower ---- */
+.studio{--colw:880px}
+.studio .msgs{padding:8px max(20px,calc((100% - var(--colw))/2)) 28px;scroll-behavior:auto}
+.askbar,.studio .composer{width:min(var(--colw),calc(100% - 28px))}
+.studio .askbar{padding:4px clamp(12px,3vw,30px) max(8px,env(safe-area-inset-bottom))}
+.studio .composer{width:100%}
+.studio.has-file .composer-note,.composer-note{margin:6px auto 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio.has-file .studio-bar{padding:6px clamp(14px,3vw,30px) 4px}
+.studio.has-file .filechip{padding:3px 14px 3px 3px;gap:10px}
+.studio.has-file .filechip .ficon,.studio.has-file .filechip[data-kind] .ficon{width:30px;height:30px}
+.studio.has-file .fmeta{display:flex;align-items:baseline;gap:12px;min-width:0}
+.studio.has-file .fmeta h3{flex:0 1 auto;font-size:13.5px}
+.studio.has-file .fmeta p{margin:0;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:12px}
+.studio.has-file .studio-tools .ghost{height:34px;padding:0 12px;font-size:13px}
+/* answers appear at reading pace; a quiet caret shows where the words are arriving */
+.aitext.typing>:last-child::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:2px;vertical-align:-.15em;border-radius:2px;background:var(--ink);opacity:.55;animation:caret 1s steps(2) infinite}
+.aitext.typing ul>li:last-child::after,.aitext.typing ol>li:last-child::after{content:none}
+@keyframes caret{50%{opacity:0}}
+/* when you scroll up to read, the page stops following; this button takes you back down */
+.tolatest{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--panel);color:var(--ink);box-shadow:var(--shadow);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.tolatest.show{opacity:1;pointer-events:auto}
+.studio .askbar{position:relative}
+/* the microphone while it listens */
+.studio .composer .mic.live{color:#fff;background:#e5484d;border-color:#e5484d}
+@media(max-width:600px){.studio.has-file .fmeta p{display:none}.composer-note{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.aitext.typing>:last-child::after{animation:none}}
+.studio.has-file{padding-top:0}
+.studio.has-file .filechip{max-width:min(760px,100%)}
+.studio.has-file .fmeta h3{flex:0 1 auto;max-width:300px}
+.studio.has-file .fmeta p>span{white-space:nowrap}
+.studio.has-file .fmeta p>.ai-state{overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:600px){.studio .composer-note,.studio.has-file .composer-note{white-space:normal;overflow:visible}}
+.studio.has-file .fmeta p>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.studio.has-file .fmeta p>span:first-child{flex:none}

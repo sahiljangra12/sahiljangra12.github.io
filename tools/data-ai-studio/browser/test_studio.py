@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     t = fask(p, "which columns have missing values"); check("built-in: missing values", "No column has empty cells" in t.inner_text())
     n0 = len(mlog()); check("built-in: no request reached the model", n0 == len(mlog()))
     # ---- the same table, hosted AI ----
-    brain(p, "auto"); p.wait_for_function("() => /AI answers are on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
+    brain(p, "auto"); p.wait_for_function("() => /AI on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
     t = fask(p, "what is the average sales by region"); txt = t.inner_text(); L = mlog()[-1]
     check("hosted: answer built from the aggregate tool", "North" in txt and "highest" in txt, txt[:200])
     check("hosted: the service got the file brief, not the file", L.get("mode") == "file" and L["file"]["kind"] == "table" and 200 < L["file"]["brief"] < 9001, L)
@@ -92,7 +92,7 @@ with sync_playwright() as pw:
     opn(p, DOCX); t = fask(p, "budget for solar panels"); check("docx: read, table cells too", "40,000" in t.inner_text() and "Wind turbine" in p.inner_text("#doctext"), t.inner_text()[:200])
     opn(p, TXT); t = fask(p, "monsoon floods"); check("txt prose opens as a document", "Monsoon" in t.inner_text() and p.evaluate("document.querySelector('#work').hidden"), t.inner_text()[:200])
     # ---- the Python engine: the AI writes pandas, the browser runs it ----
-    brain(p, "auto"); opn(p, CSV); p.wait_for_function("() => /AI answers are on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
+    brain(p, "auto"); opn(p, CSV); p.wait_for_function("() => /AI on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
     p.wait_for_function("() => /Python engine ready/.test(document.querySelector('#fc-py').textContent)", timeout=120000); check("python: the engine starts in the background after a table opens", p.locator("#fc-py").is_visible())
     check("table: the opening message suggests an analysis that needs Python", "Show sales month by month" in p.locator("#fc-thread .quick").first.inner_text(), p.locator("#fc-thread .quick").first.inner_text()[:160])
     t = fask(p, "show sales month by month"); txt = t.inner_text()
@@ -140,7 +140,7 @@ with sync_playwright() as pw:
     t = fask(p, "describe it"); L = mlog()[-1]
     check("image: the picture travels with the question as a JPEG", "red square" in t.inner_text() and L["file"]["kind"] == "image" and L["file"]["image"]["type"] == "image/jpeg" and 1000 < L["file"]["image"]["chars"] < 1500001, L["file"])
     brain(p, "builtin"); t = fask(p, "describe it"); check("image: without the hosted AI it says so instead of guessing", "needs the hosted AI" in t.inner_text(), t.inner_text()[:160]); brain(p, "auto")
-    p.wait_for_function("() => /AI answers are on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
+    p.wait_for_function("() => /AI on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
     t = fask(p, "turn the table into data"); txt = t.inner_text()
     check("image: a table in the picture becomes a real table, in the same conversation", "3 rows" in txt and p.evaluate("T && T.n") == 3 and p.inner_text("#fc-file") == "Receipt (from image)" and p.locator("#fc-thread .msg.user").count() == 3 and not p.evaluate("document.querySelector('#work').hidden"), txt[:160])
     check("image: the made table carries a warning to check it", "read from an image by an AI" in p.inner_text("#worth"))
@@ -153,7 +153,7 @@ with sync_playwright() as pw:
     titles = lambda: [x.inner_text() for x in p.locator("#side-list .ns-go b").all()]
     p.wait_for_function("() => [...document.querySelectorAll('#side-list .ns-go b')].some(b => b.textContent === 'drop_duplicates')", timeout=10000)   # saving is a moment behind the answer
     check("history: every chat with an answer is listed, newest first", titles()[0] == "drop_duplicates" and "show sales month by month" in titles() and "describe it" in titles(), titles())
-    brain(p, "auto"); p.wait_for_function("() => /AI answers are on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
+    brain(p, "auto"); p.wait_for_function("() => /AI on/.test(document.querySelector('#fc-state').textContent)", timeout=10000)
     n0 = len(mlog()); p.locator("#side-list .ns-go", has_text="show sales month by month").click()
     p.wait_for_function("() => document.querySelector('#fc-file').textContent === 'shops.csv' && document.querySelectorAll('#fc-thread .msg.user').length === 5 && !document.querySelector('#fc-thread .thinking') && !document.querySelector('#fc-go').disabled", timeout=120000)
     first = p.locator("#fc-thread .msg.ai").nth(1)
@@ -222,6 +222,29 @@ with sync_playwright() as pw:
     check("full analysis: offered first, as the main action", p.locator("#fc-thread .quick button").first.inner_text() == "Run a full analysis" and p.locator("#fc-thread .quick button.primary").count() == 1)
     # ---- back to a table resets the chat ----
     opn(p, CSV); check("table again: document view hidden, fresh chat", p.evaluate("document.querySelector('#docwork').hidden") and p.locator("#fc-thread .msg.user").count() == 0)
+    # ---- answers arrive at reading pace, and scrolling up stops the page following ----
+    p.evaluate("document.querySelector('#side-new').click()"); p.wait_for_timeout(300)
+    p.evaluate("""() => { window.__lens = []; new MutationObserver(() => { const a = [...document.querySelectorAll('#fc-thread .aitext')].pop(); if (a) window.__lens.push([a.textContent.length, a.classList.contains('typing')]); }).observe(document.querySelector('#fc-thread'), { subtree: true, childList: true, characterData: true }); }""")
+    t = fask(p, "When do I need a mixed-effects model?"); lens = p.evaluate("window.__lens")
+    grow = sorted({n for n, _ in lens}); typed = any(tp for _, tp in lens)
+    check("smooth: the answer appears gradually, a few words at a time, with a caret while it types", len(grow) >= 6 and typed and "typing" not in (t.locator(".aitext").get_attribute("class") or ""), (len(grow), typed))
+    for i in range(6): fask(p, "When do I need a mixed-effects model?")
+    p.fill("#fc-q", "When do I need a mixed-effects model?"); p.click("#fc-go"); p.wait_for_timeout(250)
+    p.mouse.move(700, 400); p.mouse.wheel(0, -900); p.wait_for_timeout(400)
+    at = p.evaluate("() => { const t = document.querySelector('#fc-thread'); return t.scrollHeight - t.scrollTop - t.clientHeight; }")
+    p.wait_for_function("() => document.querySelector('#fc-go').dataset.state === 'send'", timeout=30000); p.wait_for_timeout(300)
+    after = p.evaluate("() => { const t = document.querySelector('#fc-thread'); return t.scrollHeight - t.scrollTop - t.clientHeight; }")
+    check("smooth: scrolling up while it answers stops the page following, and a button offers the way down", at > 200 and after > 200 and p.locator("#to-latest.show").count() == 1, (at, after))
+    p.click("#to-latest"); p.wait_for_timeout(900)
+    check("smooth: the button takes the reader back to the latest words", p.evaluate("() => { const t = document.querySelector('#fc-thread'); return t.scrollHeight - t.scrollTop - t.clientHeight; }") < 40 and p.locator("#to-latest.show").count() == 0)
+    # ---- the microphone stops by itself when the speaker pauses ----
+    cm, pm, em = make(b)
+    cm.add_init_script("""window.SpeechRecognition = class { start() { setTimeout(() => this.onstart && this.onstart(), 30); setTimeout(() => this.onresult && this.onresult({ results: Object.assign([Object.assign([{ transcript: 'what does research say about green roofs' }], { isFinal: false })], {}) }), 200); setTimeout(() => this.onresult && this.onresult({ results: [Object.assign([{ transcript: 'what does research say about green roofs' }], { isFinal: true })] }), 500); } stop() { if (this.done) return; this.done = true; setTimeout(() => this.onend && this.onend(), 20); } abort() { this.stop(); } };""")
+    pm.goto(BASE); pm.wait_for_timeout(600); pm.click("#fc-mic"); pm.wait_for_timeout(400)
+    listening = pm.get_attribute("#fc-mic", "aria-pressed") == "true"
+    pm.wait_for_timeout(2200)
+    check("voice: the microphone switches off by itself after the speaker pauses, and the question is asked", listening and pm.get_attribute("#fc-mic", "aria-pressed") == "false" and pm.locator("#fc-thread .msg.user", has_text="green roofs").count() == 1)
+    cm.close()
     # ---- a phone ----
     # ---- it installs as an app ----
     c3, p3, e3 = make(b, sw=True); p3.goto(BASE)
