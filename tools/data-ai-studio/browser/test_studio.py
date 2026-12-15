@@ -149,7 +149,7 @@ with sync_playwright() as pw:
     opn(p, PY); check("code file: opens for the chat with code suggestions", "Code file (.py)" in p.inner_text("#fc-meta") and "Explain what this code does" in p.locator("#fc-thread .quick").first.inner_text())
     t = fask(p, "drop_duplicates"); check("code file: built-in finds the line", "drop_duplicates" in t.inner_text())
     # ---- the app shell: sidebar, saved chats, copy and regenerate ----
-    check("shell: a sidebar with New chat, search and the lab's logo; who answers sits in the top bar", p.locator("#side #side-new").is_visible() and p.locator("#side .lablogo").is_visible() and p.locator(".sbar #fc-brain").is_visible() and p.locator("#side-q").is_visible())
+    check("shell: a sidebar with New chat, search and the lab's logo; who answers sits in the message box", p.locator("#side #side-new").is_visible() and p.locator("#side .lablogo").is_visible() and p.locator("#fc-form #fc-brain").is_visible() and p.locator("#side-q").is_visible())
     titles = lambda: [x.inner_text() for x in p.locator("#side-list .ns-go b").all()]
     p.wait_for_function("() => [...document.querySelectorAll('#side-list .ns-go b')].some(b => b.textContent === 'drop_duplicates')", timeout=10000)   # saving is a moment behind the answer
     check("history: every chat with an answer is listed, newest first", titles()[0] == "drop_duplicates" and "show sales month by month" in titles() and "describe it" in titles(), titles())
@@ -186,10 +186,11 @@ with sync_playwright() as pw:
     p.keyboard.press("ArrowLeft"); check("views: arrow keys move between the tabs", p.locator("#filechat").is_visible() and p.get_attribute("#v-chat", "aria-selected") == "true")
     p.click("#side-new"); check("views: a new chat hides the tabs", p.locator("#viewtabs").is_hidden() and p.locator(".greet").is_visible())
     brain(p, "auto"); p.wait_for_timeout(300)
-    check("welcome: research questions to try without a file", p.locator("#tryq button").count() == 3 and p.locator(".proof li").count() == 3)
-    n0 = len(OPENALEX); p.locator("#tryq button", has_text="trees and summer heat").click()
+    check("welcome: the box holds the tools, as AI apps do: attach, Research, Deep, who answers, voice, send", all(p.locator(f"#fc-form {x}").count() == 1 for x in ["#fc-attach", "#m-research", "#m-deep", "#fc-brain", "#fc-mic", "#fc-go"]))
+    n0 = len(OPENALEX); p.fill("#fc-q", "What does research say about trees and summer heat?"); p.click("#fc-go")
     p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg.ai').length === 1 && !document.querySelector('#fc-thread .thinking') && document.querySelector('#fc-go').dataset.state === 'send'", timeout=30000)
     t = p.locator("#fc-thread .msg.ai").last
+    check("progress: afterwards one line says how long it worked and how many steps", t.locator(".worked-line").count() == 1 and "1 step" in t.locator(".worked-line").inner_text() and t.locator(".work").count() == 0, t.locator(".worked-line").all_inner_texts())
     check("research: a question with no file becomes a research chat", p.inner_text("#fc-file") == "Research chat" and mlog()[-1]["file"]["kind"] == "none" and p.locator("#fc-thread .msg.user").count() == 1)
     check("research: the page searched the paper index itself, with only the search words", len(OPENALEX) == n0 + 1 and "search=street+trees+urban+heat+cooling" in OPENALEX[-1] and "from_publication_date%3A2010-01-01" in OPENALEX[-1], OPENALEX[-1:] )
     check("research: a Sources card lists the papers, four shown and the rest one click away", t.locator(".viz.papers .plist li").count() == 5 and t.locator(".viz.papers .plist li:not([hidden])").count() == 4 and "Street trees and the cooling of urban air in summer" in t.locator(".viz.papers").inner_text() and "cited 412×" in t.locator(".viz.papers").inner_text())
@@ -202,6 +203,20 @@ with sync_playwright() as pw:
     p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg.user').length === 2 && !document.querySelector('#fc-go').disabled", timeout=20000)
     check("research: a saved research chat reopens with its papers and links, without searching again", p.locator("#fc-thread .viz.papers").count() == 1 and p.locator("#fc-thread a.cite").count() == 2 and len(OPENALEX) == n0 + 1)
     brain(p, "builtin"); t = fask(p, "Is shade more important than air temperature?"); check("research: without the hosted AI it says what is needed instead of guessing", "need the hosted AI" in t.inner_text(), t.inner_text()[:140]); brain(p, "auto")
+    # ---- Deep and Research: switched on in the box, sent with the question, kept for next time ----
+    p.click("#m-deep"); p.click("#m-research")
+    check("modes: Deep and Research switch on, and show it", p.get_attribute("#m-deep", "aria-pressed") == "true" and p.get_attribute("#m-research", "aria-pressed") == "true")
+    t = fask(p, "When do I need a mixed-effects model?"); L = mlog()[-1]
+    check("modes: both are sent with the question", L["options"] == {"deep": True, "research": True}, L["options"])
+    p.reload(); p.wait_for_timeout(500)
+    check("modes: they stay on after a reload", p.get_attribute("#m-deep", "aria-pressed") == "true" and p.get_attribute("#m-research", "aria-pressed") == "true")
+    p.click("#m-deep"); p.click("#m-research"); check("modes: and switch off again", p.get_attribute("#m-deep", "aria-pressed") == "false")
+    # ---- while it works: a live, timed list of steps ----
+    p.locator("#side-list .ns-go").first.wait_for(); opn(p, CSV); brain(p, "auto")
+    p.evaluate("""() => { window.__seen = null; const obs = new MutationObserver(() => { const w = document.querySelector('#fc-thread .work.live li'); if (w && !window.__seen) window.__seen = { li: w.textContent, tm: !!document.querySelector('#fc-thread .work .tm') }; }); obs.observe(document.querySelector('#fc-thread'), { subtree: true, childList: true }); }""")
+    t = fask(p, "show sales month by month")
+    seen = p.evaluate("window.__seen")
+    check("progress: each step shows while it runs, with a timer", seen and "Sales for each month" in seen["li"] and seen["tm"], seen)
     # ---- a table offers the full analysis first ----
     opn(p, CSV); p.wait_for_function("() => document.querySelector('#fc-thread .quick button.primary')", timeout=15000)
     check("full analysis: offered first, as the main action", p.locator("#fc-thread .quick button").first.inner_text() == "Run a full analysis" and p.locator("#fc-thread .quick button.primary").count() == 1)

@@ -22,7 +22,7 @@ PAPERS = {"meta": {"count": 1342}, "results": [
     _work(5, "Species traits and cooling from street trees", 2022, 41, True, "10.1000/trees.5", "Urban Forestry & Urban Greening", "Broad-leaved species cooled more than conifers.")]}
 def check(name, ok, detail=""):
     res.append(bool(ok)); print(("ok   " if ok else "FAIL ") + name + ((" | " + str(detail)[:230]) if detail else ""))
-def make(browser, vp=(1280, 900), dark=False, light=False, sw=False):   # the studio opens light unless the visitor chose dark
+def make(browser, vp=(1280, 900), dark=False, light=False, sw=False):   # the studio opens dark unless the visitor chose light
     c = browser.new_context(viewport={"width": vp[0], "height": vp[1]}, service_workers="allow" if sw else "block")
     if dark or light: c.add_init_script("try{localStorage.setItem('studio-theme','%s')}catch(e){}" % ("light" if light else "dark"))
     def core(route):

@@ -336,6 +336,10 @@ const FileChat = (() => {
   }
 
   async function runTool(name, args, used) {
+    const end = used.wait && !used.replay ? used.wait.step((SAYS[name] || (() => name))(args || {})) : null, out = await runToolInner(name, args, used);
+    if (end) end(!(out && out.error) && !(out && out.ok === false)); return out;
+  }
+  async function runToolInner(name, args, used) {
     const forKind = name === "search_papers" ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
     if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind === "none" ? "chat: no file is open" : S.kind}.` };
     try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; }
@@ -420,13 +424,14 @@ const FileChat = (() => {
     if (S.kind === "image") file.image = { media_type: S.img.type, data: S.img.data };
     const lean = () => JSON.stringify({ messages, brief: file.brief || "" }).length;
     const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) }], stop = AI.stop = new AbortController();
-    for (let round = 0; round < 7; round++) {
+    const ROUNDS = S.deep ? 14 : 7;
+    for (let round = 0; round < ROUNDS; round++) {
       if (stop.signal.aborted) throw stopped();
       if (S.kind !== file.kind) { file.kind = S.kind; file.name = T.name; file.brief = S.brief || (S.brief = brief()); delete file.image; }   // the picture became a table
       else if (S.kind === "table" && !S.brief) file.brief = S.brief = brief();
       if (file.kind === "none") delete file.brief;                                                              // Python changed the table
       for (let i = 0; lean() > 50000 && i < messages.length - 1; i++) { const m = messages[i]; if (m.role === "user" && Array.isArray(m.content)) m.content = m.content.map(b => ({ ...b, content: '{"note":"left out to save space"}' })); }
-      const body = JSON.stringify({ mode: "file", file, messages, stream: true });
+      const body = JSON.stringify({ mode: "file", file, messages, stream: true, options: { deep: !!S.deep, research: !!S.research } });
       const c = new AbortController(), t = setTimeout(() => c.abort(), 75000), end = () => c.abort(); stop.signal.addEventListener("abort", end);
       let r, j, shown = "";
       try { r = await fetch(DATA_AI_URL, { method: "POST", headers: { "content-type": "application/json" }, body, signal: c.signal }); j = r.ok && (r.headers.get("content-type") || "").includes("ndjson") ? await readLines(r, p => { shown += p; live(shown); }) : await r.json(); }
@@ -534,7 +539,22 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     else if (smart && N.length >= 3) out.push(`What best explains ${N[0].name}?`);
     out.push(smart && N[0] ? `Find unusual values in ${N[0].name}` : "Which columns have missing values?"); return out.slice(0, 5);
   }
-  const typing = () => { const p = el("p", "thinking"), d = el("span", "dots"); d.append(el("i"), el("i"), el("i")); p.append(d, el("span", "shimmer", "Reading your file")); return p; };
+  /* while an answer is being worked out: a timer, each step as it starts and ends, and the current action last */
+  const typing = () => {
+    const w = el("div", "thinking work live"), head = el("div", "work-head"), tm = el("span", "tm", "0s"), list = el("ol"), now = el("p", "work-now", "Reading your file");
+    head.append(el("span", "spin"), el("span", "", "Working"), tm); list.hidden = true; w.append(head, list, now);
+    w.t0 = performance.now(); w.n = 0;
+    const tick = setInterval(() => { if (!w.isConnected && performance.now() - w.t0 > 2000) return clearInterval(tick); const sec = Math.round((performance.now() - w.t0) / 1000); tm.textContent = sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, "0")}s`; }, 500);
+    const same = (a, b) => String(a).replace(/[.…\s]+$/, "") === String(b).replace(/[.…\s]+$/, "");
+    w.step = label => { if (same(now.textContent, label)) now.textContent = ""; const li = el("li", "run", label); list.hidden = false; list.append(li); w.n++; return ok => { li.className = ok ? "done" : "bad"; }; };
+    w.stop = () => clearInterval(tick);
+    return w;
+  };
+  const worked = (wait, how) => {                                       // afterwards, one quiet line: how long, how many steps
+    if (!wait || !wait.t0) return null; wait.stop(); const sec = (performance.now() - wait.t0) / 1000;
+    if (how === "builtin" || (sec < 3 && !wait.n)) return null;
+    return el("p", "worked-line", `Worked for ${sec < 60 ? Math.max(1, Math.round(sec)) + "s" : Math.floor(sec / 60) + "m " + String(Math.round(sec % 60)).padStart(2, "0") + "s"}${wait.n ? ` · ${wait.n} ${wait.n === 1 ? "step" : "steps"}` : ""}`);
+  };
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
   const hostedNote = (used, picture) => (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "Every figure was computed in your browser by the Python code below, which the AI wrote; the AI then worded the answer. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
@@ -579,7 +599,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         chat.turns.forEach(t => { const me = bubble("user"); me.b.append(el("p", "you", t.q)); const ai = bubble("ai"), text = el("div", "aitext"); ai.b.classList.add("roomy"); text.append(mdLite(t.a)); ai.b.append(text); });
         if (typeof Chats !== "undefined") Chats.setActive(chat.id); return;
       }
-      const wait = typing(); wait.lastChild.textContent = "Opening this chat"; thread().append(wait);
+      const wait = typing(); wait.lastChild.textContent = "Opening this chat"; wait.querySelector(".work-head span:nth-child(2)").textContent = "Opening"; thread().append(wait);
       for (const t of chat.turns) {
         const me = bubble("user"); me.b.append(el("p", "you", t.q));
         const ai = bubble("ai"), viz = el("div", "vizzes"), text = el("div", "aitext"), used = { reads: [], usd: 0, box: viz, say: s => { wait.lastChild.textContent = s; } }; ai.b.classList.add("roomy"); ai.b.append(viz, text); thread().append(wait);
@@ -593,7 +613,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         if (t.how !== "none") ai.b.append(el("p", "ainote", t.how === "hosted" ? hostedNote(used, !!t.picture) : HOW_NOTE[t.how] || HOW_NOTE.builtin));
         evidence(ai.col, used); S.log.push(t); actions(ai, t, used);
       }
-      wait.remove(); S.turns = S.log.length;
+      wait.stop(); wait.remove(); S.turns = S.log.length;
       S.memory = S.log.slice(-3).flatMap(t => [{ role: "user", content: t.q.slice(0, 1150) }, { role: "assistant", content: String(t.a).slice(0, 7000) }]).slice(-6);
       if (typeof Chats !== "undefined") Chats.setActive(chat.id); scrollDown();
     } catch (e) { console.warn("chat not reopened", e); }
@@ -614,7 +634,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
     const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown();
     const ai = bubble("ai"), wait = typing(), viz = el("div", "vizzes"), text = el("div", "aitext"); ai.b.classList.add("roomy"); ai.b.append(wait, viz, text); scrollDown();
-    const say = s => { wait.lastChild.textContent = s; wait.hidden = false; scrollDown(); }, used = { reads: [], usd: 0, box: viz, say }, live = s => { text.replaceChildren(mdLite(s)); if (s) wait.hidden = true; scrollDown(); };
+    const say = s => { const last = wait.querySelector("li.run:last-child"); wait.lastChild.textContent = last && String(last.textContent).replace(/[.…\s]+$/, "") === String(s).replace(/[.…\s]+$/, "") ? "" : s; wait.hidden = false; scrollDown(); }, used = { reads: [], usd: 0, box: viz, say, wait }, live = s => { text.replaceChildren(mdLite(s)); if (s) wait.hidden = true; scrollDown(); };
     let res = null, how = "", note = "";
     try {
       const brain = S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
@@ -631,14 +651,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
         else res = { text: `I could not match that to the columns without the AI. Name a column and what you want, for example: ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
       }
-      wait.remove(); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
+      const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
+      text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (note) ai.b.prepend(el("p", "ainote", note));
       if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : how === "local" ? HOW_NOTE.local : HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
       const turn = { q: question, a: res.text, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
       S.log.push(turn); actions(ai, turn, used); persist();
     } catch (e) {
-      wait.remove();
+      wait.stop(); wait.remove();
       if (e.reason === "stopped") { if (!text.textContent) text.replaceChildren(el("p", "hint", "Stopped.")); else text.append(el("p", "hint", "Stopped.")); }
       else { console.warn(e); text.replaceChildren(el("p", "note blocked", e && e.message && /\.$/.test(e.message) ? e.message : "Something went wrong reading that. Try asking another way.")); }
     } finally { S.busy = false; state("send"); AI.stop = null; scrollDown(); }
@@ -777,7 +798,11 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const sel = $("#fc-brain"); sel.value = S.brain; sel.onchange = () => { S.brain = sel.value; try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
     $("#fc-clear").onclick = () => { if (S.kind) start(S.kind); };
     $("#fc-attach").onclick = () => $("#file").click();
-    document.querySelectorAll("#tryq button").forEach(b => { b.onclick = () => ask(b.textContent); });
+    [["#m-research", "research"], ["#m-deep", "deep"]].forEach(([id, k]) => {
+      const b = $(id); if (!b) return; let on = false; try { on = localStorage.getItem("studio-" + k) === "on"; } catch (e) { /* default off */ }
+      const set = v => { S[k] = v; b.setAttribute("aria-pressed", String(v)); try { localStorage.setItem("studio-" + k, v ? "on" : "off"); } catch (e) { /* not kept */ } };
+      set(on); b.onclick = () => set(!S[k]);
+    });
     const save = $("#fc-save"); if (save) { save.onclick = e => { e.stopPropagation(); saveMenu($("#fc-savemenu").hidden); }; addEventListener("click", e => { if (!e.target.closest("#fc-savemenu")) saveMenu(false); }); addEventListener("keydown", e => { if (e.key === "Escape") saveMenu(false); }); }
     badge();
   })();

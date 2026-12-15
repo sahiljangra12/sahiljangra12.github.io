@@ -11,7 +11,7 @@ http.createServer((req, res) => {
   let body = ""; req.on("data", d => (body += d)); req.on("end", () => {
     const j = JSON.parse(body || "{}"), msgs = j.messages || [], first = ([...msgs].reverse().find(m => typeof m.content === "string" && m.role === "user") || { content: "" }).content.toLowerCase();
     const results = msgs.filter(m => Array.isArray(m.content)).flatMap(m => m.content).filter(b => b.type === "tool_result");
-    log.push({ mode: j.mode, file: j.file ? { name: j.file.name, kind: j.file.kind, brief: (j.file.brief || "").length, image: j.file.image ? { type: j.file.image.media_type, chars: (j.file.image.data || "").length } : null } : null, question: first, sent: body.length - (j.file && j.file.image ? j.file.image.data.length : 0), body: body.replace(j.file && j.file.image ? j.file.image.data : "\u0000", "") });
+    log.push({ options: j.options || null, mode: j.mode, file: j.file ? { name: j.file.name, kind: j.file.kind, brief: (j.file.brief || "").length, image: j.file.image ? { type: j.file.image.media_type, chars: (j.file.image.data || "").length } : null } : null, question: first, sent: body.length - (j.file && j.file.image ? j.file.image.data.length : 0), body: body.replace(j.file && j.file.image ? j.file.image.data : "\u0000", "") });
     if (j.mode !== "file" || !j.file || (!j.file.brief && j.file.kind !== "none")) return reply(res, 400, { ok: false, reason: "bad", message: "The file brief is missing." });
     const send = (content, stop) => reply(res, 200, { ok: true, content, stop_reason: stop, usage: { usd: 0.0003 } });
     const use = (name, input) => ({ type: "tool_use", id: "toolu_" + Math.random().toString(36).slice(2, 8), name, input });

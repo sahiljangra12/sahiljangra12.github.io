@@ -12,6 +12,10 @@ A sister project of [Open Data Company](https://sahiljangra12.github.io/open-dat
 questions about the world's open data. The studio started there as the "Your data" page and now lives in Sahil's main website, in this folder
 (`docs/data-ai-studio/` of the `sahiljangra12.github.io` repository).
 
+## Research and Deep
+
+Two switches sit in the message box and are remembered in the browser. **Research** makes Data AI search published papers (OpenAlex) before it answers, at least twice, and cite only what it found. **Deep** lets it take up to 14 steps instead of 7, check its own work and write a fuller answer; when the service has `DATA_AI_DEEP_MODEL` set, Deep questions go to that stronger model (priced by `DATA_AI_DEEP_PRICE_IN` and `DATA_AI_DEEP_PRICE_OUT`, per million tokens). While it works, the answer shows a timer and each step as it starts and ends; afterwards one line says how long it worked and how many steps it took.
+
 ## What it does
 
 - **Reads** tables (CSV and other text tables, Excel, OpenDocument, Numbers, dBase, JSON, GeoJSON, Parquet, SPSS, Stata,
@@ -65,14 +69,13 @@ visitor's data, not a formal sandbox. A run is stopped after a minute, or when t
 | `index.html` | The page: the studio (greeting, glass composer, starters, chat) and the deeper analysis |
 | `assets/chat.js` | The chat: document readers, the tools, the three brains, pictures, saving, the window |
 | `manifest.webmanifest`, `sw.js`, `img/app-*.png` | Installing it as an app: the manifest, a service worker (network first for the page, saved copies of the Python engine), and the app icons |
-| `fonts/plus-jakarta-sans-*.woff2` | Plus Jakarta Sans, the interface font (SIL Open Font License, `fonts/PlusJakartaSans-OFL.txt`) |
+| `fonts/inter-latin-*.woff2` | Inter, the interface font (SIL Open Font License, `fonts/Inter-OFL.txt`) |
 | `assets/history.js` | The sidebar and saved chats. A chat is kept in the browser's IndexedDB with its file (up to 60 MB) once its first question is answered; the 40 most recent are kept. Opening one reads the file again and replays each answer's steps (the same tools and Python code), so charts, tables and table changes come back without any AI call |
 | `assets/pyengine.js`, `assets/py-worker.js`, `assets/engine.py` | The Python analysis engine: the page's side, the worker, and the Python that checks and runs the code |
 | `assets/analyse.js` | Reading a table, the column profile and the nine analysis tools |
 | `assets/readers.js`, `stats.js`, `charts.js`, `brain-local.js`, `core.js` | File readers, statistics, charts, the on-device model, small helpers (from Open Data Company) |
-| `assets/site.css`, `assets/studio.css` | Styles: the shared design, and this site's frame, deep-space theme and Sahil Lab branding |
-| `assets/universe.js` | The particle universe behind the page: star field, constellation and the galaxy above the greeting. Stars and a drifting constellation in the app's colours. Opens light; the moon button switches to dark, and the choice is kept under `studio-theme` |
-| `img/logo.svg`, `img/logo-dark.svg`, `img/icon.svg` | Data AI Studio's own mark (an orbit around rising bars, with one point in orbit), for light and dark, and the tab icon. The palette: indigo first, with teal, coral and amber |
+| `assets/site.css`, `assets/studio.css` | Styles: the shared design, and this app's professional look: monochrome, dark by default (the sun button switches to light), sidebar of chats, a message box holding attach, Research, Deep, who answers, voice and send, and a live list of steps while it works |
+| `img/logo.svg`, `img/logo-dark.svg`, `img/icon.svg` | Data AI Studio's own mark (an orbit around rising bars, with one point in orbit) in one colour, for light and dark; it is tinted to the text colour in the page. The tab and app icons are the white mark on a black tile |
 | `img/sahil-lab-logo.webp` | The Sahil Lab logo, shown through a CSS mask so the drawing is never altered, only tinted for light or dark |
 | `data/` | The two sample tables (the shop sales are made up for the demo; the countries table comes from Open Data Company) |
 | `vendor/` | Third-party readers, WebLLM and Pyodide, see `vendor/README.md` |
