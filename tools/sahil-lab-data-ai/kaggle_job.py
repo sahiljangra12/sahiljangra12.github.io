@@ -13,6 +13,7 @@ code from this repository, which is public. What it leaves in /kaggle/working is
 """
 import json
 import os
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import shutil
 import subprocess
 import sys
@@ -38,8 +39,16 @@ def step(name):
 
 
 def sh(cmd, cwd=None):
+    """Run a command, showing its output as it goes; if it fails, keep its last lines in run.json."""
     print("$", cmd, flush=True)
-    subprocess.run(cmd, shell=True, check=True, cwd=cwd)
+    tail = []
+    p = subprocess.Popen(cmd, shell=True, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    for line in p.stdout:
+        print(line, end="", flush=True)
+        tail = (tail + [line.rstrip()])[-40:]
+    if p.wait():
+        status["error_tail"] = tail
+        raise RuntimeError(f"{cmd.split()[1] if len(cmd.split()) > 1 else cmd} failed: " + (next((l for l in reversed(tail) if "Error" in l), tail[-1] if tail else "")))
 
 
 try:
@@ -63,8 +72,14 @@ try:
     sh(f"{sys.executable} make_data.py --out {TMP / 'exam'} --train 0 --val 0 --test {cfg['data']['test']} --seed {cfg['data']['seed']}", cwd=here)
     shutil.copy(TMP / "exam" / "test.jsonl", data / "test.jsonl")
 
+    step("quick check: two training steps on the real model, so a problem shows in minutes, not hours")
+    sh(f"{sys.executable} train.py --model {MODEL_KEY} --data {data} --out {TMP / 'check'} --max-steps 2", cwd=here)
+    shutil.rmtree(TMP / "check", ignore_errors=True)
+
     base_exam = here / "results" / MODEL_KEY / "exam_base.json"
-    if base_exam.exists():
+    if (OUT / "exam_base.json").exists() and json.loads((OUT / "exam_base.json").read_text()).get("summary", {}).get("model") == m["base"]:
+        step("base model exam: reusing the one taken earlier in this session")
+    elif base_exam.exists():
         step("base model exam: reusing the saved one")
         shutil.copy(base_exam, OUT / "exam_base.json")
     else:
@@ -84,8 +99,10 @@ try:
     status["ok"] = True
 except Exception as e:                                              # the collector reads this and reports it
     status["ok"] = False
-    status["error"] = repr(e)[:2000]
-    print("FAILED:", e, flush=True)
+    status["error"] = str(e)[:2000]
+    print("\nFAILED:", e, flush=True)
+    if status.get("error_tail"):
+        print("The last lines before it failed:\n" + "\n".join(status["error_tail"][-25:]), flush=True)
 finally:
     status["finished"] = datetime.now(timezone.utc).isoformat()
     status["minutes"] = round((time.time() - t0) / 60, 1)

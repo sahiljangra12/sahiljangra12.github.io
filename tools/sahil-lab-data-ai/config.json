@@ -1,7 +1,12 @@
 {
   "name": "Sahil Lab Data AI",
   "about": "Data AI Studio's own model: an open Qwen2.5 model fine-tuned by Sahil Lab to answer questions about a visitor's table on their own device. Trained only on code-made examples whose answers are computed, so every label is right; no visitor data and no output of another company's AI.",
-  "data": { "train": 8000, "val": 400, "test": 900, "seed": 20261215 },
+  "data": {
+    "train": 8000,
+    "val": 400,
+    "test": 900,
+    "seed": 20261215
+  },
   "graduation": {
     "min_accuracy": 0.9,
     "min_tests": 20,
@@ -22,8 +27,8 @@
       "train_examples": 8000,
       "epochs": 2,
       "learning_rate": 0.0002,
-      "batch_size": 4,
-      "grad_accum": 4,
+      "batch_size": 1,
+      "grad_accum": 16,
       "max_len": 3072,
       "lora_r": 32,
       "eval_limit": 900

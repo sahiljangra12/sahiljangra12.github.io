@@ -21,6 +21,8 @@ def main(out: Path):
     run = json.loads((out / "run.json").read_text())
     if not run.get("ok"):
         print("The run did not finish, so there is nothing to publish:", run.get("error"))
+        if run.get("error_tail"):
+            print("\nThe last lines before it failed (paste these to Claude):\n" + "\n".join(run["error_tail"][-25:]))
         return
     m = next(x for x in cfg["models"] if x["key"] == run["model"])
     rd = lambda f: json.loads((out / f).read_text()) if (out / f).exists() else None
