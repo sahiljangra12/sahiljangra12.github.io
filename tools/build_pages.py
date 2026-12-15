@@ -150,7 +150,7 @@ def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=
     head.append('</head><body>')
     src = '/portfolio.html?v=' + APP_VERSION + ('' if app_hash == 'top' else '#' + app_hash)
     body = ['<main class="fb"><nav aria-label="Pages">%s</nav><h1>%s</h1>\n%s\n</main>' % (nav_html, html.escape(title), body_html),
-            '<iframe id="app" src="%s" title="%s" allow="clipboard-write; fullscreen" allowfullscreen></iframe>' % (src, html.escape(full_title, quote=True)),
+            '<iframe id="app" src="%s" title="%s" allow="autoplay; clipboard-write; fullscreen" allowfullscreen></iframe>' % (src, html.escape(full_title, quote=True)),
             '<script>%s</script>' % (SHELL_JS % json.dumps({'views': PATHS, 'overlays': OVERLAY_PATHS})),
             '<script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>',
             '</body></html>']
