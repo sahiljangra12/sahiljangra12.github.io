@@ -22,6 +22,21 @@ PAPERS = {"meta": {"count": 1342}, "results": [
     _work(5, "Species traits and cooling from street trees", 2022, 41, True, "10.1000/trees.5", "Urban Forestry & Urban Greening", "Broad-leaved species cooled more than conifers.")]}
 def check(name, ok, detail=""):
     res.append(bool(ok)); print(("ok   " if ok else "FAIL ") + name + ((" | " + str(detail)[:230]) if detail else ""))
+DB_INDEX = {"datasets": [
+  {"id": "energy", "title": "Energy", "description": "Energy use and electricity by source", "domain": "Energy", "region": "World", "source": "Our World in Data", "source_url": "https://github.com/owid/energy-data", "licence": "CC BY 4.0", "file": "data/sets/energy.csv", "time": {"col": "year", "type": "year", "min": "2000", "max": "2002"}, "entity": {"col": "code", "label_col": "country", "label": "Country"}, "rows": 6,
+   "columns": [{"name": "renewables_share_energy", "title": "Renewables share of primary energy", "unit": "%", "type": "num"}, {"name": "coal_share_energy", "title": "Coal share of primary energy", "unit": "%", "type": "num"}]},
+  {"id": "environment-indicators", "title": "Environment indicators", "description": "Forest area, emissions and water", "domain": "Climate and environment", "region": "World", "source": "World Bank", "source_url": "https://data.worldbank.org", "licence": "CC BY 4.0", "file": "data/sets/environment-indicators.csv", "time": {"col": "year", "type": "year", "min": "2000", "max": "2002"}, "entity": {"col": "code", "label_col": "country", "label": "Country"}, "rows": 6,
+   "columns": [{"name": "forest_area_pct", "title": "Forest area", "unit": "% of land area", "type": "num"}]},
+  {"id": "us-crime-monthly", "title": "US crime, monthly", "description": "Reported crime", "domain": "Government and finance", "region": "US", "source": "FBI", "file": "data/sets/us-crime-monthly.csv", "time": {"col": "date", "type": "date", "min": "2020-01", "max": "2020-02"}, "entity": None, "rows": 2, "columns": [{"name": "offences", "title": "Offences", "type": "num"}]}]}
+DB_COUNTRIES = {"countries": {"IND": {"name": "India"}, "CHN": {"name": "China"}}}
+DB_FILES = {"sets/energy.csv": "code,country,year,renewables_share_energy,coal_share_energy\nIND,India,2000,9.5,52.1\nIND,India,2001,9.9,51.8\nIND,India,2002,10.4,51.0\nCHN,China,2000,7.2,69.0\nCHN,China,2001,7.5,68.5\nCHN,China,2002,7.9,68.0\n",
+  "sets/environment-indicators.csv": "code,country,year,forest_area_pct\nIND,India,2000,22.1\nIND,India,2001,22.3\nIND,India,2002,22.6\nCHN,China,2000,18.8\nCHN,China,2001,19.1\nCHN,China,2002,19.4\n"}
+def _db(route):
+    u = route.request.url.split("/open-data-company/data/", 1)[1].split("?")[0]
+    if u == "datasets.json": return route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(DB_INDEX))
+    if u == "countries.json": return route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(DB_COUNTRIES))
+    if u in DB_FILES: return route.fulfill(status=200, content_type="text/csv", headers={"access-control-allow-origin": "*"}, body=DB_FILES[u])
+    route.fulfill(status=404, body="")
 WIKI_SEARCH = {"query": {"search": [{"pageid": 4120, "title": "Baltimore"}]}}
 WIKI_PAGES = {"query": {"pages": {"4120": {"pageid": 4120, "title": "Baltimore", "fullurl": "https://en.wikipedia.org/wiki/Baltimore", "revisions": [{"timestamp": "2026-12-01T10:00:00Z"}], "extract": "Baltimore is the most populous city in the U.S. state of Maryland."}}}}
 def make(browser, vp=(1280, 900), dark=False, light=False, sw=False):   # the studio opens dark unless the visitor chose light
@@ -30,6 +45,7 @@ def make(browser, vp=(1280, 900), dark=False, light=False, sw=False):   # the st
     def core(route):
         r = route.fetch(); route.fulfill(response=r, body=r.text().replace("https://open-data-ai.netlify.app/api/data-ai", FN + "/api/data-ai"))
     c.route("**/assets/core.js", core)
+    c.route("https://sahiljangra12.github.io/open-data-company/data/**", _db)
     c.route("https://en.wikipedia.org/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(WIKI_SEARCH if "list=search" in r.request.url else WIKI_PAGES)))
     c.route("https://api.openalex.org/**", lambda r: (OPENALEX.append(r.request.url), r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(PAPERS)))[-1])
     p = c.new_page(); errs = []

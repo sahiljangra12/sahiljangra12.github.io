@@ -531,3 +531,15 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 .memhead .ghost,.memlist li .ghost{display:inline-grid;place-items:center;line-height:1}
 .studio.has-file .filechip{max-width:calc(100% - 230px)}
 @media(max-width:600px){.studio.has-file .filechip{max-width:none}}
+/* the header: Data AI Studio | A product of Sahil Lab (the lab's logo, unchanged, tinted to the text colour) */
+.byline{display:inline-flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
+.bysep{width:1px;height:18px;background:var(--line2);margin:0 2px 0 4px}
+.bytext{font:500 13px/1 var(--body);color:var(--ink3);letter-spacing:0}
+.bylab{display:block;line-height:0;border-radius:6px}
+.bylab:hover .lablogo{opacity:.8}
+.bylab:focus-visible{outline:2px solid var(--ink2);outline-offset:4px}
+.lablogo.mini{width:84px;height:42px;margin:-10px -6px -10px -8px}
+.sbar .lablink.inbar{display:none!important}
+@media(max-width:600px){.sbar .brand{display:inline-flex!important;padding:4px}.sbar .brand>span:not(.dmark){display:none}.bytext{display:none}.bysep{margin:0}.lablogo.mini{width:72px;height:36px;margin:-9px -6px}}
+.lablogo.mini{width:106px;height:53px;margin:-13px -8px -13px -10px}
+@media(max-width:600px){.lablogo.mini{width:88px;height:44px;margin:-11px -7px}}

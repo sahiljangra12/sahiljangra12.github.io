@@ -323,8 +323,81 @@ const FileChat = (() => {
     if (isImage(file) || isDocument(file) || /html/.test(blob.type)) throw new Error("That link is not a data table (it is a web page, picture or document). Links can open CSV, Excel, JSON, Stata, SPSS and similar data files; for anything else, ask the person to download it and attach it.");
     const raw = await Readers.read(file, {});
     await open(file, { table: { ...raw, name }, keepChat: true });
-    S.kind = "table"; S.brief = null; header();
+    S.kind = "table"; S.brief = null; header(); if (S.chat) { S.chat.name = name; S.chat.kind = "table"; }
     return { opened: true, name, rows: raw.rows.length, columns: raw.columns.length, note: "The table from the link is now open in the page; analyse it with the table tools." };
+  }
+
+  /* ================= Open Data Company's database: 80-odd public datasets on the same website, searched and opened here ================= */
+  const DB = "https://sahiljangra12.github.io/open-data-company/data/";
+  let dbIdx = null, dbPl = null;
+  const dbNorm = t => String(t || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const dbIndex = () => dbIdx || (dbIdx = getJSON(DB + "datasets.json").then(j => (j.datasets || []).filter(Boolean)).catch(e => { dbIdx = null; throw new Error("The Open Data Company database could not be reached just now. Try again in a moment."); }));
+  const dbPlaces = () => dbPl || (dbPl = getJSON(DB + "countries.json").then(j => {
+    const m = new Map(), C = j.countries || {}; Object.entries(C).forEach(([c, v]) => { m.set(c.toLowerCase(), c); m.set(dbNorm(v.name), c); });
+    [["usa", "USA"], ["us", "USA"], ["america", "USA"], ["united states of america", "USA"], ["uk", "GBR"], ["britain", "GBR"], ["england", "GBR"], ["russia", "RUS"], ["south korea", "KOR"], ["korea", "KOR"], ["north korea", "PRK"], ["iran", "IRN"], ["egypt", "EGY"], ["vietnam", "VNM"], ["turkey", "TUR"], ["world", "OWID_WRL"], ["laos", "LAO"], ["syria", "SYR"], ["venezuela", "VEN"], ["slovakia", "SVK"], ["kyrgyzstan", "KGZ"], ["congo", "COD"], ["gambia", "GMB"], ["bahamas", "BHS"], ["yemen", "YEM"], ["somalia", "SOM"]].forEach(([a, c]) => m.set(a, c));
+    return { m, C };
+  }).catch(() => ({ m: new Map(), C: {} })));
+  const IDEAS = { sustainability: "environment emissions energy renewable forest water climate poverty sanitation electricity pollution biodiversity", sustainable: "environment emissions energy renewable forest water climate", sdg: "poverty hunger health education gender water sanitation electricity energy employment inequality emissions forest", green: "renewable emissions environment forest", carbon: "co2 emissions greenhouse", pollution: "pm2 air emissions", economy: "gdp income growth trade", wealth: "gdp income", jobs: "employment unemployment labour", inequality: "gini income share poverty", development: "gdp poverty life expectancy education" };
+  async function searchDatabase(a) {
+    const [all, pl] = await Promise.all([dbIndex(), dbPlaces()]);
+    let words = dbNorm(a.query).split(" ").filter(w => w.length > 2 && !/^(the|and|for|data|dataset|datasets|about|with|india|country|countries|show|our|database|company|work|lets|let)$/.test(w) && !pl.m.has(w));
+    words = [...new Set(words.flatMap(w => [w, ...(IDEAS[w] || "").split(" ").filter(Boolean)]))].map(w => (w.length > 4 ? w.replace(/(ies|es|s)$/, "") : w));
+    if (!words.length) words = ["environment", "energy", "economy"];
+    const text = d => ({ head: ` ${dbNorm([d.title, d.description, d.domain].join(" "))} `, cols: d.columns.map(c => ({ c, t: ` ${dbNorm([c.name.replace(/_/g, " "), c.title, c.description].join(" "))} ` })) });
+    const scored = all.filter(d => !a.domain || dbNorm(d.domain).includes(dbNorm(a.domain))).map(d => {
+      const t = text(d); let score = 0; const fits = [];
+      words.forEach(w => { if (t.head.includes(" " + w) || t.head.includes(w)) score += 2; });
+      t.cols.forEach(x => { const k = words.filter(w => x.t.includes(w)).length; if (k) { score += Math.min(1, k * 0.25); fits.push([k, x.c]); } });
+      return { d, score, fits: fits.sort((p, q) => q[0] - p[0]).slice(0, 8).map(f => f[1]) };
+    }).filter(x => x.score > 0).sort((p, q) => q.score - p.score).slice(0, Math.max(1, Math.min(10, a.n || 8)));
+    return { database: "Open Data Company (Sahil Lab's open data portal)", datasets_in_database: all.length,
+      matches: scored.map(({ d, fits }) => ({ dataset: d.id, title: d.title, source: d.source, domain: d.domain, by: d.entity && d.entity.col === "code" ? "country and year" : d.entity ? `${d.entity.label || d.entity.col} and ${d.time.type}` : `one ${d.region === "US" ? "US" : "world"} series over time`, years: `${String(d.time.min).slice(0, 10)} to ${String(d.time.max).slice(0, 10)}`, rows: d.rows, columns: d.columns.length,
+        fitting_columns: (fits.length ? fits : d.columns.slice(0, 6)).map(c => `${c.name}: ${c.title || c.name}${c.unit ? " (" + c.unit + ")" : ""}`) })),
+      note: "Open the ones you need with open_dataset (country-and-year datasets can be opened together, filtered to the places asked about)." };
+  }
+  async function openDataset(a, used) {
+    const ids = [].concat(a.datasets || a.dataset || []).map(String).slice(0, 6); if (!ids.length) throw new Error("Name at least one dataset id from search_database.");
+    const [all, pl] = await Promise.all([dbIndex(), dbPlaces()]), metas = ids.map(id => all.find(d => d.id === id));
+    const bad = ids.filter((_, i) => !metas[i]); if (bad.length) throw new Error(`No dataset has the id ${bad.join(", ")}. Call search_database for the right ids.`);
+    const byCountry = metas.every(d => d.entity && d.entity.col === "code" && d.time.type === "year");
+    if (metas.length > 1 && !byCountry) throw new Error("Only datasets by country and year can be opened together. Open the others one at a time.");
+    const want = [].concat(a.places || a.place || []).map(String).filter(Boolean).slice(0, 40), codes = new Set(), unknown = [];
+    want.forEach(w => { const c = pl.m.get(dbNorm(w)) || pl.m.get(String(w).toLowerCase()); if (c) codes.add(c); else unknown.push(w); });
+    if (want.length && !codes.size) throw new Error(`These places are not in the database's country list: ${unknown.join(", ")}.`);
+    const from = Number.isInteger(+a.from_year) && a.from_year ? +a.from_year : null, to = Number.isInteger(+a.to_year) && a.to_year ? +a.to_year : null;
+    const pick = [].concat(a.columns || []).map(String);
+    const parts = [];
+    for (const d of metas) {
+      used.say && used.say(`Reading ${d.title}`);
+      const r = await fetch(DB + d.file.replace(/^data\//, ""), { signal: AI.stop && AI.stop.signal }); if (!r.ok) throw new Error(`${d.title} could not be read (${r.status}).`);
+      const t = Readers.text(await r.text()), ci = c => t.columns.indexOf(c), tc = ci(d.time.col), ec = d.entity ? ci(d.entity.col) : -1;
+      let rows = t.rows;
+      if (codes.size && ec >= 0) rows = rows.filter(x => codes.has(String(x[ec])));
+      if ((from || to) && tc >= 0) rows = rows.filter(x => { const y = +String(x[tc]).slice(0, 4); return (!from || y >= from) && (!to || y <= to); });
+      const keys = [d.entity && d.entity.col, d.entity && d.entity.label_col, d.time.col].filter(Boolean), keep = t.columns.filter(c => keys.includes(c) || !pick.length || pick.includes(c));
+      parts.push({ d, cols: keep, rows: rows.map(x => keep.map(c => x[ci(c)])) });
+    }
+    let columns, rows;
+    if (parts.length === 1) ({ cols: columns, rows } = parts[0]);
+    else {                                                                        // join on country code and year, keeping every row of every dataset
+      const key = new Map(), names = new Map(); columns = ["code", "country", "year"]; const seen = new Set(columns);
+      parts.forEach(p => { p.own = p.cols.filter(c => !["code", "country", "year", p.d.entity.label_col].includes(c)).map(c => { const n = seen.has(c) ? `${c}_${p.d.id.split("-")[0]}` : c; seen.add(n); columns.push(n); return [c, n]; }); });
+      parts.forEach(p => { const ix = c => p.cols.indexOf(c), cc = ix("code"), lc = ix(p.d.entity.label_col), yc = ix("year");
+        p.rows.forEach(x => { const k = `${x[cc]}|${x[yc]}`; let row = key.get(k); if (!row) { row = { code: x[cc], country: x[lc], year: x[yc] }; key.set(k, row); } if (!row.country && x[lc]) row.country = x[lc]; p.own.forEach(([c, n]) => { row[n] = x[ix(c)]; }); names.set(k, 1); }); });
+      rows = [...key.values()].sort((p, q) => (p.code < q.code ? -1 : p.code > q.code ? 1 : p.year - q.year)).map(r => columns.map(c => (r[c] === undefined ? null : r[c])));
+    }
+    if (!rows.length) throw new Error(`No rows matched${want.length ? " " + want.join(", ") : ""}${from || to ? ` in ${from || "the start"} to ${to || "the end"}` : ""}.`);
+    if (columns.length > 400) throw new Error(`That would make ${columns.length} columns. Name the columns you need with columns, or open fewer datasets.`);
+    const guide = {}; metas.forEach(d => d.columns.forEach(c => { if (columns.includes(c.name) && !guide[c.name]) guide[c.name] = `${c.title || c.name}${c.unit ? " (" + c.unit + ")" : ""}`; }));
+    const place = want.length ? [...codes].map(c => (pl.C[c] && pl.C[c].name) || c).join(", ") : "";
+    let name = `${place ? place + " – " : ""}${metas.map(d => d.title).join(" + ")}`; if (name.length > 90) name = `${place ? place + " – " : ""}${metas[0].title} + ${metas.length - 1} more`;
+    const notes = [`From Open Data Company's database: ${metas.map(d => `${d.title} (${d.source}; ${d.licence || "open licence"})`).join("; ")}.`];
+    await open({ name, size: 0 }, { table: { columns, rows, name, format: "Open Data Company database", notes, labels: {} }, keepChat: true });
+    S.kind = "table"; if (S.chat) { S.chat.name = name; S.chat.kind = "table"; } T.guide = guide; T.sources = metas.map(d => ({ title: d.title, source: d.source, url: d.source_url })); S.brief = null; header();
+    return { opened: true, name, rows: rows.length, columns: columns.length, places: place || "all places", years: from || to ? `${from || "start"} to ${to || "latest"}` : "all years",
+      sources: metas.map(d => ({ dataset: d.id, title: d.title, source: d.source, source_url: d.source_url, licence: d.licence })),
+      column_guide: Object.fromEntries(Object.entries(guide).slice(0, 120)), ...(unknown.length ? { places_not_found: unknown } : {}),
+      note: "The table is now open in the page. Analyse it with the table tools and run_python; name the sources in the answer." };
   }
 
   /* ================= looking something up: Wikipedia, read in the browser ================= */
@@ -405,6 +478,8 @@ const FileChat = (() => {
       if (!r.ok) slim.hint = "Fix the code and call run_python again.";
       return slim;
     },
+    search_database: a => searchDatabase(a),
+    open_dataset: (a, used) => openDataset(a, used),
     save_file: (a, used) => saveFile(a, used),
     open_link: (a, used) => openLink(a, used),
     look_up: a => lookUp(a),
@@ -421,7 +496,7 @@ const FileChat = (() => {
     search_document: a => { const hits = search(S.doc, a.query || "", Math.max(1, Math.min(8, a.n || 5))); return hits.length ? { query: a.query, passages: hits.map(h => ({ [S.doc.label]: h.page, text: h.text })) } : { query: a.query, passages: [], note: "Nothing matched. Try other words, or read_pages." }; },
     read_pages: a => { const d = S.doc, from = Math.max(1, Math.min(d.pages.length, a.from | 0 || 1)), to = Math.max(from, Math.min(d.pages.length, a.to | 0 || from)); let text = "", last = from - 1; for (let p = from; p <= to; p++) { const piece = `[${d.label} ${p}]\n${d.pages[p - 1]}\n`; if (text && text.length + piece.length > 5200) break; text += piece; last = p; } if (text.length > 5200) text = text.slice(0, 5200) + " …"; return { [d.label + "s"]: `${from}-${last}`, of: d.pages.length, text }; },
   };
-  const SAYS = { save_file: a => `Making the ${String(a.format || "").toUpperCase()} file`, open_link: a => `Opening the data at ${String(a.url || "").replace(/^https?:\/\//, "").slice(0, 60)}`, look_up: a => `Looking up "${String(a.query || "").slice(0, 60)}"`, remember: () => "Saving that to memory",
+  const SAYS = { search_database: a => `Searching Open Data Company's database for "${String(a.query || "").slice(0, 60)}"`, open_dataset: a => `Opening ${[].concat(a.datasets || a.dataset || []).length > 1 ? [].concat(a.datasets).length + " datasets" : "the dataset"}${[].concat(a.places || a.place || []).length ? " for " + [].concat(a.places || a.place).slice(0, 3).join(", ") : ""} from the database`, save_file: a => `Making the ${String(a.format || "").toUpperCase()} file`, open_link: a => `Opening the data at ${String(a.url || "").replace(/^https?:\/\//, "").slice(0, 60)}`, look_up: a => `Looking up "${String(a.query || "").slice(0, 60)}"`, remember: () => "Saving that to memory",
     describe_columns: () => "Reading the column profiles", aggregate: a => `Working out the ${a.stat || "count"}${a.measure ? " of " + a.measure : ""}${a.group_by ? " by " + a.group_by : ""}`, get_rows: a => `Reading rows${a.sort_by ? " sorted by " + a.sort_by : ""}`,
     run_test: a => `Running a ${String(a.test || "").replace("_", " ")} test`, search_papers: a => `Searching the research literature for "${String(a.query || "").slice(0, 80)}"`, run_python: a => (a.purpose ? String(a.purpose).replace(/[.\s]+$/, "").slice(0, 110) : "Running Python on your table"), make_table: () => "Turning the picture's table into data", show_chart: a => `Drawing a ${a.kind} chart`, search_document: a => `Searching the document for "${a.query || ""}"`, read_pages: a => `Reading ${S.doc ? S.doc.label : "page"}s ${a.from}${a.to && a.to !== a.from ? "–" + a.to : ""}` };
   /* ---------- research: published papers, from OpenAlex (an open index of scholarly works), searched in the browser ---------- */
@@ -481,7 +556,7 @@ const FileChat = (() => {
     if (end) end(!(out && out.error) && !(out && out.ok === false)); return out;
   }
   async function runToolInner(name, args, used) {
-    const forKind = ["search_papers", "save_file", "open_link", "look_up", "remember"].includes(name) ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
+    const forKind = ["search_papers", "save_file", "open_link", "look_up", "remember", "search_database", "open_dataset"].includes(name) ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
     if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind === "none" ? "chat: no file is open" : S.kind}.` };
     try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; }
     catch (e) { const r = { error: e && e.message ? e.message : "That could not be worked out." }; if (name === "run_python") used.reads.push({ name, args, r }); return r; }
@@ -498,6 +573,8 @@ const FileChat = (() => {
     }
     const lines = [`Table: ${T.n.toLocaleString("en-US")} rows, ${T.cols.length} columns${T.format ? ", " + T.format : ""}${T.sheet ? ", sheet " + T.sheet : ""}.`, "Columns (name: type; profile):"];
     for (const c of T.cols) { const o = colProfile(c), extra = c.kind === "num" ? `min ${o.min}, median ${o.median}, mean ${o.mean}, max ${o.max}${o.looks_like ? ", looks like " + o.looks_like : ""}` : c.kind === "date" ? `${o.from} to ${o.to}` : o.most_common ? `${o.distinct} distinct; e.g. ${o.most_common.slice(0, 4).map(x => x[0]).join("; ")}` : "empty"; lines.push(`- ${c.name}${c.label ? ` (${c.label.slice(0, 60)})` : ""}: ${o.type}, ${o.empty} empty; ${extra}`); }
+    if (T.guide) { let g = "What the columns measure: " + Object.entries(T.guide).map(([k, v]) => `${k} = ${v}`).join("; "); if (g.length > 2600) g = g.slice(0, 2600) + "…"; lines.push(g); }
+    if (T.sources) lines.push("Source: " + T.sources.map(x => `${x.title} (${x.source})`).join("; ") + ", from Open Data Company's database.");
     lines.push("First rows:"); for (let i = 0; i < Math.min(4, T.n); i++) lines.push(T.cols.slice(0, 14).map(c => `${c.name}=${String(shown(c, i)).slice(0, 30)}`).join(", "));
     let s = lines.join("\n"); if (s.length > 8800) s = s.slice(0, 8700) + "\n(more columns: use describe_columns)"; return s;
   }
@@ -791,6 +868,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         for (const st of t.steps || []) {
           if (st.name === "_undo") { try { const r = await Py.undo(); if (r && r.table) { await adopt(r.table, T.name, T.format, false); header(); const c = viz.querySelector(".changed"); if (c) c.replaceChildren(el("b", "", "Undone"), el("span", "", `The table is back to ${T.n.toLocaleString("en-US")} rows × ${T.cols.length} columns.`)); } } catch (e) { /* left as it is */ } }
           else if (st.name === "search_papers" && st.r) { paperCard(st.r, viz); used.reads.push({ name: st.name, args: st.args, r: { searched: st.r.query, papers: st.r.papers } }); }
+          else if (st.name === "remember") continue;                        // memory is managed under Memory; reopening a chat never puts a deleted note back
           else await runTool(st.name, st.args, used);
         }
         text.append(mdLite(t.a)); linkCites(text, t.papers); if (t.note) ai.b.prepend(el("p", "ainote", t.note));
