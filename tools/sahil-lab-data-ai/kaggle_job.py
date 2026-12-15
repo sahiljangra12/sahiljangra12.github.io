@@ -61,6 +61,8 @@ try:
     here = src / "tools" / "sahil-lab-data-ai"
     status["commit"] = subprocess.run("git rev-parse HEAD", shell=True, cwd=src, capture_output=True, text=True).stdout.strip()
     sh(f"{sys.executable} -m pip install --quiet -r requirements-train.txt", cwd=here)
+    # an old torchao preinstalled on Kaggle and Colab makes peft refuse to load; nothing here uses it
+    subprocess.run(f"{sys.executable} -m pip uninstall --quiet -y torchao", shell=True)
     cfg = json.loads((here / "config.json").read_text())
     m = next(x for x in cfg["models"] if x["key"] == MODEL_KEY)
 
