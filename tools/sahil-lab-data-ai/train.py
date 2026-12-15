@@ -142,6 +142,9 @@ def main():
     lora = LoraConfig(r=m["lora_r"], lora_alpha=m["lora_r"] * 2, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
                       target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
     model = get_peft_model(model, lora)
+    for prm in model.parameters():                       # the adapters train in 32-bit: fp16 gradients cannot be unscaled
+        if prm.requires_grad:
+            prm.data = prm.data.float()
     model.print_trainable_parameters()
 
     def read(split, limit):

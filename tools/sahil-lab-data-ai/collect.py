@@ -87,57 +87,115 @@ def publish(m, entry, mlc: Path, cfg):
     return user
 
 
-def main():
-    cfg = json.loads((HERE / "config.json").read_text())
+RUN_FILES = ("run.json", "exam.json", "exam_base.json", "train_log.json")
+
+
+def seen_versions():
+    f = RESULTS / "collected.json"
+    return set(json.loads(f.read_text()).get("versions", [])) if f.exists() else set()
+
+
+def mark_seen(version, run):
+    RESULTS.mkdir(exist_ok=True)
+    f = RESULTS / "collected.json"
+    d = json.loads(f.read_text()) if f.exists() else {"versions": []}
+    if version not in d["versions"]:
+        d["versions"].append(version)
+    d["last"] = {k: run.get(k) for k in ("model", "version", "where", "ok", "minutes", "commit", "error")}
+    f.write_text(json.dumps(d, indent=1) + "\n")
+
+
+def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = ""):
+    """One finished run in a folder (run.json, the exams, the training log, mlc/): publish it if it graduated (unless it
+    was published where it ran), keep its exams, and update the studio's scorecard."""
+    run = json.loads((out / "run.json").read_text())
+    key = run.get("model")
+    m = next((x for x in cfg["models"] if x["key"] == key), None)
+    mark_seen(run.get("version"), run)
+    if not m or not run.get("ok") or not (out / "exam.json").exists():
+        print(f"The run {run.get('version')} did not finish: {run.get('error') or 'no exam'}")
+        return None
+    dest = RESULTS / key
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in RUN_FILES:
+        if (out / f).exists():
+            shutil.copy(out / f, dest / f)
+    rd = lambda f: json.loads((out / f).read_text()) if (out / f).exists() else None
+    exam, base, log = rd("exam.json"), rd("exam_base.json"), rd("train_log.json")
+    entry = scorecard.build(cfg, m, exam, base, log, run["version"], "", False)
+    hf_user, published = already_published_by, bool(already_published_by)
+    if not published and entry["graduated"] and may_publish and os.environ.get("HF_TOKEN") and (out / "mlc" / "mlc-chat-config.json").exists():
+        hf_user = publish(m, entry, out / "mlc", cfg)
+        published = True
+    elif not entry["graduated"]:
+        print("No skill reached the graduation rule yet, so this version is not published; the studio keeps what it had.")
+    entry = scorecard.build(cfg, m, exam, base, log, run["version"], hf_user, published)
+    if published or not CARD.exists() or not any(x.get("key") == key and x.get("published") for x in json.loads(CARD.read_text()).get("models", [])):
+        scorecard.merge(CARD, cfg, entry)
+    print(f"{m['label']} {run['version']} ({run.get('where', 'kaggle')}): {entry['exam']['accuracy']} overall; "
+          f"graduated: {', '.join(entry['graduated']) or 'none yet'}; published: {published}")
+    return entry
+
+
+def from_kaggle(cfg):
     user = os.environ.get("KAGGLE_USERNAME") or ""
     if not user or not (os.environ.get("KAGGLE_KEY") or os.environ.get("KAGGLE_API_TOKEN")):
-        print("No Kaggle account set up yet (KAGGLE_USERNAME / KAGGLE_KEY). Nothing to collect.")
+        print("Kaggle: no account set up (KAGGLE_USERNAME / KAGGLE_KEY).")
         return
     kernel = f"{user}/{SLUG}"
     st = kaggle("kernels", "status", kernel, check=False)
-    print(st.strip())
-    if re.search(r"not found|404", st, re.I):
-        print("No training run has been started yet.")
+    print("Kaggle:", st.strip()[:300])
+    if re.search(r"not found|404|denied", st, re.I):
+        print("Kaggle: no training run has been started yet.")
         return
     if not re.search(r"complete|error|cancel", st, re.I):
-        print("The run is still going.")
+        print("Kaggle: the run is still going.")
         return
     out = Path("/tmp/sl-collect")
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     kaggle("kernels", "output", kernel, "-p", str(out))
-    run = json.loads((out / "run.json").read_text()) if (out / "run.json").exists() else {}
-    last = RESULTS / "last_collected.json"
-    if run.get("version") and last.exists() and json.loads(last.read_text()).get("version") == run["version"]:
-        print(f"Run {run['version']} was collected already.")
+    if not (out / "run.json").exists():
+        print("Kaggle: the run left no run.json.")
         return
-    key = run.get("model")
-    m = next((x for x in cfg["models"] if x["key"] == key), None)
-    RESULTS.mkdir(exist_ok=True)
-    last.write_text(json.dumps({k: run.get(k) for k in ("model", "version", "ok", "minutes", "commit", "error")}, indent=1) + "\n")
-    if not m or not run.get("ok") or not (out / "exam.json").exists():
-        print(f"The run did not finish: {run.get('error') or st.strip()}")
+    version = json.loads((out / "run.json").read_text()).get("version")
+    if version in seen_versions():
+        print(f"Kaggle: run {version} was collected already.")
         return
-    dest = RESULTS / key
-    dest.mkdir(parents=True, exist_ok=True)
-    for f in ("exam.json", "exam_base.json", "train_log.json", "run.json"):
-        if (out / f).exists():
-            shutil.copy(out / f, dest / f)
-    exam, base = json.loads((out / "exam.json").read_text()), json.loads((out / "exam_base.json").read_text()) if (out / "exam_base.json").exists() else None
-    log = json.loads((out / "train_log.json").read_text()) if (out / "train_log.json").exists() else None
-    entry = scorecard.build(cfg, m, exam, base, log, run["version"], "", False)
-    hf_user, published = "", False
-    if entry["graduated"] and os.environ.get("HF_TOKEN") and (out / "mlc" / "mlc-chat-config.json").exists():
-        hf_user = publish(m, entry, out / "mlc", cfg)
-        published = True
-    elif not entry["graduated"]:
-        print("No skill reached the graduation rule yet, so this version is not published; the studio keeps what it had.")
-    elif not os.environ.get("HF_TOKEN"):
-        print("HF_TOKEN is not set, so the model could not be published.")
-    entry = scorecard.build(cfg, m, exam, base, log, run["version"], hf_user, published)
-    if published or not CARD.exists() or not any(x.get("key") == key and x.get("published") for x in json.loads(CARD.read_text()).get("models", [])):
-        scorecard.merge(CARD, cfg, entry)
-    print(f"{m['label']} {run['version']}: {entry['exam']['accuracy']} overall; graduated: {', '.join(entry['graduated']) or 'none yet'}; published: {published}")
+    process_run(out, cfg, may_publish=True)
+
+
+def from_colab(cfg):
+    """Runs made in the Colab notebook: it publishes the model itself and leaves the run's files in runs/<version>/
+    of the model's Hugging Face repository."""
+    if not os.environ.get("HF_TOKEN"):
+        print("Hugging Face: no HF_TOKEN, so Colab runs cannot be read.")
+        return
+    from huggingface_hub import HfApi, hf_hub_download
+    api = HfApi(token=os.environ["HF_TOKEN"])
+    user = api.whoami()["name"]
+    for m in cfg["models"]:
+        repo = f"{user}/{m['hf_repo']}"
+        try:
+            files = api.list_repo_files(repo)
+        except Exception:
+            continue
+        versions = sorted({f.split("/")[1] for f in files if f.startswith("runs/") and f.endswith("/run.json")})
+        for v in [x for x in versions if x not in seen_versions()]:
+            out = Path("/tmp/sl-colab") / v
+            out.mkdir(parents=True, exist_ok=True)
+            for f in RUN_FILES:
+                if f"runs/{v}/{f}" in files:
+                    shutil.copy(hf_hub_download(repo, f"runs/{v}/{f}", token=os.environ["HF_TOKEN"]), out / f)
+            run = json.loads((out / "run.json").read_text())
+            print(f"Hugging Face: found the Colab run {v}")
+            process_run(out, cfg, may_publish=False, already_published_by=user if run.get("published") else "")
+
+
+def main():
+    cfg = json.loads((HERE / "config.json").read_text())
+    from_kaggle(cfg)
+    from_colab(cfg)
 
 
 if __name__ == "__main__":

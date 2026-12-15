@@ -21,12 +21,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 MODEL_KEY = "1.5b"                                   # filled in by the workflow
+MODEL_KEY = os.environ.get("SL_MODEL", MODEL_KEY)    # on Colab the notebook sets these three
 REPO = "https://github.com/sahiljangra12/sahiljangra12.github.io"
-OUT = Path("/kaggle/working")
-TMP = Path("/kaggle/temp") if Path("/kaggle/temp").exists() else Path("/tmp/sl")
+OUT = Path(os.environ.get("SL_OUT", "/kaggle/working"))
+TMP = Path(os.environ.get("SL_TMP", "/kaggle/temp" if Path("/kaggle/temp").exists() else "/tmp/sl"))
+OUT.mkdir(parents=True, exist_ok=True)
 VERSION = "v" + datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
 t0 = time.time()
-status = {"model": MODEL_KEY, "version": VERSION, "started": datetime.now(timezone.utc).isoformat(), "steps": []}
+status = {"model": MODEL_KEY, "version": VERSION, "where": "colab" if os.environ.get("SL_OUT") else "kaggle", "started": datetime.now(timezone.utc).isoformat(), "steps": []}
 
 
 def step(name):

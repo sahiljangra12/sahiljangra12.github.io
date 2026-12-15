@@ -64,6 +64,15 @@ The code is all here; three free accounts connect it. Nothing is paid.
 
 Never put these tokens anywhere else (not in code, not in a chat). If one leaks, delete it on the site that issued it and make a new one.
 
+Kaggle may refuse to run notebooks for a brand-new account for a while ("Your account is too new"); the schedule simply tries again.
+
+## Training on Google Colab instead
+
+[Open colab_train.ipynb in Colab](https://colab.research.google.com/github/sahiljangra12/sahiljangra12.github.io/blob/main/tools/sahil-lab-data-ai/colab_train.ipynb).
+Choose *Runtime → Change runtime type → T4 GPU*, then *Runtime → Run all*, paste your Hugging Face write token when asked, and keep the tab
+open for about four hours. It runs the same job as Kaggle (`kaggle_job.py`), then `colab_finish.py` publishes the model if it graduated and
+leaves the results in `runs/<version>/` of the model's Hugging Face repository. The collector reads them from there and updates the scorecard.
+
 ## Running it by hand
 
 ```bash
@@ -90,6 +99,7 @@ python check_protocol.py                          # from the repository root; ne
 | `scorecard.py` | The graduation rule, and the studio's scorecard |
 | `export_mlc.sh` | Conversion to WebLLM's 4-bit format |
 | `kaggle_job.py`, `requirements-train.txt` | One training run on Kaggle |
-| `collect.py` | Collects a finished run, publishes, updates the scorecard |
+| `collect.py` | Collects a finished run (Kaggle, or Colab via Hugging Face), publishes, updates the scorecard |
+| `colab_train.ipynb`, `colab_finish.py` | The same training run on Google Colab, by hand |
 | `check_protocol.py` | The training protocol against the real studio, in a browser |
 | `results/` | The exams of the published versions (written by the collector) |
