@@ -150,7 +150,7 @@ body{padding-left:0;padding-bottom:0}
 :root{
   color-scheme:light;
   --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--display:var(--body);
-  --bg:#ffffff;--panel:#f7f7f8;--panel2:#efeff1;--sidebg:#f9f9fa;--side:268px;--ink:#0d0d0f;--ink2:#56565e;--ink3:#8b8b93;--line:rgba(13,13,15,.08);--line2:rgba(13,13,15,.15);--wash:rgba(13,13,15,.045);
+  --bg:#ffffff;--panel:#f7f7f8;--panel2:#efeff1;--sidebg:#f9f9fa;--side:268px;--ink:#0d0d0f;--ink2:#56565e;--ink3:#6c6c74;--line:rgba(13,13,15,.08);--line2:rgba(13,13,15,.15);--wash:rgba(13,13,15,.045);
   --navbg:rgba(255,255,255,.85);--menu:#ffffff;--grid:rgba(13,13,15,.07);--hero:#fff;--link:#1a5fd0;
   --accent:#0d0d0f;--accent-2:#2a2a30;--accent-soft:rgba(13,13,15,.06);--accent-text:#0d0d0f;--on-accent:#ffffff;--go:#1e9e5a;
   --s1:#2f6fdd;--s2:#d9822b;--s3:#24a36b;--s4:#d64545;--s5:#7d5ce0;--s6:#1d9bbf;--s7:#c4589a;--s8:#6b7280;--over:#d9822b;--under:#2f6fdd;
@@ -159,7 +159,7 @@ body{padding-left:0;padding-bottom:0}
 }
 :root[data-theme=dark]{
   color-scheme:dark;
-  --bg:#0b0b0c;--panel:#151517;--panel2:#1d1d20;--sidebg:#0f0f11;--ink:#ececee;--ink2:#a5a5ad;--ink3:#707078;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--wash:rgba(255,255,255,.055);
+  --bg:#0b0b0c;--panel:#151517;--panel2:#1d1d20;--sidebg:#0f0f11;--ink:#ececee;--ink2:#a5a5ad;--ink3:#90909a;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);--wash:rgba(255,255,255,.055);
   --navbg:rgba(11,11,12,.82);--menu:#18181b;--grid:rgba(255,255,255,.07);--hero:#0b0b0c;--link:#8ab4f8;
   --accent:#ececee;--accent-2:#ffffff;--accent-soft:rgba(255,255,255,.08);--accent-text:#ececee;--on-accent:#0b0b0c;--go:#3ccf8e;
   --s1:#6ea8fe;--s2:#f0a35e;--s3:#6fd3a7;--s4:#f2777a;--s5:#b59cfe;--s6:#5ccfe6;--s7:#e98ac0;--s8:#c9cdd3;--over:#f0a35e;--under:#6ea8fe;
@@ -485,3 +485,49 @@ a.cite:hover{background:var(--ink);color:var(--on-accent)}
 .own-skills.not li{color:var(--ink3);border-style:dashed;background:none}
 .fc-device.own{align-items:flex-start}
 @media(max-width:600px){.fc-device{padding:12px 14px}.fc-device .pick{flex:1 1 100%}.fc-device .pick select{flex:1;min-width:0;max-width:100%}.own-skills li{font-size:12px;padding:4px 9px}}
+/* old site rules painted hovered buttons with the accent and pure white text; in this monochrome theme the accent can be near white, so every such hover now uses the colour made for text on the accent */
+#samples .starter:hover,#suggest .starter:hover{background:var(--wash);color:var(--ink);border-color:var(--line2)}
+.quick a:hover,.quick button:hover,.presets button:hover,.toc a:hover,#examples button:hover,#samples button:hover,#suggest button:hover,.nextq button:hover{color:var(--on-accent)}
+.btn.solid:hover,.btn.solid:focus-visible,.btn.get:hover,.btn.get:focus-visible{color:var(--on-accent)}
+.studio .quick button:hover{background:var(--wash);color:var(--ink);border-color:var(--line2)}
+.studio .quick button.primary:hover,.studio .quick button.lead:hover{background:var(--ink);color:var(--on-accent)}
+.skip,.skip:focus,.skip:focus-visible{background:var(--ink);color:var(--on-accent)}
+/* the file bar: once Python is ready that line goes quiet; the file name keeps room on narrower screens */
+.studio.has-file .fmeta p>.py-state.on{display:none}
+@media(max-width:1200px){.studio.has-file .fmeta h3{flex-shrink:0;max-width:220px}.studio.has-file .fmeta p>.ai-state{max-width:150px}}
+/* a file Data AI made: a card with one Download button */
+.filecard{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 10px 10px 12px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);max-width:520px}
+.filecard .ficon{flex:none;width:34px;height:34px;border-radius:9px;background:var(--panel2);display:grid;place-items:center}
+.filecard .ficon::before{content:"";width:16px;height:16px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.filecard div{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.filecard b{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filecard small{font-size:12px;color:var(--ink3)}
+.filecard button{flex:none;height:34px;padding:0 16px;border-radius:999px;border:0;background:var(--ink);color:var(--on-accent);font:600 13px/1 var(--body);cursor:pointer}
+.filecard button:hover{opacity:.88}
+/* the figure check under an answer */
+.figcheck{display:flex;align-items:flex-start;gap:7px;margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--ink3)}
+.figcheck::before{content:"✓";font-weight:700;color:#3fb27f}
+.figcheck.warn::before{content:"!";color:#e5a23c}
+.figcheck.warn{color:var(--ink2)}
+mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a23c;text-underline-offset:3px;cursor:help}
+/* Memory, in the sidebar */
+.ns-mem small{margin-left:auto;min-width:20px;padding:1px 7px;border-radius:999px;background:var(--panel2);font-size:11px;color:var(--ink2);text-align:center}
+.ns-mem small:empty{display:none}
+.memdlg{width:min(480px,calc(100vw - 32px));max-height:min(620px,calc(100dvh - 40px));padding:18px 18px 14px;border:1px solid var(--line2);border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+.memdlg::backdrop{background:rgba(0,0,0,.5)}
+.memhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px}
+.memhead h2{margin:0;font:600 18px/1.2 var(--body);letter-spacing:-.01em;text-transform:none}
+.memhead .ghost{width:32px;height:32px;padding:0;border-radius:50%}
+.memdlg .hint{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--ink2);max-width:none}
+.memlist{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.memlist li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;line-height:1.4}
+.memlist li span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.memlist li .ghost{flex:none;width:28px;height:28px;padding:0;border-radius:50%;font-size:12px}
+.memadd{display:flex;gap:8px}
+.memadd input{flex:1 1 auto;min-width:0;height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:400 14px var(--body)}
+.memadd .ghost{height:38px;padding:0 16px}
+.memfoot{margin:12px 0 0;text-align:right}
+.memfoot .linkish{font-size:12.5px;color:var(--ink3)}
+.memhead .ghost,.memlist li .ghost{display:inline-grid;place-items:center;line-height:1}
+.studio.has-file .filechip{max-width:calc(100% - 230px)}
+@media(max-width:600px){.studio.has-file .filechip{max-width:none}}

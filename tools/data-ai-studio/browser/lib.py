@@ -22,12 +22,15 @@ PAPERS = {"meta": {"count": 1342}, "results": [
     _work(5, "Species traits and cooling from street trees", 2022, 41, True, "10.1000/trees.5", "Urban Forestry & Urban Greening", "Broad-leaved species cooled more than conifers.")]}
 def check(name, ok, detail=""):
     res.append(bool(ok)); print(("ok   " if ok else "FAIL ") + name + ((" | " + str(detail)[:230]) if detail else ""))
+WIKI_SEARCH = {"query": {"search": [{"pageid": 4120, "title": "Baltimore"}]}}
+WIKI_PAGES = {"query": {"pages": {"4120": {"pageid": 4120, "title": "Baltimore", "fullurl": "https://en.wikipedia.org/wiki/Baltimore", "revisions": [{"timestamp": "2026-12-01T10:00:00Z"}], "extract": "Baltimore is the most populous city in the U.S. state of Maryland."}}}}
 def make(browser, vp=(1280, 900), dark=False, light=False, sw=False):   # the studio opens dark unless the visitor chose light
     c = browser.new_context(viewport={"width": vp[0], "height": vp[1]}, service_workers="allow" if sw else "block")
     if dark or light: c.add_init_script("try{localStorage.setItem('studio-theme','%s')}catch(e){}" % ("light" if light else "dark"))
     def core(route):
         r = route.fetch(); route.fulfill(response=r, body=r.text().replace("https://open-data-ai.netlify.app/api/data-ai", FN + "/api/data-ai"))
     c.route("**/assets/core.js", core)
+    c.route("https://en.wikipedia.org/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(WIKI_SEARCH if "list=search" in r.request.url else WIKI_PAGES)))
     c.route("https://api.openalex.org/**", lambda r: (OPENALEX.append(r.request.url), r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(PAPERS)))[-1])
     p = c.new_page(); errs = []
     p.on("console", lambda m: errs.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)

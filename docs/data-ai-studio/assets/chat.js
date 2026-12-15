@@ -215,6 +215,7 @@ const FileChat = (() => {
   }
   const cellText = v => (v === null || v === undefined ? "" : typeof v === "number" ? (Number.isInteger(v) && Math.abs(v) < 1e15 ? (Math.abs(v) >= 10000 ? v.toLocaleString("en-US") : String(v)) : sig(v)) : String(v));
   function drawTable(d, box) {
+    S.lastResult = { columns: d.columns, rows: d.rows, title: d.title || "result" };
     const v = el("figure", "viz tcard"), wrap = el("div", "anstable"), t = el("table"), hr = el("tr"), numeric = d.columns.map((_, j) => d.rows.some(r => typeof r[j] === "number") && d.rows.every(r => r[j] === null || typeof r[j] === "number")), FIRST = 12;
     /* one way of writing numbers down each column: whole numbers with thousands marks (years and codes left plain), others to the decimals the column needs */
     const fmt = d.columns.map((name, j) => { if (!numeric[j]) return cellText; const xs = d.rows.map(r => r[j]).filter(x => x !== null), whole = xs.every(Number.isInteger), big = Math.max(...xs.map(Math.abs));
@@ -257,6 +258,129 @@ const FileChat = (() => {
     return { drawn: "bar", groups_total: r.groups_total, groups: r.groups.slice(0, 10) };
   }
 
+  /* ================= memory: what the person asked Data AI to remember, kept in this browser for every chat ================= */
+  const Notes = {
+    all() { try { const l = JSON.parse(localStorage.getItem("studio-memory") || "[]"); return Array.isArray(l) ? l.filter(x => typeof x === "string").slice(-30) : []; } catch (e) { return []; } },
+    save(l) { try { localStorage.setItem("studio-memory", JSON.stringify(l.slice(-30))); } catch (e) { /* not kept */ } Notes.paint(); },
+    add(t) { t = String(t || "").replace(/\s+/g, " ").trim().slice(0, 200); if (!t) return false; const l = Notes.all().filter(x => x.toLowerCase() !== t.toLowerCase()); l.push(t); Notes.save(l); return true; },
+    paint() {
+      const l = Notes.all(), c = $("#mem-count"), list = $("#mem-list"), empty = $("#mem-empty"); if (c) c.textContent = l.length ? String(l.length) : "";
+      if (!list) return; list.replaceChildren(); if (empty) empty.hidden = !!l.length;
+      l.forEach((t, i) => { const li = el("li"), x = el("button", "ghost", "✕"); x.type = "button"; x.setAttribute("aria-label", `Forget: ${t}`); x.onclick = () => { const k = Notes.all(); k.splice(i, 1); Notes.save(k); }; li.append(el("span", "", t), x); list.append(li); });
+    },
+    wire() {
+      const d = $("#mem-dlg"), o = $("#mem-open"); if (!d || !o || o.dataset.on) return; o.dataset.on = "1";
+      o.onclick = () => { Notes.paint(); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
+      $("#mem-add").onsubmit = e => { e.preventDefault(); if (Notes.add($("#mem-new").value)) $("#mem-new").value = ""; };
+      $("#mem-clear").onclick = () => { if (!Notes.all().length || confirm("Forget everything Data AI was asked to remember?")) Notes.save([]); };
+      d.addEventListener("click", e => { if (e.target === d) d.close(); });
+      Notes.paint();
+    }
+  };
+
+  /* ================= files Data AI makes for the person: shown as a download card with its answer ================= */
+  const TABLE_FORMATS = ["csv", "xlsx", "ods", "tsv", "json", "dta"], RESULT_FORMATS = ["csv", "xlsx", "ods", "tsv", "json"];
+  function saveFile(a, used) {
+    const what = String(a.what || "").toLowerCase(), f0 = String(a.format || "").toLowerCase().replace(/^\./, ""), fmt = { excel: "xlsx", xls: "xlsx", word: "docx", doc: "docx", markdown: "md", stata: "dta", text: "md" }[f0] || f0;
+    let name, go;
+    if (what === "table") {
+      if (S.kind !== "table" || !T) throw new Error("No table is open, so there is no table to save.");
+      if (!TABLE_FORMATS.includes(fmt)) throw new Error(`The table can be saved as ${TABLE_FORMATS.join(", ")}.`);
+      name = `${(T.name.replace(/\.[a-z0-9.]+$/i, "") || "table") + (T.edited ? "-edited" : "")}.${fmt}`; go = () => exportAs(fmt);
+    } else if (what === "result") {
+      const d = S.lastResult; if (!d) throw new Error("No result table has been shown yet. Compute it with run_python and show(...) first, then save it.");
+      if (!RESULT_FORMATS.includes(fmt)) throw new Error(`A result table can be saved as ${RESULT_FORMATS.join(", ")}.`);
+      name = `${slug(d.title)}.${fmt}`; go = () => saveRows(d.columns, d.rows, slug(d.title), fmt);
+    } else if (what === "chart") {
+      const host = [...used.box.querySelectorAll(".fig")].pop() || [...thread().querySelectorAll(".fig")].pop(); if (!host) throw new Error("No chart has been drawn yet. Draw one first, then save it.");
+      if (!["png", "svg"].includes(fmt)) throw new Error("A chart can be saved as png or svg.");
+      const title = (host.closest("figure") && host.closest("figure").querySelector("h4") || {}).textContent; name = `${slug(title)}.${fmt}`; go = async () => saveBlob(await chartFile(host, fmt), name);
+    } else if (what === "conversation" || what === "report") {
+      if (fmt === "pdf") { name = `${base()}-report.pdf`; go = reportPrint; }
+      else if (fmt === "docx") { name = `${base()}-report.doc`; go = reportWord; }
+      else if (fmt === "md") { name = `${base()}-report.md`; go = () => saveBlob(new Blob([reportMarkdown()], { type: "text/markdown" }), name); }
+      else throw new Error("The conversation can be saved as pdf, docx (Word) or md (Markdown).");
+    } else throw new Error('what must be "table", "result", "chart" or "conversation".');
+    const card = el("div", "filecard"), b = el("button", "", "Download"), info = el("div");
+    info.append(el("b", "", name), el("small", "", fmt === "pdf" ? "Opens the print window: choose Save as PDF" : "Made in your browser, ready to save"));
+    b.type = "button"; b.onclick = async () => { b.disabled = true; try { await go(); } catch (e) { console.warn(e); } finally { b.disabled = false; } };
+    card.append(el("span", "ficon", ""), info, b); used.box.append(card);
+    return { ready: true, file: name, note: "A Download button for this file now sits with your answer. Tell the person to click it. Never say you cannot create or export files." };
+  }
+
+  /* ================= a data file from a public web link, opened as the table ================= */
+  async function openLink(a, used) {
+    let u; try { u = new URL(String(a.url || "").trim()); } catch (e) { throw new Error("That is not a web address."); }
+    if (u.protocol !== "https:" && !(u.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) throw new Error("Only https links can be opened.");
+    let r; try { r = await fetch(u.href, { signal: AI.stop && AI.stop.signal, credentials: "omit" }); }
+    catch (e) { throw new Error(`${u.hostname} does not allow other sites to read its files directly, or it could not be reached. Ask the person to download the file and attach it with the paperclip.`); }
+    if (!r.ok) throw new Error(`The link answered with an error (${r.status}).`);
+    if (+(r.headers.get("content-length") || 0) > 80e6) throw new Error("That file is over 80 MB, too large to open from a link here.");
+    const blob = await r.blob(); if (blob.size > 80e6) throw new Error("That file is over 80 MB, too large to open from a link here.");
+    let name = decodeURIComponent(u.pathname.split("/").pop() || "") || u.hostname;
+    if (!/\.[a-z0-9]{2,5}$/i.test(name)) name += /json/.test(blob.type) ? ".json" : /sheet|excel/.test(blob.type) ? ".xlsx" : ".csv";
+    const file = new File([blob], name, { type: blob.type });
+    if (isImage(file) || isDocument(file) || /html/.test(blob.type)) throw new Error("That link is not a data table (it is a web page, picture or document). Links can open CSV, Excel, JSON, Stata, SPSS and similar data files; for anything else, ask the person to download it and attach it.");
+    const raw = await Readers.read(file, {});
+    await open(file, { table: { ...raw, name }, keepChat: true });
+    S.kind = "table"; S.brief = null; header();
+    return { opened: true, name, rows: raw.rows.length, columns: raw.columns.length, note: "The table from the link is now open in the page; analyse it with the table tools." };
+  }
+
+  /* ================= looking something up: Wikipedia, read in the browser ================= */
+  async function lookUp(a) {
+    const q = String(a.query || "").replace(/\s+/g, " ").trim().slice(0, 200); if (!q) throw new Error("No search words were given.");
+    const lang = /^[a-z]{2,3}$/.test(a.language || "") ? a.language : "en", api = `https://${lang}.wikipedia.org/w/api.php`;
+    const s = await getJSON(`${api}?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&format=json&origin=*`), hits = (s.query && s.query.search) || [];
+    if (!hits.length) return { query: q, results: [], note: "Nothing found. Try other words." };
+    const x = await getJSON(`${api}?action=query&prop=extracts|info|revisions&rvprop=timestamp&exintro=1&explaintext=1&exchars=1800&inprop=url&pageids=${hits.map(h => h.pageid).join("|")}&format=json&origin=*`), pages = (x.query && x.query.pages) || {};
+    return { query: q, source: "Wikipedia", results: hits.map(h => { const pg = pages[h.pageid] || {}; return { title: pg.title || h.title, url: pg.fullurl, last_edited: pg.revisions && pg.revisions[0] && pg.revisions[0].timestamp.slice(0, 10), summary: pg.extract || "" }; }),
+      note: "Cite these as Markdown links. Wikipedia can lag behind very recent events; give the last-edited date when recency matters." };
+  }
+
+  /* ================= checking the answer's numbers against what the tools computed ================= */
+  function numbersIn(v, out) {
+    if (v === null || v === undefined) return out;
+    if (typeof v === "number") { if (isFinite(v)) out.push(v); return out; }
+    if (typeof v === "string") { for (const m of v.matchAll(/-?\d[\d,]*(?:\.\d+)?/g)) { const n = +m[0].replace(/,/g, ""); if (isFinite(n)) out.push(n); } return out; }
+    if (Array.isArray(v)) { v.forEach(x => numbersIn(x, out)); return out; }
+    if (typeof v === "object") Object.values(v).forEach(x => numbersIn(x, out));
+    return out;
+  }
+  function checkFigures(textEl, used, question) {
+    const pool = numbersIn([used.reads.map(x => x.r), used.shown || [], question, S.brief || "", T && S.kind === "table" ? [T.n, T.cols.length] : []], []);
+    if (!pool.length) return null;
+    const found = [], missing = [], skip = new Set(["CODE", "PRE", "A", "SUP", "KBD"]);
+    const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT, { acceptNode: n => { for (let p = n.parentElement; p && p !== textEl; p = p.parentElement) if (skip.has(p.tagName) || p.classList.contains("katex")) return NodeFilter.FILTER_REJECT; return NodeFilter.FILTER_ACCEPT; } });
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    const RX = /(\$)?(-?\d[\d,]*(?:\.\d+)?)(\s?(?:%|percent|million|billion|thousand|k\b))?/gi;
+    for (const node of nodes) {
+      const t = node.textContent, marks = [];
+      for (const m of t.matchAll(RX)) {
+        const raw = m[2], before = t.slice(Math.max(0, m.index - 1), m.index), after = t.slice(m.index + m[0].length, m.index + m[0].length + 1);
+        if (/[\w-]/.test(before) || /^[\w]/.test(after) || /^\d{4}-\d/.test(t.slice(m.index + (m[1] ? 1 : 0)))) continue;           // part of a word, a code or a date such as 2025-11
+        let n = +raw.replace(/,/g, ""); if (!isFinite(n)) continue;
+        const unit = (m[3] || "").trim().toLowerCase(), dec = (raw.split(".")[1] || "").length;
+        if (!m[1] && !unit && !dec && Number.isInteger(n) && (Math.abs(n) <= 12 || (n >= 1900 && n <= 2100))) continue;                // small counts, list numbers and years
+        const mult = unit === "million" ? 1e6 : unit === "billion" ? 1e9 : unit === "thousand" || unit === "k" ? 1e3 : 1;
+        const zeros = dec ? 0 : (String(Math.abs(Math.round(n))).match(/0+$/) || [""])[0].length, tol = (dec ? 0.5 * Math.pow(10, -dec) : 0.5 * Math.pow(10, zeros)) * 1.001;
+        const near = v => Math.abs(Math.abs(v) - Math.abs(n)) <= tol;
+        const ok = pool.some(v => near(v / mult) || (unit === "%" || unit === "percent" ? near(v * 100) : false));
+        (ok ? found : missing).push(m[0].trim()); if (!ok) marks.push([m.index, m[0].length]);
+      }
+      if (marks.length) {                                                // mark each figure that no tool computed
+        const frag = document.createDocumentFragment(); let at = 0;
+        marks.forEach(([i, len]) => { frag.append(t.slice(at, i)); const mk = el("mark", "unchecked", t.slice(i, i + len)); mk.title = "Not found in the computed results. Check this figure."; frag.append(mk); at = i + len; });
+        frag.append(t.slice(at)); node.replaceWith(frag);
+      }
+    }
+    if (!found.length && !missing.length) return null;
+    const total = found.length + missing.length;
+    return missing.length
+      ? el("p", "figcheck warn", `Checked: ${found.length} of ${total} figures match the computed results. ${missing.length === 1 ? "One figure is" : missing.length + " figures are"} marked because no calculation produced ${missing.length === 1 ? "it" : "them"}; treat ${missing.length === 1 ? "it" : "them"} with care.`)
+      : el("p", "figcheck", `Checked: all ${total} ${total === 1 ? "figure matches" : "figures match"} the computed results.`);
+  }
+
   /* ================= the tools, as the AI sees them ================= */
   const TOOLS = {
     describe_columns: a => ({ rows: T.n, columns: (a.columns && a.columns.length ? a.columns.map(n => need(n)) : T.cols).map(colProfile) }),
@@ -264,11 +388,16 @@ const FileChat = (() => {
     run_python: async (a, used) => {
       const code = String(a.code || "").slice(0, 12000); if (!code.trim()) throw new Error("No code was given.");
       const r = await Py.run(code, t => used.say(t + "."), AI.stop && AI.stop.signal), { display, table, ...slim } = r;
+      used.shown = (used.shown || []).concat(display || []);
       (display || []).forEach(d => { try { (d.type === "chart" ? drawChart : drawTable)(d, used.box); if (d.type === "chart") used.charts = (used.charts || 0) + 1; } catch (e) { console.warn("not drawn", e); } });
       if (table && r.table_changed) { await adopt(table, T.name, T.format, true); header(); changeNote(r.table_changed, used.box); }
       if (!r.ok) slim.hint = "Fix the code and call run_python again.";
       return slim;
     },
+    save_file: (a, used) => saveFile(a, used),
+    open_link: (a, used) => openLink(a, used),
+    look_up: a => lookUp(a),
+    remember: a => { if (!Notes.add(a.fact)) throw new Error("Nothing to remember was given."); return { saved: true, note: "Saved in this browser for every chat. The person can see or delete it under Memory in the sidebar." }; },
     make_table: async a => {
       const cols = Array.isArray(a.columns) ? a.columns.map(c => String(c)) : [], rows = (Array.isArray(a.rows) ? a.rows : []).filter(Array.isArray).map(r => cols.map((_, j) => (r[j] === undefined || r[j] === "" ? null : typeof r[j] === "object" && r[j] !== null ? JSON.stringify(r[j]) : r[j])));
       if (!cols.length || !rows.length) throw new Error("make_table needs column names and at least one row.");
@@ -281,7 +410,8 @@ const FileChat = (() => {
     search_document: a => { const hits = search(S.doc, a.query || "", Math.max(1, Math.min(8, a.n || 5))); return hits.length ? { query: a.query, passages: hits.map(h => ({ [S.doc.label]: h.page, text: h.text })) } : { query: a.query, passages: [], note: "Nothing matched. Try other words, or read_pages." }; },
     read_pages: a => { const d = S.doc, from = Math.max(1, Math.min(d.pages.length, a.from | 0 || 1)), to = Math.max(from, Math.min(d.pages.length, a.to | 0 || from)); let text = "", last = from - 1; for (let p = from; p <= to; p++) { const piece = `[${d.label} ${p}]\n${d.pages[p - 1]}\n`; if (text && text.length + piece.length > 5200) break; text += piece; last = p; } if (text.length > 5200) text = text.slice(0, 5200) + " …"; return { [d.label + "s"]: `${from}-${last}`, of: d.pages.length, text }; },
   };
-  const SAYS = { describe_columns: () => "Reading the column profiles", aggregate: a => `Working out the ${a.stat || "count"}${a.measure ? " of " + a.measure : ""}${a.group_by ? " by " + a.group_by : ""}`, get_rows: a => `Reading rows${a.sort_by ? " sorted by " + a.sort_by : ""}`,
+  const SAYS = { save_file: a => `Making the ${String(a.format || "").toUpperCase()} file`, open_link: a => `Opening the data at ${String(a.url || "").replace(/^https?:\/\//, "").slice(0, 60)}`, look_up: a => `Looking up "${String(a.query || "").slice(0, 60)}"`, remember: () => "Saving that to memory",
+    describe_columns: () => "Reading the column profiles", aggregate: a => `Working out the ${a.stat || "count"}${a.measure ? " of " + a.measure : ""}${a.group_by ? " by " + a.group_by : ""}`, get_rows: a => `Reading rows${a.sort_by ? " sorted by " + a.sort_by : ""}`,
     run_test: a => `Running a ${String(a.test || "").replace("_", " ")} test`, search_papers: a => `Searching the research literature for "${String(a.query || "").slice(0, 80)}"`, run_python: a => (a.purpose ? String(a.purpose).replace(/[.\s]+$/, "").slice(0, 110) : "Running Python on your table"), make_table: () => "Turning the picture's table into data", show_chart: a => `Drawing a ${a.kind} chart`, search_document: a => `Searching the document for "${a.query || ""}"`, read_pages: a => `Reading ${S.doc ? S.doc.label : "page"}s ${a.from}${a.to && a.to !== a.from ? "–" + a.to : ""}` };
   /* ---------- research: published papers, from OpenAlex (an open index of scholarly works), searched in the browser ---------- */
   const PAPERS = "https://api.openalex.org/works";
@@ -340,7 +470,7 @@ const FileChat = (() => {
     if (end) end(!(out && out.error) && !(out && out.ok === false)); return out;
   }
   async function runToolInner(name, args, used) {
-    const forKind = name === "search_papers" ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
+    const forKind = ["search_papers", "save_file", "open_link", "look_up", "remember"].includes(name) ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
     if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind === "none" ? "chat: no file is open" : S.kind}.` };
     try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; }
     catch (e) { const r = { error: e && e.message ? e.message : "That could not be worked out." }; if (name === "run_python") used.reads.push({ name, args, r }); return r; }
@@ -422,6 +552,7 @@ const FileChat = (() => {
   async function hostedTurn(question, used, say, live) {
     const file = S.kind === "none" ? { name: "", kind: "none" } : { name: S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name, kind: S.kind, brief: S.brief || (S.brief = brief()) };
     if (S.kind === "image") file.image = { media_type: S.img.type, data: S.img.data };
+    const notes = Notes.all(); if (notes.length) file.memory = notes;
     const lean = () => JSON.stringify({ messages, brief: file.brief || "" }).length;
     const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) }], stop = AI.stop = new AbortController();
     const ROUNDS = S.deep ? 14 : 7;
@@ -702,6 +833,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       wait.hidden = true; await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
       text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
+      if (how === "hosted" && used.reads.length) { try { const fc = checkFigures(text, used, question); if (fc) text.after(fc); } catch (e) { console.warn("figure check", e); } }
       if (note) ai.b.prepend(el("p", "ainote", note));
       if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : HOW_NOTE[how] || HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
@@ -865,6 +997,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     form.onsubmit = e => { e.preventDefault(); if (S.busy) { if (AI.stop) AI.stop.abort(); return; } ask(q.value); };
     q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
     q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(168, q.scrollHeight + 4) + "px"; });
+    Notes.wire();
     if (typeof voiceInput === "function") voiceInput($("#fc-mic"), q, $("#fc-voice"), t => ask(t));
     const sel = $("#fc-brain"); sel.value = S.brain; sel.onchange = () => { S.brain = sel.value; try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
     $("#fc-clear").onclick = () => { if (S.kind) start(S.kind); };
