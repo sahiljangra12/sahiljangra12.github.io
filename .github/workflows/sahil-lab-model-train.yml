@@ -43,6 +43,9 @@ jobs:
         name: Start the run on Kaggle
         run: |
           pip install --quiet kaggle six
+          # Kaggle's newer API tokens (KGAT_...) and its older username + key both work
+          if [ "${KAGGLE_KEY#KGAT_}" != "$KAGGLE_KEY" ]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; mkdir -p ~/.kaggle; printf '%s' "$KAGGLE_KEY" > ~/.kaggle/access_token; chmod 600 ~/.kaggle/access_token
+          else mkdir -p ~/.kaggle; printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_KEY" > ~/.kaggle/kaggle.json; chmod 600 ~/.kaggle/kaggle.json; fi
           kernel="$KAGGLE_USERNAME/sahil-lab-data-ai-training"
           state="$(kaggle kernels status "$kernel" 2>&1 || true)"
           echo "$state"

@@ -23,7 +23,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install --quiet kaggle six huggingface_hub numpy scipy
-      - run: python tools/sahil-lab-data-ai/collect.py
+      - run: |
+          # Kaggle's newer API tokens (KGAT_...) and its older username + key both work
+          if [ "${KAGGLE_KEY#KGAT_}" != "$KAGGLE_KEY" ]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; mkdir -p ~/.kaggle; printf '%s' "$KAGGLE_KEY" > ~/.kaggle/access_token; chmod 600 ~/.kaggle/access_token
+          else mkdir -p ~/.kaggle; printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_KEY" > ~/.kaggle/kaggle.json; chmod 600 ~/.kaggle/kaggle.json; fi
+          python tools/sahil-lab-data-ai/collect.py
       - name: Save the scorecard and the exams
         run: |
           git config user.name "github-actions[bot]"
