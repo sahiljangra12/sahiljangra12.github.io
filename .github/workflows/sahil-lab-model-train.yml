@@ -42,7 +42,7 @@ jobs:
       - if: steps.ready.outputs.go == 'yes'
         name: Start the run on Kaggle
         run: |
-          pip install --quiet kaggle
+          pip install --quiet kaggle six
           kernel="$KAGGLE_USERNAME/sahil-lab-data-ai-training"
           state="$(kaggle kernels status "$kernel" 2>&1 || true)"
           echo "$state"
