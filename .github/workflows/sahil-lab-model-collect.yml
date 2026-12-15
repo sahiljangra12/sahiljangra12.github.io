@@ -27,6 +27,11 @@ jobs:
           # Kaggle's newer API tokens (KGAT_...) and its older username + key both work
           if [ "${KAGGLE_KEY#KGAT_}" != "$KAGGLE_KEY" ]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; mkdir -p ~/.kaggle; printf '%s' "$KAGGLE_KEY" > ~/.kaggle/access_token; chmod 600 ~/.kaggle/access_token
           else mkdir -p ~/.kaggle; printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_KEY" > ~/.kaggle/kaggle.json; chmod 600 ~/.kaggle/kaggle.json; fi
+          # use the name of the account the key belongs to, in case the KAGGLE_USERNAME secret differs from it
+          who="$(kaggle config view 2>/dev/null | sed -n 's/^[- ]*username:[[:space:]]*//p' | head -1)"
+          if [ -z "$who" ] || [ "$who" = "None" ]; then echo "Kaggle did not report the account name; using the KAGGLE_USERNAME secret."
+          elif [ "$who" != "$KAGGLE_USERNAME" ]; then echo "::warning::The KAGGLE_USERNAME secret is not the account's own name ($who); using $who. Update the secret to match."; export KAGGLE_USERNAME="$who"
+          else echo "The KAGGLE_USERNAME secret matches the account."; fi
           python tools/sahil-lab-data-ai/collect.py
       - name: Save the scorecard and the exams
         run: |
