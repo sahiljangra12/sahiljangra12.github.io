@@ -1,0 +1,51 @@
+{
+  "name": "Sahil Lab Data AI",
+  "about": "Data AI Studio's own model: an open Qwen2.5 model fine-tuned by Sahil Lab to answer questions about a visitor's table on their own device. Trained only on code-made examples whose answers are computed, so every label is right; no visitor data and no output of another company's AI.",
+  "data": { "train": 8000, "val": 400, "test": 900, "seed": 20261215 },
+  "graduation": {
+    "min_accuracy": 0.9,
+    "min_tests": 20,
+    "must_beat_base": true,
+    "explain": "A skill graduates when the trained model passes at least 90% of at least 20 test questions of that skill (tables and wordings it never saw in training), and does better than the untrained model. Only graduated skills are answered by Sahil Lab Data AI; everything else still goes to the hosted AI."
+  },
+  "models": [
+    {
+      "key": "1.5b",
+      "label": "Sahil Lab Data AI 1.5B",
+      "base": "Qwen/Qwen2.5-1.5B-Instruct",
+      "licence": "Apache 2.0",
+      "webllm_base": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+      "hf_repo": "sahil-lab-data-ai-1.5b",
+      "download": "about 1 GB",
+      "memory": "about 2 GB of graphics memory",
+      "method": "lora",
+      "train_examples": 8000,
+      "epochs": 2,
+      "learning_rate": 0.0002,
+      "batch_size": 4,
+      "grad_accum": 4,
+      "max_len": 3072,
+      "lora_r": 32,
+      "eval_limit": 900
+    },
+    {
+      "key": "7b",
+      "label": "Sahil Lab Data AI 7B",
+      "base": "Qwen/Qwen2.5-7B-Instruct",
+      "licence": "Apache 2.0",
+      "webllm_base": "Qwen2.5-7B-Instruct-q4f16_1-MLC",
+      "hf_repo": "sahil-lab-data-ai-7b",
+      "download": "about 4.3 GB",
+      "memory": "about 5 GB of graphics memory",
+      "method": "qlora",
+      "train_examples": 3500,
+      "epochs": 1,
+      "learning_rate": 0.0001,
+      "batch_size": 1,
+      "grad_accum": 16,
+      "max_len": 3072,
+      "lora_r": 16,
+      "eval_limit": 450
+    }
+  ]
+}

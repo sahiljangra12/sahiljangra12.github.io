@@ -2,7 +2,7 @@ name: Data AI Studio checks
 on:
   push:
     branches: [main]
-    paths: ["docs/data-ai-studio/**", "tools/data-ai-studio/**", ".github/workflows/data-ai-studio.yml"]
+    paths: ["docs/data-ai-studio/**", "tools/data-ai-studio/**", "tools/sahil-lab-data-ai/**", ".github/workflows/data-ai-studio.yml"]
   workflow_dispatch:
 jobs:
   browser:
@@ -17,10 +17,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
-          pip install --quiet playwright reportlab python-docx pillow pandas openpyxl
+          pip install --quiet playwright reportlab python-docx pillow pandas openpyxl numpy scipy
           python -m playwright install --with-deps chromium
       - run: node tools/data-ai-studio/check_engine.mjs     # the Python analysis engine, in the same Pyodide build the browser loads
       - run: bash tools/data-ai-studio/browser/run.sh       # the studio in a real browser, against a stand-in AI service
+      - run: python3 tools/sahil-lab-data-ai/check_protocol.py   # Sahil Lab Data AI's training data still matches what the studio shows the model
   readers:
     runs-on: ubuntu-latest
     timeout-minutes: 15

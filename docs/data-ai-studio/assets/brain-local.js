@@ -50,7 +50,7 @@ Rules:
         if (!supported() && !window.WEBLLM_STAND_IN) throw Object.assign(new Error("This browser has no WebGPU"), { reason: "nogpu" });
         const lib = window.WEBLLM_STAND_IN || await import("../vendor/web-llm.js");                    // the test suite puts a scripted stand-in here
         if (S.engine) { try { await S.engine.unload(); } catch (e) { /* the old model is dropped either way */ } S.engine = null; }
-        const engine = await lib.CreateMLCEngine(modelId, { initProgressCallback: r => { S.progress = r; if (onProgress) onProgress(r); } });
+        const engine = await lib.CreateMLCEngine(modelId, { appConfig: configFor(modelId, lib), initProgressCallback: r => { S.progress = r; if (onProgress) onProgress(r); } });
         S.engine = engine; S.model = modelId; return true;
       } catch (e) { console.warn("on-device model not loaded", e); S.error = e.reason === "nogpu" ? "nogpu" : /quota|storage/i.test(String(e && e.message)) ? "space" : /memory|device lost|adapter/i.test(String(e && e.message)) ? "memory" : "failed"; S.engine = null; S.model = null; return false; }
       finally { S.loading = null; S.progress = null; }
@@ -58,8 +58,10 @@ Rules:
     return S.loading;
   }
   async function unload() { const e = S.engine; S.engine = null; S.model = null; if (e) { try { await e.unload(); } catch (x) { /* gone either way */ } } }
-  async function cached(modelId) { try { if (window.WEBLLM_STAND_IN) return !!window.WEBLLM_STAND_IN.cached; const lib = await import("../vendor/web-llm.js"); return await lib.hasModelInCache(modelId); } catch (e) { return false; } }
-  async function remove(modelId) { await unload(); try { const lib = window.WEBLLM_STAND_IN || await import("../vendor/web-llm.js"); if (lib.deleteModelAllInfoInCache) await lib.deleteModelAllInfoInCache(modelId); return true; } catch (e) { console.warn(e); return false; } }
+  async function cached(modelId) { try { if (window.WEBLLM_STAND_IN) return !!window.WEBLLM_STAND_IN.cached; const lib = await import("../vendor/web-llm.js"); return await lib.hasModelInCache(modelId, configFor(modelId, lib)); } catch (e) { return false; } }
+  async function remove(modelId) { await unload(); try { const lib = window.WEBLLM_STAND_IN || await import("../vendor/web-llm.js"); if (lib.deleteModelAllInfoInCache) await lib.deleteModelAllInfoInCache(modelId, configFor(modelId, lib)); return true; } catch (e) { console.warn(e); return false; } }
+  /* A model that is not in WebLLM's own list (Sahil Lab Data AI, added by own-model.js) brings its own address. */
+  function configFor(modelId, lib) { const m = MODELS.find(x => x.id === modelId); return m && typeof m.appConfig === "function" ? m.appConfig(lib) : undefined; }
 
   async function generate(messages, signal, onText) {
     let out = "";

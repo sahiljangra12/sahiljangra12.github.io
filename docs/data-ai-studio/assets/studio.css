@@ -469,3 +469,19 @@ a.cite:hover{background:var(--ink);color:var(--on-accent)}
 @media(max-width:600px){.studio .composer-note,.studio.has-file .composer-note{white-space:normal;overflow:visible}}
 .studio.has-file .fmeta p>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .studio.has-file .fmeta p>span:first-child{flex:none}
+
+/* ---------- Sahil Lab Data AI, the studio's own model (own-model.js): its exam, in the on-device panel ---------- */
+.fc-device #fc-device-later{align-self:center;font:500 13px/1.2 var(--body);color:var(--ink3);text-decoration:none}
+.fc-device.own .btn{align-self:center}
+.fc-device #fc-device-later:hover{color:var(--ink);text-decoration:underline}
+.ownscore{flex:1 1 100%;min-width:0;margin:2px 0 0;padding:12px 0 2px;border-top:1px solid var(--line)}
+.ownscore p{margin:0}
+.own-head{font:500 14px/1.4 var(--body);color:var(--ink)}
+.own-head span{color:var(--ink3);font-weight:400}
+.own-exam{margin-top:3px!important;font:400 13px/1.5 var(--body);color:var(--ink2)}
+.own-label{margin-top:10px!important;font:600 11px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.own-skills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.own-skills li{padding:5px 10px;border-radius:999px;border:1px solid var(--line2);font:500 12.5px/1.25 var(--body);color:var(--ink);background:var(--bg);cursor:default}
+.own-skills.not li{color:var(--ink3);border-style:dashed;background:none}
+.fc-device.own{align-items:flex-start}
+@media(max-width:600px){.fc-device{padding:12px 14px}.fc-device .pick{flex:1 1 100%}.fc-device .pick select{flex:1;min-width:0;max-width:100%}.own-skills li{font-size:12px;padding:4px 9px}}

@@ -1,0 +1,12 @@
+{
+ "name": "Sahil Lab Data AI",
+ "about": "Data AI Studio's own model: an open Qwen2.5 model fine-tuned by Sahil Lab to answer questions about a visitor's table on their own device. Trained only on code-made examples whose answers are computed, so every label is right; no visitor data and no output of another company's AI.",
+ "rule": {
+  "min_accuracy": 0.9,
+  "min_tests": 20,
+  "must_beat_base": true,
+  "explain": "A skill graduates when the trained model passes at least 90% of at least 20 test questions of that skill (tables and wordings it never saw in training), and does better than the untrained model. Only graduated skills are answered by Sahil Lab Data AI; everything else still goes to the hosted AI."
+ },
+ "updated": null,
+ "models": []
+}

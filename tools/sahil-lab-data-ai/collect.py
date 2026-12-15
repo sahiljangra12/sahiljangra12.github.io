@@ -1,0 +1,144 @@
+"""Collect a finished training run from Kaggle, publish the model, update the studio's scorecard.
+
+Run by .github/workflows/sahil-lab-model-collect.yml every few hours. It does nothing until a run has finished that has
+not been collected yet. Then:
+
+  1. downloads the run's output (exams, training log, the browser-format model)
+  2. applies the graduation rule (scorecard.py)
+  3. if at least one skill graduated and HF_TOKEN is set: uploads the model to Hugging Face under a new version
+     (a branch named after the run, so visitors' browsers fetch the new weights instead of an old cached copy)
+  4. writes docs/data-ai-studio/model/scorecard.json and keeps the exams in tools/sahil-lab-data-ai/results/
+
+Environment: KAGGLE_USERNAME and KAGGLE_KEY (or KAGGLE_API_TOKEN), HF_TOKEN.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+CARD = ROOT / "docs" / "data-ai-studio" / "model" / "scorecard.json"
+RESULTS = HERE / "results"
+SLUG = "sahil-lab-data-ai-training"
+sys.path.insert(0, str(HERE))
+import scorecard  # noqa: E402
+
+
+def kaggle(*args, check=True):
+    r = subprocess.run(["kaggle", *args], capture_output=True, text=True)
+    if check and r.returncode:
+        raise SystemExit(f"kaggle {' '.join(args)} failed: {r.stderr or r.stdout}")
+    return (r.stdout or "") + (r.stderr or "")
+
+
+def model_card(cfg, m, entry, hf_user):
+    g = entry["graduated"]
+    rows = "\n".join(f"| {v['name']} | {v['tests']} | {v['accuracy']:.0%} | {'' if v['base_accuracy'] is None else format(v['base_accuracy'], '.0%')} | {'yes' if v['graduated'] else 'not yet'} |"
+                     for v in entry["skills"].values())
+    return f"""---
+license: apache-2.0
+base_model: {m['base']}
+tags: [sahil-lab, data-analysis, webllm, mlc-llm, tool-use]
+---
+
+# {m['label']}
+
+{cfg['about']}
+
+Made by [Sahil Lab](https://sahiljangra12.github.io/) for [Data AI Studio](https://sahiljangra12.github.io/data-ai-studio/), where it runs
+inside the visitor's browser with [WebLLM](https://github.com/mlc-ai/web-llm): the visitor's file never leaves their device.
+
+- Base model: [{m['base']}](https://huggingface.co/{m['base']}) (Apache 2.0), fine-tuned with LoRA, then quantised to 4 bits (q4f16_1) for WebGPU.
+- Version: `{entry['version']}`, trained {entry['trained']} on {entry['trained_on']} made-up conversations.
+- It answers by asking the studio's tools for figures (aggregate, get_rows, run_test, show_chart) and copying them; the studio checks
+  every figure in its answer against what the tools returned.
+
+## Exam
+
+{entry['exam']['tests']} questions on tables and wordings it never saw in training, a third of them on kinds of table it never saw.
+Passed: **{entry['exam']['accuracy']:.0%}** (the untrained base model: {'' if entry['exam']['base_accuracy'] is None else format(entry['exam']['base_accuracy'], '.0%')}).
+
+| Skill | Tests | Passed | Base model | Used in the studio |
+|---|---|---|---|---|
+{rows}
+
+{cfg['graduation']['explain']}
+
+Code and data generator: https://github.com/sahiljangra12/sahiljangra12.github.io/tree/main/tools/sahil-lab-data-ai
+"""
+
+
+def publish(m, entry, mlc: Path, cfg):
+    from huggingface_hub import HfApi
+    api = HfApi(token=os.environ["HF_TOKEN"])
+    user = api.whoami()["name"]
+    repo = f"{user}/{m['hf_repo']}"
+    api.create_repo(repo, repo_type="model", exist_ok=True, private=False)
+    entry_for_card = dict(entry, model_url=f"https://huggingface.co/{repo}/resolve/{entry['version']}/")
+    (mlc / "README.md").write_text(model_card(cfg, m, entry_for_card, user))
+    api.upload_folder(repo_id=repo, folder_path=str(mlc), commit_message=f"{m['label']} {entry['version']}")
+    api.create_branch(repo, branch=entry["version"], exist_ok=True)      # the version the studio loads; main always has the newest
+    return user
+
+
+def main():
+    cfg = json.loads((HERE / "config.json").read_text())
+    user = os.environ.get("KAGGLE_USERNAME") or ""
+    if not user or not (os.environ.get("KAGGLE_KEY") or os.environ.get("KAGGLE_API_TOKEN")):
+        print("No Kaggle account set up yet (KAGGLE_USERNAME / KAGGLE_KEY). Nothing to collect.")
+        return
+    kernel = f"{user}/{SLUG}"
+    st = kaggle("kernels", "status", kernel, check=False)
+    print(st.strip())
+    if re.search(r"not found|404", st, re.I):
+        print("No training run has been started yet.")
+        return
+    if not re.search(r"complete|error|cancel", st, re.I):
+        print("The run is still going.")
+        return
+    out = Path("/tmp/sl-collect")
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    kaggle("kernels", "output", kernel, "-p", str(out))
+    run = json.loads((out / "run.json").read_text()) if (out / "run.json").exists() else {}
+    last = RESULTS / "last_collected.json"
+    if run.get("version") and last.exists() and json.loads(last.read_text()).get("version") == run["version"]:
+        print(f"Run {run['version']} was collected already.")
+        return
+    key = run.get("model")
+    m = next((x for x in cfg["models"] if x["key"] == key), None)
+    RESULTS.mkdir(exist_ok=True)
+    last.write_text(json.dumps({k: run.get(k) for k in ("model", "version", "ok", "minutes", "commit", "error")}, indent=1) + "\n")
+    if not m or not run.get("ok") or not (out / "exam.json").exists():
+        print(f"The run did not finish: {run.get('error') or st.strip()}")
+        return
+    dest = RESULTS / key
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in ("exam.json", "exam_base.json", "train_log.json", "run.json"):
+        if (out / f).exists():
+            shutil.copy(out / f, dest / f)
+    exam, base = json.loads((out / "exam.json").read_text()), json.loads((out / "exam_base.json").read_text()) if (out / "exam_base.json").exists() else None
+    log = json.loads((out / "train_log.json").read_text()) if (out / "train_log.json").exists() else None
+    entry = scorecard.build(cfg, m, exam, base, log, run["version"], "", False)
+    hf_user, published = "", False
+    if entry["graduated"] and os.environ.get("HF_TOKEN") and (out / "mlc" / "mlc-chat-config.json").exists():
+        hf_user = publish(m, entry, out / "mlc", cfg)
+        published = True
+    elif not entry["graduated"]:
+        print("No skill reached the graduation rule yet, so this version is not published; the studio keeps what it had.")
+    elif not os.environ.get("HF_TOKEN"):
+        print("HF_TOKEN is not set, so the model could not be published.")
+    entry = scorecard.build(cfg, m, exam, base, log, run["version"], hf_user, published)
+    if published or not CARD.exists() or not any(x.get("key") == key and x.get("published") for x in json.loads(CARD.read_text()).get("models", [])):
+        scorecard.merge(CARD, cfg, entry)
+    print(f"{m['label']} {run['version']}: {entry['exam']['accuracy']} overall; graduated: {', '.join(entry['graduated']) or 'none yet'}; published: {published}")
+
+
+if __name__ == "__main__":
+    main()

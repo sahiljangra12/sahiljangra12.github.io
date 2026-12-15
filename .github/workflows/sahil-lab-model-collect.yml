@@ -1,0 +1,38 @@
+name: Sahil Lab Data AI · collect
+# Every few hours: if a Kaggle training run has finished, publish the model to Hugging Face (only when at least one
+# skill passed its exam), and update docs/data-ai-studio/model/scorecard.json, which tells the studio what to use.
+# Needs KAGGLE_USERNAME, KAGGLE_KEY and HF_TOKEN (see tools/sahil-lab-data-ai/README.md).
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: sahil-lab-model-collect
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet kaggle huggingface_hub numpy scipy
+      - run: python tools/sahil-lab-data-ai/collect.py
+      - name: Save the scorecard and the exams
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data-ai-studio/model/scorecard.json tools/sahil-lab-data-ai/results 2>/dev/null || true
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -m "Sahil Lab Data AI: new exam results"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main      # someone else pushed first
+          done
+          exit 1

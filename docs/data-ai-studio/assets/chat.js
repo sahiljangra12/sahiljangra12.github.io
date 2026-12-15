@@ -600,7 +600,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
   const hostedNote = (used, picture) => (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "Every figure was computed in your browser by the Python code below, which the AI wrote; the AI then worded the answer. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
-  const HOW_NOTE = { local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
+  const HOW_NOTE = { local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
     if (kind === "none") return { none: true };
     const BIG = 60e6, f = kind === "document" ? S.doc.file : kind === "image" ? S.img.file : T.file;
@@ -680,12 +680,17 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const ty = typer(s => { text.classList.add("typing"); text.replaceChildren(mdLite(s)); scrollDown(); }), live = s => { ty.set(s); if (s) wait.hidden = true; };
     let res = null, how = "", note = "";
     try {
-      const brain = S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
+      /* Data AI mode: a question Sahil Lab Data AI has passed its exam on goes to it first, on this device (own-model.js) */
+      const ownSkill = S.brain === "auto" && S.kind === "table" && !S.research && !S.deep && AI.local && AI.local.ready() && typeof OWN !== "undefined" ? OWN.covers(AI.local.S.model, question) : null;
+      const brain = ownSkill ? "own" : S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
       if (S.kind === "none" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Questions without a file, and research with published papers, need the hosted AI. Set **Who answers** to Data AI, or attach a file to use the built-in reader." : "The AI is resting just now, so questions without a file cannot be answered. Attach a file to use the built-in reader, or try again a little later.", next: [] }; how = "none"; }
       else if (S.kind === "image" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Reading a picture needs the hosted AI. Set **Who answers** to Data AI and ask again." : "The AI is resting just now, and a picture can only be read by it. Please try again a little later.", next: [] }; how = "none"; }
       else if (brain === "hosted") { try { res = await hostedTurn(question, used, say, live); how = "hosted"; } catch (e) { if (e.reason === "stopped") throw e; if (e.reason === "budget" || e.reason === "off") S.can = Promise.resolve(false);
           if (S.kind === "image" || S.kind === "none") { viz.replaceChildren(); text.replaceChildren(); const what = S.kind === "image" ? "a picture can only be read by it" : "questions without a file need it"; res = { text: e.reason === "budget" ? `The AI's allowance for today is used up, and ${what}. Please try again tomorrow.` : "The AI could not answer just now. Please try again in a moment.", next: [] }; how = "none"; }
           else { note = e.reason === "budget" ? "The AI's allowance for today is used up, so this was read straight from your file." : "The AI could not answer just now, so this was read straight from your file."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); if (AI.local && AI.local.ready()) { try { res = await localTurn(question, used, say, live); how = "local"; note = ""; } catch (x) { if (x.reason === "stopped") throw x; } } } }
+      } else if (brain === "own") { try { res = await localTurn(question, used, say, live); how = "own"; } catch (e) { if (e.reason === "stopped") throw e;
+          viz.replaceChildren(); used.reads = []; text.replaceChildren();               // it could not back every figure: the hosted AI answers instead
+          if (await serviceCan()) { try { say("Asking the hosted AI instead."); res = await hostedTurn(question, used, say, live); how = "hosted"; note = "Sahil Lab Data AI could not back every figure with your file, so the hosted AI answered this one."; } catch (x) { if (x.reason === "stopped") throw x; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } } }
       } else if (brain === "local") { try { res = await localTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
       if (!res) {
         if (S.brain === "local" && !(AI.local && AI.local.ready())) note = "The on-device model is not turned on yet, so this was read straight from your file.";
@@ -698,7 +703,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
       text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (note) ai.b.prepend(el("p", "ainote", note));
-      if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : how === "local" ? HOW_NOTE.local : HOW_NOTE.builtin));
+      if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : HOW_NOTE[how] || HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
       const turn = { q: question, a: res.text, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
       S.log.push(turn); actions(ai, turn, used); persist();
@@ -714,18 +719,40 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const set = (t, on) => { b.textContent = t; b.classList.toggle("on", !!on); };
     if (S.brain === "builtin") return set("Built-in answers only. Nothing leaves your browser.", true);
     if (S.brain === "local") return set(AI.local && AI.local.ready() ? "The on-device model answers. Nothing leaves your device." : "Turn on the on-device model below. Until then, built-in answers.", AI.local && AI.local.ready());
+    const own = AI.local && AI.local.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
     set("Checking the AI service.");
-    serviceCan().then(on => set(on ? "AI on · only results leave your browser" : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
+    serviceCan().then(on => set(on ? (own ? "AI on · Sahil Lab Data AI answers on this device when it can" : "AI on · only results leave your browser") : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
+  }
+  /* What the chosen Sahil Lab Data AI version passed in its exam: the kinds of question it is trusted with, and not yet */
+  function ownScore(m) {
+    const box = $("#fc-own"); if (!box) return; box.hidden = !(m && m.own); if (box.hidden) return;
+    const pct = x => (typeof x === "number" ? Math.round(x * 100) + "%" : "–"), sk = Object.entries(m.skills || {}), on = sk.filter(([, v]) => v.graduated), off = sk.filter(([, v]) => !v.graduated);
+    const when = /^\d{4}-\d{2}-\d{2}$/.test(m.trained || "") ? new Date(m.trained + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const head = el("p", "own-head"); head.append(el("b", "", m.name), el("span", "", `${when ? " · trained " + when : ""} · ${m.licence}`)); head.title = `Version ${m.version}`;
+    const exam = el("p", "own-exam", `Passed ${pct(m.exam.accuracy)} of its exam${typeof m.exam.base_accuracy === "number" ? ` (before training: ${pct(m.exam.base_accuracy)})` : ""}, on tables and questions it never saw in training.`);
+    const chipsOf = (list, cls) => { const ul = el("ul", "own-skills " + cls); list.forEach(([, v]) => { const li = el("li", "", v.name); li.title = `${pct(v.accuracy)} of ${v.tests} test questions`; ul.append(li); }); return ul; };
+    box.replaceChildren(head, exam, el("p", "own-label", "Answers on this device"), chipsOf(on, "yes"));
+    if (off.length) box.append(el("p", "own-label", "Still goes to the hosted AI"), chipsOf(off, "not"));
   }
   function deviceBox() {
-    const box = $("#fc-device"), L = AI.local; box.hidden = S.brain !== "local"; if (box.hidden || !L) return;
-    const sel = $("#fc-model"), note = $("#fc-device-note"), goB = $("#fc-device-go"), bar = $("#fc-bar");
-    if (!sel.options.length) L.MODELS.forEach(m => sel.append(new Option(`${m.name} (${m.size})`, m.id)));
-    if (!L.supported()) { note.textContent = "This browser has no WebGPU, which the on-device model needs. Chrome and Edge on a computer have it; so does Safari 26."; goB.hidden = true; return; }
-    if (L.ready()) { note.textContent = `${(L.MODELS.find(m => m.id === L.S.model) || {}).name || "The model"} is on. Questions stay on this device.`; goB.hidden = true; return; }
-    note.textContent = "A small open model is downloaded once from Hugging Face and kept in this browser. Free, private, slower than the hosted AI."; goB.hidden = false;
-    goB.onclick = async () => { goB.disabled = true; bar.hidden = false; const ok = await L.load(sel.value, r => { bar.firstChild.style.width = Math.round((r.progress || 0) * 100) + "%"; note.textContent = r.text || "Downloading."; }); bar.hidden = true; goB.disabled = false; if (!ok) note.textContent = L.S.error === "space" ? "Not enough storage space in this browser for the model." : L.S.error === "memory" ? "The graphics chip ran out of memory. Try the smaller model." : "The model could not be loaded. Try again, or use the hosted AI."; deviceBox(); badge(); };
+    const box = $("#fc-device"), L = AI.local; if (!box) return;
+    const own = typeof OWN !== "undefined" ? OWN.models() : [], vers = own.map(m => m.version).join(",");
+    let dismissed = false; try { dismissed = localStorage.getItem("own-model-later") === vers; } catch (e) { /* show it */ }
+    const ownMode = S.brain === "auto" && S.kind === "table" && own.length > 0 && !dismissed && !!L;
+    box.hidden = !L || !(S.brain === "local" || ownMode); box.classList.toggle("own", ownMode); if (box.hidden) return;
+    const sel = $("#fc-model"), note = $("#fc-device-note"), goB = $("#fc-device-go"), bar = $("#fc-bar"), later = $("#fc-device-later");
+    const list = ownMode ? L.MODELS.filter(m => m.own) : L.MODELS;
+    if ([...sel.options].map(o => o.value).join() !== list.map(m => m.id).join()) { const keep = sel.value; sel.replaceChildren(...list.map(m => new Option(`${m.name} (${m.size})`, m.id))); if (list.some(m => m.id === keep)) sel.value = keep; }
+    sel.onchange = () => ownScore(L.MODELS.find(m => m.id === sel.value));
+    later.hidden = !ownMode; later.onclick = () => { try { localStorage.setItem("own-model-later", vers); } catch (e) { /* hidden for now only */ } box.hidden = true; };
+    const current = L.ready() ? L.MODELS.find(m => m.id === L.S.model) : null;
+    ownScore(current && current.own ? current : L.MODELS.find(m => m.id === sel.value));
+    if (!L.supported()) { note.textContent = ownMode ? "Sahil Lab Data AI runs on this device's graphics chip through WebGPU, which this browser does not have. Chrome and Edge on a computer have it; so does Safari 26. Data AI answers as usual." : "This browser has no WebGPU, which the on-device model needs. Chrome and Edge on a computer have it; so does Safari 26."; goB.hidden = true; return; }
+    if (L.ready() && (!ownMode || (current && current.own))) { note.textContent = current && current.own ? (ownMode ? `${current.name} is on. It answers the kinds of question below on this device, and Data AI answers the rest.` : `${current.name} is on. Questions stay on this device.`) : `${(current || {}).name || "The model"} is on. Questions stay on this device.`; goB.hidden = true; later.hidden = true; return; }
+    note.textContent = ownMode ? "Sahil Lab's own model can answer many questions about your table right here: your table never leaves this device. It downloads once from Hugging Face and is kept in this browser." : "A small open model is downloaded once from Hugging Face and kept in this browser. Free, private, slower than the hosted AI."; goB.hidden = false;
+    goB.onclick = async () => { goB.disabled = true; bar.hidden = false; const ok = await L.load(sel.value, r => { bar.firstChild.style.width = Math.round((r.progress || 0) * 100) + "%"; note.textContent = r.text || "Downloading."; }); bar.hidden = true; goB.disabled = false; if (!ok) note.textContent = L.S.error === "space" ? "Not enough storage space in this browser for the model." : L.S.error === "memory" ? "The graphics chip ran out of memory. Try the smaller model." : "The model could not be loaded. Try again, or use the hosted AI."; else deviceBox(); badge(); };
   }
+  addEventListener("own-model-ready", () => { deviceBox(); badge(); });
 
   /* ================= opening ================= */
   const ICON = { none: "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.5 4.5M8 10.5h5M10.5 8v5", document: "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4M9 12h6M9 15.5h6", table: "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13", image: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.5-2.5 5 5M15.5 9.2a.9.9 0 1 0 0 .01" };

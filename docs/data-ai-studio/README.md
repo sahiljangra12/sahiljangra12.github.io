@@ -40,7 +40,8 @@ Two switches sit in the message box and are remembered in the browser. **Researc
 | Choice | What it is | What leaves the browser |
 |---|---|---|
 | Data AI (default) | Claude, through the Data AI service run by Open Data Company (`open-data-ai.netlify.app`, its `ai/` folder, `mode: "file"`) | A brief of the file (column profiles and four sample rows, or a document's opening and outline; a short document whole), then only what each tool or Python step returns. A picture is the exception: it is sent whole, because reading it needs the model, and the page says so first |
-| On this device | A small open model run by WebLLM on the device's GPU | Nothing |
+| Sahil Lab Data AI (in Data AI mode, once turned on) | The studio's own model: an open Qwen2.5 model fine-tuned by Sahil Lab (`tools/sahil-lab-data-ai/`), run by WebLLM on the device's GPU. It answers only the kinds of question it passed its exam on (`model/scorecard.json`); the hosted AI answers the rest, and any answer whose figures do not match the file | Nothing, for the questions it answers |
+| On this device | A small open model run by WebLLM on the device's GPU (Sahil Lab Data AI first, when published) | Nothing |
 | Built-in, no AI | Rules over the file for common questions; BM25 search for documents | Nothing |
 
 The model never sees the table. It asks for tools (`describe_columns`, `aggregate`, `get_rows`, `run_test`, `show_chart`,
@@ -73,6 +74,7 @@ visitor's data, not a formal sandbox. A run is stopped after a minute, or when t
 | `assets/history.js` | The sidebar and saved chats. A chat is kept in the browser's IndexedDB with its file (up to 60 MB) once its first question is answered; the 40 most recent are kept. Opening one reads the file again and replays each answer's steps (the same tools and Python code), so charts, tables and table changes come back without any AI call |
 | `assets/pyengine.js`, `assets/py-worker.js`, `assets/engine.py` | The Python analysis engine: the page's side, the worker, and the Python that checks and runs the code |
 | `assets/analyse.js` | Reading a table, the column profile and the nine analysis tools |
+| `assets/own-model.js`, `model/scorecard.json` | Sahil Lab Data AI, the studio's own model: reads its exam results, adds published versions to the on-device models, and says which questions it may answer. The scorecard is written by the training pipeline (`tools/sahil-lab-data-ai/`) |
 | `assets/readers.js`, `stats.js`, `charts.js`, `brain-local.js`, `core.js` | File readers, statistics, charts, the on-device model, small helpers (from Open Data Company) |
 | `assets/site.css`, `assets/studio.css` | Styles: the shared design, and this app's professional look: monochrome, dark by default (the sun button switches to light), sidebar of chats, a message box holding attach, Research, Deep, who answers, voice and send, and a live list of steps while it works |
 | `img/logo.svg`, `img/logo-dark.svg`, `img/icon.svg` | Data AI Studio's own mark (an orbit around rising bars, with one point in orbit) in one colour, for light and dark; it is tinted to the text colour in the page. The tab and app icons are the white mark on a black tile |

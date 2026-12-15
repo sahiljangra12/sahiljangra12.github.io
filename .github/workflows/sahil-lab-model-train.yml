@@ -1,0 +1,71 @@
+name: Sahil Lab Data AI · train
+# Starts a training run of Sahil Lab Data AI on a free Kaggle GPU (T4). The run takes a few hours; when it finishes,
+# "Sahil Lab Data AI · collect" publishes the model and updates the studio's scorecard.
+# Needs the repository secrets KAGGLE_USERNAME and KAGGLE_KEY (see tools/sahil-lab-data-ai/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Which model to train"
+        type: choice
+        options: ["1.5b", "7b"]
+        default: "1.5b"
+  schedule:
+    - cron: "23 7 * * 0"      # Sundays: the 1.5B model (about 4 hours of Kaggle's 30 free GPU hours a week)
+    - cron: "23 7 * * 3"      # Wednesdays: the 7B model (about 7 hours)
+permissions:
+  contents: read
+concurrency: sahil-lab-model-train
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      MODEL: ${{ github.event.schedule == '23 7 * * 3' && '7b' || inputs.model || '1.5b' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Kaggle account is set up
+        id: ready
+        run: |
+          if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_KEY" ]; then
+            echo "::notice::Add the KAGGLE_USERNAME and KAGGLE_KEY secrets to start training (tools/sahil-lab-data-ai/README.md)."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.go == 'yes'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.ready.outputs.go == 'yes'
+        name: Start the run on Kaggle
+        run: |
+          pip install --quiet kaggle
+          kernel="$KAGGLE_USERNAME/sahil-lab-data-ai-training"
+          state="$(kaggle kernels status "$kernel" 2>&1 || true)"
+          echo "$state"
+          if echo "$state" | grep -qiE "running|queued"; then
+            echo "::notice::A training run is still going on Kaggle; not starting another."
+            exit 0
+          fi
+          mkdir -p /tmp/push
+          sed "s/^MODEL_KEY = \".*\"/MODEL_KEY = \"$MODEL\"/" tools/sahil-lab-data-ai/kaggle_job.py > /tmp/push/kaggle_job.py
+          cat > /tmp/push/kernel-metadata.json <<EOF
+          {
+            "id": "$kernel",
+            "title": "Sahil Lab Data AI training",
+            "code_file": "kaggle_job.py",
+            "language": "python",
+            "kernel_type": "script",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true,
+            "dataset_sources": [],
+            "kernel_sources": [],
+            "competition_sources": []
+          }
+          EOF
+          kaggle kernels push -p /tmp/push --accelerator NvidiaTeslaT4 --timeout 41400
+          echo "::notice::Training of the $MODEL model started on Kaggle: https://www.kaggle.com/code/$kernel"

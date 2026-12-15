@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Convert a trained model (train.py's merged/ folder) into the 4-bit format WebLLM runs in the browser.
+#
+# The browser reuses WebLLM's ready-built program for the base model (for example Qwen2-1.5B-Instruct-q4f16_1_cs1k), so
+# only the weights and the chat settings are made here, with the same quantisation (q4f16_1), context window (4096)
+# and prefill chunk (1024) as that program.
+#
+#   bash export_mlc.sh runs/1.5b/merged runs/1.5b/mlc
+set -euo pipefail
+src="$1"; out="$2"
+python -m pip install --quiet --pre -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
+mkdir -p "$out"
+python -m mlc_llm convert_weight "$src" --quantization q4f16_1 --device cpu -o "$out"
+python -m mlc_llm gen_config "$src" --quantization q4f16_1 --conv-template qwen2 \
+  --context-window-size 4096 --prefill-chunk-size 1024 -o "$out"
+# the studio sends its own system prompt, so the model must not add one of its own
+python - "$out/mlc-chat-config.json" <<'PY'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p))
+c.setdefault("conv_template", {})
+if isinstance(c["conv_template"], dict):
+    c["conv_template"]["system_message"] = ""
+c["temperature"] = 0; c["top_p"] = 1
+json.dump(c, open(p, "w"), indent=2)
+PY
+ls -la "$out" | head -20
+du -sh "$out"
