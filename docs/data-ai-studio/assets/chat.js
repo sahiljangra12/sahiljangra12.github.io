@@ -431,7 +431,10 @@ const FileChat = (() => {
 
   /* ================= everyday answers: live weather (Open-Meteo) and exchange rates (Frankfurter, ECB rates), read in the browser ================= */
   const WX = { 0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "freezing fog", 51: "light drizzle", 53: "drizzle", 55: "heavy drizzle", 56: "freezing drizzle", 57: "heavy freezing drizzle", 61: "light rain", 63: "rain", 65: "heavy rain", 66: "freezing rain", 67: "heavy freezing rain", 71: "light snow", 73: "snow", 75: "heavy snow", 77: "snow grains", 80: "light showers", 81: "showers", 82: "heavy showers", 85: "snow showers", 86: "heavy snow showers", 95: "thunderstorm", 96: "thunderstorm with hail", 99: "thunderstorm with heavy hail" };
-  const here = () => new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("no location")); navigator.geolocation.getCurrentPosition(p => ok({ latitude: +p.coords.latitude.toFixed(3), longitude: +p.coords.longitude.toFixed(3), name: "your location" }), () => no(new Error("no location")), { timeout: 9000, maximumAge: 600000 }); });
+  const gps = () => new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("no location")); navigator.geolocation.getCurrentPosition(p => ok({ latitude: +p.coords.latitude.toFixed(3), longitude: +p.coords.longitude.toFixed(3), name: "your location" }), () => no(new Error("no location")), { timeout: 9000, maximumAge: 600000 }); });
+  const here = async () => { try { return await gps(); } catch (e) {                    // location blocked: the approximate city of the internet connection instead
+    const g = await getJSON("https://get.geojs.io/v1/ip/geo.json"); if (!g || !g.latitude) throw new Error("no location");
+    return { latitude: +(+g.latitude).toFixed(2), longitude: +(+g.longitude).toFixed(2), name: `${[g.city, g.region, g.country].filter(Boolean).join(", ")} (approximate, from the internet connection)` }; } };
   async function getWeather(a) {
     let at; const place = String(a.place || "").trim().slice(0, 100);
     const named = p => { const w = dbNorm(p.split(",")[0]); return !!w && (dbNorm(S.lastQ || "").includes(w) || Notes.all().some(n => dbNorm(n).includes(w))); };
