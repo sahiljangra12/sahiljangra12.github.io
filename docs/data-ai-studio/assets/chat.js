@@ -362,8 +362,13 @@ const FileChat = (() => {
     const val = v => (typeof v === "number" ? (isFinite(v) ? v : null) : v !== null && v !== undefined && String(v).trim() !== "" && isFinite(+v) ? +v : null);
     const num = columns.filter(c => !["code", "country", "year"].includes(c) && rows.some(r => val(r[ci(c)]) !== null));
     const filled = c => rows.filter(r => val(r[ci(c)]) !== null).length;
-    const rank = c => { const k = KEY_MEASURES.findIndex(x => c === x || c.startsWith(x)); return k < 0 ? 100 + (1 - filled(c) / rows.length) : k; };
-    const pick = num.filter(c => filled(c) >= 3).sort((p, q) => rank(p) - rank(q)).slice(0, 8);
+    const minor = c => /growth|_abs$|_prct$|_luc|including_luc|cumulative|share_global|per_gdp|per_unit|_change/.test(c);
+    const rank = c => { const k = KEY_MEASURES.findIndex(x => c === x || c.startsWith(x)); return (k < 0 ? 100 + (1 - filled(c) / rows.length) : k) + (minor(c) ? 200 : 0); };
+    const seen = new Set(), pick = [];
+    for (const c of num.filter(c => filled(c) >= 3).sort((p, q) => rank(p) - rank(q))) {          // a varied set: one column for each kind of measure
+      const kind = (guide[c] || c).toLowerCase().replace(/\(.*?\)/g, "").replace(/per capita|per person|share of|annual|total/g, "").replace(/[^a-z]+/g, " ").trim().split(" ").slice(0, 2).join(" ");
+      if (seen.has(kind) && pick.length < num.length) continue; seen.add(kind); pick.push(c); if (pick.length === 8) break;
+    }
     const out = pick.map(c => {
       const pts = rows.map(r => [val(r[yi]), val(r[ci(c)])]).filter(p => p[0] !== null && p[1] !== null).sort((p, q) => p[0] - q[0]); if (!pts.length) return null;
       const last = pts[pts.length - 1], back = [...pts].reverse().find(p => p[0] <= last[0] - 10) || pts[0];
