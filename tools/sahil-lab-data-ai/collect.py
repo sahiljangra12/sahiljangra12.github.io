@@ -118,6 +118,9 @@ def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = "
             dest = RESULTS / key
             dest.mkdir(parents=True, exist_ok=True)
             shutil.copy(out / "run.json", dest / "last_unfinished_run.json")
+            for f in ("exam.json", "train_log.json"):          # an exam taken before a later step failed is still worth keeping
+                if (out / f).exists():
+                    shutil.copy(out / f, dest / f"last_unfinished_{f}")
             if (out / "exam_base.json").exists() and not (dest / "exam_base.json").exists():
                 shutil.copy(out / "exam_base.json", dest / "exam_base.json")
                 print("Kept the base model's exam, so the next run can skip it.")
