@@ -17,6 +17,8 @@ if [ ! -x "$env/bin/python" ]; then
   "$env/bin/pip" install --quiet torch --index-url https://download.pytorch.org/whl/cpu
   "$env/bin/pip" install --quiet --pre -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
 fi
+# MLC's weight loaders pass a TVM dtype object to NumPy's astype, which NumPy rejects; give them the type's name
+grep -rl "astype(dtype)" "$env"/lib/python*/site-packages/mlc_llm 2>/dev/null | xargs -r sed -i 's/\.astype(dtype)/.astype(str(dtype))/g' || true
 mlc="$env/bin/python -m mlc_llm"
 mkdir -p "$out"
 # Newer transformers saves rope_theta inside "rope_parameters"; MLC reads it from the top level of config.json
