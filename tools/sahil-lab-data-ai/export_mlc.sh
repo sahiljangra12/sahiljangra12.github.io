@@ -15,7 +15,7 @@ env="${MLC_ENV:-/tmp/mlc-env}"
 device=cpu
 if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then device=cuda; fi
 if [ ! -x "$env/bin/python" ]; then
-  python -m venv "$env"
+  python -m venv "$env" 2>/dev/null || { rm -rf "$env"; python -m pip install --quiet virtualenv && python -m virtualenv --quiet "$env"; }   # Kaggle's Python has no ensurepip
   "$env/bin/pip" install --quiet --upgrade pip
   "$env/bin/pip" install --quiet numpy safetensors psutil tqdm requests transformers tokenizers sentencepiece tiktoken shortuuid prompt_toolkit fastapi uvicorn openai
   "$env/bin/pip" install --quiet torch --index-url https://download.pytorch.org/whl/cpu
