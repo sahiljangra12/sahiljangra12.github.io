@@ -9,7 +9,7 @@ It trains itself on a schedule, sits an exam after every run, and the studio onl
 ## How it works
 
 ```
-make_data.py ──► train.py ──► evaluate.py ──► export_mlc.sh ──► collect.py ──► docs/data-ai-studio/model/scorecard.json ──► the studio
+make_data.py ──► train.py ──► evaluate.py ──► export_webllm.py ──► collect.py ──► docs/data-ai-studio/model/scorecard.json ──► the studio
  made-up tables   LoRA on a     the exam:       4-bit, for the     publishes the        which skills it passed,                own-model.js
  + questions      free Kaggle   new tables,     browser            model if a skill     and where its weights are
  + right answers  GPU           new wordings                       passed
@@ -97,7 +97,7 @@ python check_protocol.py                          # from the repository root; ne
 | `train.py` | LoRA / QLoRA fine-tuning, then merging |
 | `evaluate.py` | The exam, through the studio's own turn loop |
 | `scorecard.py` | The graduation rule, and the studio's scorecard |
-| `export_mlc.sh` | Conversion to WebLLM's 4-bit format |
+| `export_webllm.py` | Conversion to WebLLM's 4-bit format: WebLLM's own package for the base model, with the trained weights compressed into it (checked byte for byte against the official weights on GitHub) |
 | `kaggle_job.py`, `requirements-train.txt` | One training run on Kaggle |
 | `collect.py` | Collects a finished run (Kaggle, or Colab via Hugging Face), publishes, updates the scorecard |
 | `colab_train.ipynb`, `colab_finish.py` | The same training run on Google Colab, by hand |

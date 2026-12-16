@@ -1,0 +1,187 @@
+"""Write a trained model in WebLLM's 4-bit format (q4f16_1), without MLC's compiler.
+
+WebLLM's official package for the base model (for example mlc-ai/Qwen2.5-1.5B-Instruct-q4f16_1-MLC) already has
+everything the browser needs: the chat settings, the tokenizer and the list of weight tensors with their names, shapes
+and places in the shard files (tensor-cache.json). A fine-tuned model has exactly the same architecture, so this takes
+that package and replaces only the numbers: every weight of the trained model is compressed to 4 bits the way MLC's
+q4f16_1 does it (groups of 32 along each row, a float16 scale per group, eight 4-bit values per uint32) and written
+into the same places. Norms and biases stay float16.
+
+    python export_webllm.py --model runs/1.5b/merged --base Qwen2.5-1.5B-Instruct-q4f16_1-MLC --out runs/1.5b/mlc
+    python export_webllm.py --verify Qwen/Qwen2.5-0.5B-Instruct --base Qwen2.5-0.5B-Instruct-q4f16_1-MLC   # the original weights must give the official bytes
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import numpy as np
+
+GROUP, PER_WORD, MAX_INT = 32, 8, 7          # q4f16_1: 32 values per scale, 8 four-bit values per uint32, values -7..7 stored as 0..14
+ROUNDING = "half_away"                        # how a value exactly halfway is rounded; --verify checks it against MLC
+
+
+def fetch_base(base: str, dest: Path, with_shards: bool = False) -> Path:
+    """Download WebLLM's official package for the base model (settings, tokenizer, tensor list; the weights only if asked)."""
+    from huggingface_hub import snapshot_download
+    pats = ["*.json", "*.txt", "*.model", "tokenizer*", "merges.txt", "vocab.json"] + (["*.bin"] if with_shards else [])
+    return Path(snapshot_download(f"mlc-ai/{base}", local_dir=str(dest), allow_patterns=pats))
+
+
+def load_weights(src: str) -> dict:
+    """Every tensor of a Hugging Face model (folder or hub id), as float32 numpy arrays."""
+    import torch
+    from safetensors.torch import load_file
+    p = Path(src)
+    if not p.exists():
+        from huggingface_hub import snapshot_download
+        p = Path(snapshot_download(src, allow_patterns=["*.safetensors", "*.json"]))
+    out = {}
+    for f in sorted(p.glob("*.safetensors")):
+        for k, v in load_file(str(f)).items():
+            out[k] = v.to(torch.float32).numpy()
+    return out
+
+
+def quantize(w: np.ndarray, rounding: str = None):
+    """q4f16_1 of a [N, K] weight: returns (q_weight uint32 [N, K/8], q_scale float16 [N, K/32])."""
+    rounding = rounding or ROUNDING
+    w = w.astype(np.float16)
+    n, k = w.shape
+    g = w.reshape(n, k // GROUP, GROUP)
+    max_abs = np.abs(g).max(axis=2, keepdims=True)
+    scale = (max_abs / np.float16(MAX_INT)).astype(np.float16)
+    safe = np.where(scale == 0, np.float16(1), scale)
+    x = (g / safe).astype(np.float16).astype(np.float32)
+    r = np.floor(np.abs(x) + 0.5) * np.sign(x) if rounding == "half_away" else np.rint(x)
+    q = np.clip(r + MAX_INT, 0, 2 * MAX_INT).astype(np.uint32).reshape(n, k // PER_WORD, PER_WORD)
+    packed = np.zeros((n, k // PER_WORD), dtype=np.uint32)
+    for j in range(PER_WORD):
+        packed |= q[:, :, j] << np.uint32(4 * j)
+    return packed, scale.reshape(n, k // GROUP)
+
+
+def source_for(name: str, W: dict) -> np.ndarray:
+    """The trained tensor that a WebLLM tensor is made from (MLC fuses q/k/v and gate/up)."""
+    m = re.match(r"(.*)\.(q_weight|q_scale)$", name)
+    base = m.group(1) if m else name
+    L = re.match(r"model\.layers\.(\d+)\.(.*)", base)
+    if L:
+        pre, rest = f"model.layers.{L.group(1)}.", L.group(2)
+        if rest == "self_attn.c_attn":
+            return np.concatenate([W[pre + f"self_attn.{x}_proj.weight"] for x in "qkv"], axis=0)
+        if rest == "self_attn.c_attn.bias":
+            return np.concatenate([W[pre + f"self_attn.{x}_proj.bias"] for x in "qkv"], axis=0)
+        if rest == "mlp.gate_up_proj":
+            return np.concatenate([W[pre + "mlp.gate_proj.weight"], W[pre + "mlp.up_proj.weight"]], axis=0)
+        if pre + rest + ".weight" in W and m:
+            return W[pre + rest + ".weight"]
+        if pre + rest in W:
+            return W[pre + rest]
+    if base == "lm_head" and "lm_head.weight" not in W:
+        return W["model.embed_tokens.weight"]                     # tied embeddings
+    for cand in (base + ".weight", base):
+        if cand in W:
+            return W[cand]
+    raise KeyError(f"no trained tensor for WebLLM tensor {name}")
+
+
+def tensor_for(rec: dict, W: dict, cache: dict, rounding=None) -> np.ndarray:
+    name = rec["name"]
+    m = re.match(r"(.*)\.(q_weight|q_scale)$", name)
+    if m:
+        key = m.group(1)
+        if key not in cache:
+            cache.clear()                                         # weight and scale come in pairs: keep one pair at a time
+            cache[key] = quantize(source_for(name, W), rounding)
+        arr = cache[key][0 if m.group(2) == "q_weight" else 1]
+    else:
+        arr = source_for(name, W).astype(np.dtype(rec["dtype"]))
+    if list(arr.shape) != list(rec["shape"]) or str(arr.dtype) != rec["dtype"]:
+        raise ValueError(f"{name}: made {list(arr.shape)} {arr.dtype}, WebLLM wants {rec['shape']} {rec['dtype']}")
+    return arr
+
+
+def write(W: dict, base_dir: Path, out: Path, rounding=None):
+    """The shard files of tensor-cache.json, filled with the trained model's tensors."""
+    cache_file = next(f for f in ("tensor-cache.json", "ndarray-cache.json") if (base_dir / f).exists())
+    tc = json.loads((base_dir / cache_file).read_text())
+    out.mkdir(parents=True, exist_ok=True)
+    cache = {}
+    for shard in tc["records"]:
+        buf = bytearray(shard["nbytes"])
+        for rec in shard["records"]:
+            if rec.get("format", "raw") != "raw":
+                raise ValueError(f"{rec['name']}: format {rec.get('format')} is not handled")
+            b = np.ascontiguousarray(tensor_for(rec, W, cache, rounding)).tobytes()
+            assert len(b) == rec["nbytes"], rec["name"]
+            buf[rec["byteOffset"]:rec["byteOffset"] + len(b)] = b
+        (out / shard["dataPath"]).write_bytes(bytes(buf))
+    for f in base_dir.iterdir():                                  # settings, tokenizer and the tensor list, as they are
+        if f.is_file() and not f.name.endswith(".bin") and not f.name.startswith("."):
+            shutil.copy(f, out / f.name)
+    cfg_path = out / "mlc-chat-config.json"
+    c = json.loads(cfg_path.read_text())
+    if isinstance(c.get("conv_template"), dict):
+        c["conv_template"]["system_message"] = ""                 # the studio sends its own system prompt
+    c["temperature"], c["top_p"] = 0, 1
+    cfg_path.write_text(json.dumps(c, indent=2))
+    return tc
+
+
+def verify(hf_id: str, base: str, work: Path):
+    """The original base weights through this converter must give WebLLM's official bytes."""
+    official = fetch_base(base, work / "official", with_shards=True)
+    W = load_weights(hf_id)
+    tc = json.loads((official / next(f for f in ("tensor-cache.json", "ndarray-cache.json") if (official / f).exists())).read_text())
+    print(f"{sum(len(s['records']) for s in tc['records'])} tensors in {len(tc['records'])} shards; first: "
+          + ", ".join(f"{r['name']} {r['shape']} {r['dtype']}" for r in tc["records"][0]["records"][:4]))
+    best = None
+    for rounding in ("half_away", "half_even"):
+        same = total = 0
+        worst = []
+        cache = {}
+        for shard in tc["records"]:
+            raw = (official / shard["dataPath"]).read_bytes()
+            for rec in shard["records"]:
+                mine = np.ascontiguousarray(tensor_for(rec, W, cache, rounding)).tobytes()
+                theirs = raw[rec["byteOffset"]:rec["byteOffset"] + rec["nbytes"]]
+                a, b = np.frombuffer(mine, np.uint8), np.frombuffer(theirs, np.uint8)
+                eq = int((a == b).sum())
+                same += eq
+                total += len(b)
+                if eq < len(b):
+                    worst.append((len(b) - eq, rec["name"]))
+        share = same / total
+        print(f"rounding {rounding}: {share:.6%} of {total:,} bytes identical; most different: {sorted(worst, reverse=True)[:4]}")
+        if best is None or share > best[0]:
+            best = (share, rounding)
+    print(f"best: {best[1]} ({best[0]:.6%})")
+    return best
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", help="the trained model folder (train.py's merged/)")
+    ap.add_argument("--base", required=True, help="WebLLM's model id of the base, e.g. Qwen2.5-1.5B-Instruct-q4f16_1-MLC")
+    ap.add_argument("--out")
+    ap.add_argument("--verify", help="a Hugging Face id of the original base model: compare with WebLLM's official weights")
+    ap.add_argument("--work", default="/tmp/webllm-export")
+    ap.add_argument("--min-identical", type=float, default=0.999)
+    a = ap.parse_args()
+    work = Path(a.work)
+    if a.verify:
+        share, rounding = verify(a.verify, a.base, work)
+        sys.exit(0 if share >= a.min_identical else 1)
+    base_dir = fetch_base(a.base, work / "base")
+    W = load_weights(a.model)
+    tc = write(W, base_dir, Path(a.out))
+    print(f"wrote {sum(len(s['records']) for s in tc['records'])} tensors in {len(tc['records'])} shards to {a.out}")
+
+
+if __name__ == "__main__":
+    main()

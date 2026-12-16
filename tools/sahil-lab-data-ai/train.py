@@ -3,7 +3,7 @@
 LoRA (small trainable adapters on every linear layer) for the 1.5B model, QLoRA (the same, on a 4-bit copy of the base)
 for the 7B model, so both fit a free 16 GB GPU (Kaggle's T4). The loss counts only the model's own turns, its CALL
 lines and its answers, never the prompt or the tool results it reads. At the end the adapters are merged into the base
-and the whole model is saved, ready for evaluate.py and export_mlc.sh.
+and the whole model is saved, ready for evaluate.py and export_webllm.py.
 
     python train.py --model 1.5b --data data --out runs/1.5b
     python train.py --model tiny --data data --out /tmp/tiny     # a few steps on a tiny random model, for testing

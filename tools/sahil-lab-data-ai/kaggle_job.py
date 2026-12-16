@@ -101,7 +101,7 @@ try:
     sh(f"{sys.executable} evaluate.py --model {run / 'merged'} --data {data} --out {OUT / 'exam.json'} --limit {m['eval_limit']}", cwd=here)
 
     step("converting for the browser")
-    sh(f"bash export_mlc.sh {run / 'merged'} {OUT / 'mlc'}", cwd=here)
+    sh(f"{sys.executable} export_webllm.py --model {run / 'merged'} --base {m['webllm_base']} --out {OUT / 'mlc'}", cwd=here)
     status["ok"] = True
 except Exception as e:                                              # the collector reads this and reports it
     status["ok"] = False
