@@ -1,0 +1,61 @@
+$head
+<link rel="stylesheet" href="/assets/front.css">
+<script>
+try { document.documentElement.dataset.theme=localStorage.getItem('sahil-mode')||'dark' } catch {}
+if ('$mode'==='home' && location.hash && !['#selected','#main','#map','#top','#home-intro'].includes(location.hash)) {
+  const path=($paths)[location.hash.slice(1)]
+  location.replace(typeof path==='string'?path:'/portfolio.html'+location.hash)
+}
+</script>
+<script defer src="/assets/front.js"></script>
+<script data-goatcounter="https://sahillab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head><body class="$mode">
+<a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap bar">
+<a class="logo" href="/"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="18" cy="18" r="15"/><ellipse cx="18" cy="18" rx="8" ry="15" transform="rotate(34 18 18)"/><ellipse cx="18" cy="18" rx="18" ry="5" transform="rotate(-28 18 18)"/><circle fill="currentColor" cx="30" cy="9" r="2"/></svg>Sahil</a>
+<button id="menu" aria-controls="links" aria-expanded="false">Menu ☰</button>
+<nav id="links"><a href="/">Home</a><a href="/research/">Research</a><a href="/lab/">Sahil Lab</a><a href="/writing/">Writing</a><a href="/about/">About</a><a href="/contact/">Contact</a></nav>
+<button id="theme" aria-label="Switch color theme">☼</button>
+<button id="ask"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg> Ask Sahil</button>
+</div></header>
+<main id="main" class="wrap">
+<section class="only-home">
+<div class="hero">
+<div class="intro">
+<small><i></i> Johns Hopkins University</small>
+<h1>From satellite pixels<br>to <em>human outcomes.</em></h1>
+<p>I’m Sahil, a data science graduate student and research assistant. I use satellite imagery, causal inference and machine learning to study how environmental change affects people.</p>
+<div class="actions"><a class="primary" href="#selected">Explore research ↓</a><a href="/lab/">Sahil Lab ↗︎</a><a href="$cv">Résumé ↗︎</a></div>
+</div>
+<figure id="map">
+<canvas width="1024" height="1024" aria-label="Research globe showing selected locations. Choose a region below."></canvas>
+<div id="pins"></div>
+<figcaption><div id="places"></div><a id="place" aria-live="polite" href="/research/street-trees/">Baltimore · Street tree cooling ↗︎</a></figcaption>
+</figure></div>
+<section id="selected"><div class="heading"><h2>Selected research</h2><a href="/research/">All $count projects →</a></div>
+<div class="grid">$cards</div></section>
+</section>
+<!-- end home -->
+<section class="only-lab">
+<small>Interactive tools</small><h1>Sahil <em>Lab</em></h1>
+<p>Run an experiment, inspect a forecast or explore a place through satellite data. Each tool opens in your browser.</p>
+<div class="grid">$labs</div>
+</section>
+<!-- end lab -->
+<section class="only-archive">
+<small>Research &amp; projects</small><h1>Project <em>archive</em></h1>
+<div class="actions"><a href="#papers">Papers &amp; citations ↓</a><a href="/collaborate/">Open collaborations ↗︎</a><a href="/videos/">Videos ↗︎</a></div>
+<div class="filters"><input id="query" aria-label="Search projects" type="search" placeholder="Search by project, place or method"><select id="topic" aria-label="Research area"><option value="">All areas</option>$filters</select></div>
+<p id="total" role="status">$count projects</p>
+<div id="results">$rows</div>
+<div id="papers"><h2>Papers &amp; citations</h2><p>Working papers and undergraduate research. Expand a title for the PDF, project page and BibTeX.</p>$papers</div>
+</section>
+<!-- end archive -->
+</main>
+<footer class="wrap"><a href="/about/">About Sahil</a><a href="/education/">Education</a><a href="/explorer/">Global Explorer</a><a href="/commentary/">Commentary</a><a href="/videos/">Videos</a><a href="/collaborate/">Collaborate</a><a href="https://github.com/sahiljangra12">GitHub ↗︎</a><a href="/contact/">Contact ↗︎</a></footer>
+<dialog aria-labelledby="asktitle"><button id="close" aria-label="Close search">×</button><h2 id="asktitle">Ask Sahil</h2>
+<p>Search my profile and project descriptions. Results are excerpts from this site.</p>
+<input type="search" aria-label="Ask a question" placeholder="Which projects use satellite imagery?" id="question">
+<div id="suggestions"><button>Who is Sahil?</button><button>Causal inference</button><button>Haryana</button></div>
+<div id="answers" aria-live="polite"></div></dialog>
+</body></html>

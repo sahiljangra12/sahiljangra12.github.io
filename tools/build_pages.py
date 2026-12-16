@@ -252,6 +252,9 @@ def main():
         el = sec(oid)
         out[path] = page(path, oid, TITLES[oid], DESCRIPTIONS[oid], clean(el, hash_to_path) if el else '', nav)
 
+    from front import build
+    build(out, soup, hash_to_path, SITE)
+
     for path, doc in out.items():
         d = os.path.join(ROOT, path.strip('/'))
         os.makedirs(d, exist_ok=True)
