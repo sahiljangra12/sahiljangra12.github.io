@@ -114,6 +114,15 @@ def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = "
     mark_seen(run.get("version"), run)
     if not m or not run.get("ok") or not (out / "exam.json").exists():
         print(f"The run {run.get('version')} did not finish: {run.get('error') or 'no exam'}")
+        if m:                                             # keep how far it got, and the base model's exam for the next run
+            dest = RESULTS / key
+            dest.mkdir(parents=True, exist_ok=True)
+            shutil.copy(out / "run.json", dest / "last_unfinished_run.json")
+            if (out / "exam_base.json").exists() and not (dest / "exam_base.json").exists():
+                shutil.copy(out / "exam_base.json", dest / "exam_base.json")
+                print("Kept the base model's exam, so the next run can skip it.")
+            for s in run.get("steps", []):
+                print(f"  {s['minute']:>6} min  {s['step']}")
         return None
     dest = RESULTS / key
     dest.mkdir(parents=True, exist_ok=True)
