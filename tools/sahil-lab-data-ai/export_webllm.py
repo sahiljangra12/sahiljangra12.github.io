@@ -22,7 +22,6 @@ from pathlib import Path
 import numpy as np
 
 GROUP, PER_WORD, MAX_INT = 32, 8, 7          # q4f16_1: 32 values per scale, 8 four-bit values per uint32, values -7..7 stored as 0..14
-ROUNDING = "half_away"                        # how a value exactly halfway is rounded; --verify checks it against MLC
 
 
 def fetch_base(base: str, dest: Path, with_shards: bool = False) -> Path:
@@ -47,18 +46,43 @@ def load_weights(src: str) -> dict:
     return out
 
 
-def quantize(w: np.ndarray, rounding: str = None):
-    """q4f16_1 of a [N, K] weight: returns (q_weight uint32 [N, K/8], q_scale float16 [N, K/32])."""
-    rounding = rounding or ROUNDING
-    w = w.astype(np.float16)
-    n, k = w.shape
-    g = w.reshape(n, k // GROUP, GROUP)
+VARIANT = {"scale": "div16", "x": "f16", "round": "after_shift"}   # how MLC does the arithmetic; --verify checks it
+
+
+def quantize(w: np.ndarray, variant: dict = None):
+    """q4f16_1 of a [N, K] weight: returns (q_weight uint32 [N, K/8], q_scale float16 [N, K/32]).
+
+    MLC casts the weight to float16, takes the largest absolute value of each group of 32, divides it by 7 for the
+    scale, and stores round(w / scale + 7) clipped to 0..14, eight to a uint32, lowest bits first."""
+    v = dict(VARIANT, **(variant or {}))
+    w16 = w.astype(np.float16)
+    n, k = w16.shape
+    g = w16.reshape(n, k // GROUP, GROUP)
     max_abs = np.abs(g).max(axis=2, keepdims=True)
-    scale = (max_abs / np.float16(MAX_INT)).astype(np.float16)
+    if v["scale"] == "div16":            # max_abs / 7, rounded once to float16
+        scale = (max_abs.astype(np.float32) / np.float32(MAX_INT)).astype(np.float16)
+    elif v["scale"] == "mul16":          # max_abs * float16(1/7)
+        scale = (max_abs * np.float16(1.0 / MAX_INT)).astype(np.float16)
+    else:                                # max_abs * float32(1/7)
+        scale = (max_abs.astype(np.float32) * np.float32(1.0 / MAX_INT)).astype(np.float16)
     safe = np.where(scale == 0, np.float16(1), scale)
-    x = (g / safe).astype(np.float16).astype(np.float32)
-    r = np.floor(np.abs(x) + 0.5) * np.sign(x) if rounding == "half_away" else np.rint(x)
-    q = np.clip(r + MAX_INT, 0, 2 * MAX_INT).astype(np.uint32).reshape(n, k // PER_WORD, PER_WORD)
+    if v["x"] == "f16":                  # the division rounded to float16, as float16 arithmetic does
+        x = (g / safe).astype(np.float16).astype(np.float32)
+    else:
+        x = g.astype(np.float32) / safe.astype(np.float32)
+    if v["round"] == "after_shift":      # round(x + 7): every value is positive, so halves go up
+        y = x + MAX_INT
+        if v["x"] == "f16":
+            y = y.astype(np.float16).astype(np.float32)
+        r = np.floor(y + 0.5)
+    elif v["round"] == "half_even_after_shift":
+        y = x + MAX_INT
+        if v["x"] == "f16":
+            y = y.astype(np.float16).astype(np.float32)
+        r = np.rint(y)
+    else:                                # round(x) + 7, halves away from zero
+        r = np.floor(np.abs(x) + 0.5) * np.sign(x) + MAX_INT
+    q = np.clip(r, 0, 2 * MAX_INT).astype(np.uint32).reshape(n, k // PER_WORD, PER_WORD)
     packed = np.zeros((n, k // PER_WORD), dtype=np.uint32)
     for j in range(PER_WORD):
         packed |= q[:, :, j] << np.uint32(4 * j)
@@ -90,14 +114,14 @@ def source_for(name: str, W: dict) -> np.ndarray:
     raise KeyError(f"no trained tensor for WebLLM tensor {name}")
 
 
-def tensor_for(rec: dict, W: dict, cache: dict, rounding=None) -> np.ndarray:
+def tensor_for(rec: dict, W: dict, cache: dict, variant=None) -> np.ndarray:
     name = rec["name"]
     m = re.match(r"(.*)\.(q_weight|q_scale)$", name)
     if m:
         key = m.group(1)
         if key not in cache:
             cache.clear()                                         # weight and scale come in pairs: keep one pair at a time
-            cache[key] = quantize(source_for(name, W), rounding)
+            cache[key] = quantize(source_for(name, W), variant)
         arr = cache[key][0 if m.group(2) == "q_weight" else 1]
     else:
         arr = source_for(name, W).astype(np.dtype(rec["dtype"]))
@@ -106,7 +130,7 @@ def tensor_for(rec: dict, W: dict, cache: dict, rounding=None) -> np.ndarray:
     return arr
 
 
-def write(W: dict, base_dir: Path, out: Path, rounding=None):
+def write(W: dict, base_dir: Path, out: Path, variant=None):
     """The shard files of tensor-cache.json, filled with the trained model's tensors."""
     cache_file = next(f for f in ("tensor-cache.json", "ndarray-cache.json") if (base_dir / f).exists())
     tc = json.loads((base_dir / cache_file).read_text())
@@ -117,7 +141,7 @@ def write(W: dict, base_dir: Path, out: Path, rounding=None):
         for rec in shard["records"]:
             if rec.get("format", "raw") != "raw":
                 raise ValueError(f"{rec['name']}: format {rec.get('format')} is not handled")
-            b = np.ascontiguousarray(tensor_for(rec, W, cache, rounding)).tobytes()
+            b = np.ascontiguousarray(tensor_for(rec, W, cache, variant)).tobytes()
             assert len(b) == rec["nbytes"], rec["name"]
             buf[rec["byteOffset"]:rec["byteOffset"] + len(b)] = b
         (out / shard["dataPath"]).write_bytes(bytes(buf))
@@ -133,35 +157,44 @@ def write(W: dict, base_dir: Path, out: Path, rounding=None):
     return tc
 
 
+def compare(tc, official, W, variant, names=None):
+    same = total = 0
+    worst = []
+    cache = {}
+    for shard in tc["records"]:
+        raw = None
+        for rec in shard["records"]:
+            if names is not None and rec["name"] not in names:
+                continue
+            raw = raw or (official / shard["dataPath"]).read_bytes()
+            mine = np.frombuffer(np.ascontiguousarray(tensor_for(rec, W, cache, variant)).tobytes(), np.uint8)
+            theirs = np.frombuffer(raw[rec["byteOffset"]:rec["byteOffset"] + rec["nbytes"]], np.uint8)
+            eq = int((mine == theirs).sum())
+            same, total = same + eq, total + len(theirs)
+            if eq < len(theirs):
+                worst.append((len(theirs) - eq, rec["name"]))
+    return same / total, sorted(worst, reverse=True)[:4]
+
+
 def verify(hf_id: str, base: str, work: Path):
     """The original base weights through this converter must give WebLLM's official bytes."""
+    import itertools
     official = fetch_base(base, work / "official", with_shards=True)
     W = load_weights(hf_id)
     tc = json.loads((official / next(f for f in ("tensor-cache.json", "ndarray-cache.json") if (official / f).exists())).read_text())
-    print(f"{sum(len(s['records']) for s in tc['records'])} tensors in {len(tc['records'])} shards; first: "
-          + ", ".join(f"{r['name']} {r['shape']} {r['dtype']}" for r in tc["records"][0]["records"][:4]))
-    best = None
-    for rounding in ("half_away", "half_even"):
-        same = total = 0
-        worst = []
-        cache = {}
-        for shard in tc["records"]:
-            raw = (official / shard["dataPath"]).read_bytes()
-            for rec in shard["records"]:
-                mine = np.ascontiguousarray(tensor_for(rec, W, cache, rounding)).tobytes()
-                theirs = raw[rec["byteOffset"]:rec["byteOffset"] + rec["nbytes"]]
-                a, b = np.frombuffer(mine, np.uint8), np.frombuffer(theirs, np.uint8)
-                eq = int((a == b).sum())
-                same += eq
-                total += len(b)
-                if eq < len(b):
-                    worst.append((len(b) - eq, rec["name"]))
-        share = same / total
-        print(f"rounding {rounding}: {share:.6%} of {total:,} bytes identical; most different: {sorted(worst, reverse=True)[:4]}")
-        if best is None or share > best[0]:
-            best = (share, rounding)
-    print(f"best: {best[1]} ({best[0]:.6%})")
-    return best
+    all_names = [r["name"] for s in tc["records"] for r in s["records"]]
+    print(f"{len(all_names)} tensors in {len(tc['records'])} shards")
+    sample = {n for n in all_names if n.startswith(("model.embed_tokens", "model.layers.0.", "model.layers.21."))}
+    results = []
+    for sc, xx, rd in itertools.product(("div16", "mul16", "mul32"), ("f16", "f32"), ("after_shift", "half_even_after_shift", "before_shift")):
+        v = {"scale": sc, "x": xx, "round": rd}
+        share, worst = compare(tc, official, W, v, sample)
+        results.append((share, v))
+        print(f"{share:.6%}  {v}  {worst[:2]}")
+    share, v = max(results, key=lambda r: r[0])
+    full, worst = compare(tc, official, W, v)
+    print(f"best on all {len(all_names)} tensors: {v}: {full:.6%} of bytes identical; most different: {worst}")
+    return full, v
 
 
 def main():
@@ -175,7 +208,7 @@ def main():
     a = ap.parse_args()
     work = Path(a.work)
     if a.verify:
-        share, rounding = verify(a.verify, a.base, work)
+        share, variant = verify(a.verify, a.base, work)
         sys.exit(0 if share >= a.min_identical else 1)
     base_dir = fetch_base(a.base, work / "base")
     W = load_weights(a.model)
