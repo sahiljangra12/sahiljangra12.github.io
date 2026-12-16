@@ -8,7 +8,16 @@
 #   bash export_mlc.sh runs/1.5b/merged runs/1.5b/mlc
 set -euo pipefail
 src="$1"; out="$2"
-python -m pip install --quiet --pre -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
+# The converter gets its own environment: its TVM build needs an older NumPy than the training libraries use
+env="${MLC_ENV:-/tmp/mlc-env}"
+if [ ! -x "$env/bin/python" ]; then
+  python -m venv "$env"
+  "$env/bin/pip" install --quiet --upgrade pip
+  "$env/bin/pip" install --quiet "numpy<2" safetensors
+  "$env/bin/pip" install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+  "$env/bin/pip" install --quiet --pre -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
+fi
+mlc="$env/bin/python -m mlc_llm"
 mkdir -p "$out"
 # Newer transformers saves rope_theta inside "rope_parameters"; MLC reads it from the top level of config.json
 python - "$src/config.json" <<'PY'
@@ -24,8 +33,8 @@ if "rope_scaling" not in c and rp.get("rope_type") not in (None, "default"):
 json.dump(c, open(p, "w"), indent=2)
 print("config for MLC: rope_theta", c["rope_theta"])
 PY
-python -m mlc_llm convert_weight "$src" --quantization q4f16_1 --device cpu -o "$out"
-python -m mlc_llm gen_config "$src" --quantization q4f16_1 --conv-template qwen2 \
+$mlc convert_weight "$src" --quantization q4f16_1 --device cpu -o "$out"
+$mlc gen_config "$src" --quantization q4f16_1 --conv-template qwen2 \
   --context-window-size 4096 --prefill-chunk-size 1024 -o "$out"
 # the studio sends its own system prompt, so the model must not add one of its own
 python - "$out/mlc-chat-config.json" <<'PY'

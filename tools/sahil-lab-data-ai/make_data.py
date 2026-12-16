@@ -139,7 +139,10 @@ def sk_count(T, rng):
     if gs and rng.random() < 0.6:
         g = gs[int(rng.integers(len(gs)))]
         gw = spoken(g.name, rng)
-        qs = [f"How many rows are there for each {gw}?", f"Count by {gw}", f"Which {gw} appears most often?", f"Number of records per {gw}", f"How are the rows split across {gw}?"]
+        qs = [f"How many rows are there for each {gw}?", f"Count by {gw}", f"Which {gw} appears most often?", f"Number of records per {gw}",
+              f"How many rows have each {gw}?", f"Frequency of each {gw}", f"Tally the rows by {gw}", f"How often does each {gw} occur?",
+              f"Show the count of rows per {gw}", f"How many entries does each {gw} have?", f"What is the distribution of rows across {gw} values?",
+              f"How are the rows split across {gw}?"]
         call = ("aggregate", {"stat": "count", "group_by": g.name})
 
         def ans(rs):
@@ -221,9 +224,11 @@ def sk_compare(T, rng):
             a, b = gr[0], gr[1]
             return (f"{a['group']} averages {bold(a['mean'])} and {b['group']} {bold(b['mean'])}, a difference of {bold(r['difference_in_means'])} "
                     f"(95% range {f(r['diff_95_range'][0])} to {f(r['diff_95_range'][1])}). Welch test: {p_words(r['welch_p'])}.", [a["mean"], b["mean"], r["difference_in_means"]])
-        hi, lo = max(gr, key=lambda x: x["mean"]), min(gr, key=lambda x: x["mean"])
-        return (f"Across {f(r['groups_total'])} {g.name} groups, {hi['group']} has the highest average {c.name} ({bold(hi['mean'])}) and "
-                f"{lo['group']} the lowest ({bold(lo['mean'])}). ANOVA: {p_words(r['anova_p'])}.", [hi["mean"], lo["mean"]])
+        # the tool lists groups from the highest median down: say what the list shows, first and last
+        hi, lo = gr[0], gr[-1]
+        shown = f" (of the {len(gr)} shown)" if r["groups_total"] > len(gr) else ""
+        return (f"Across {f(r['groups_total'])} {g.name} groups, {hi['group']} has the highest median {c.name} ({bold(hi['median'])}, average {f(hi['mean'])}) and "
+                f"{lo['group']} the lowest{shown} ({bold(lo['median'])}, average {f(lo['mean'])}). ANOVA: {p_words(r['anova_p'])}.", [hi["median"], lo["median"]])
     return qs, [call], ans
 
 

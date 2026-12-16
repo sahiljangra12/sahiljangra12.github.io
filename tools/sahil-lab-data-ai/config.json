@@ -24,7 +24,7 @@
       "download": "about 1 GB",
       "memory": "about 2 GB of graphics memory",
       "method": "lora",
-      "train_examples": 6000,
+      "train_examples": 5500,
       "epochs": 1,
       "learning_rate": 0.0002,
       "batch_size": 1,

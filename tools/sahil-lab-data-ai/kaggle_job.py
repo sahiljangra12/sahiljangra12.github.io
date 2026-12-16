@@ -86,7 +86,8 @@ try:
         shutil.copy(base_exam, OUT / "exam_base.json")
     else:
         step("base model exam")
-        sh(f"{sys.executable} evaluate.py --model {m['base']} --data {data} --out {OUT / 'exam_base.json'} --limit {m['eval_limit']}", cwd=here)
+        # the untrained model is only the reference line, so 300 questions are enough (and save half an hour)
+        sh(f"{sys.executable} evaluate.py --model {m['base']} --data {data} --out {OUT / 'exam_base.json'} --limit {min(300, m['eval_limit'])}", cwd=here)
 
     step("training")
     run = TMP / "run"

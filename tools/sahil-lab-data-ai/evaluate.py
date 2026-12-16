@@ -54,6 +54,8 @@ def norm_call(c):
     for k in KEYS.get(tool, []):
         v = args.get(k)
         out[k] = v.strip().lower() if isinstance(v, str) else v
+    if tool == "run_test" and out.get("test") == "relationship":     # a correlation is the same whichever column is y
+        out["y"], out["x"] = sorted([out.get("y") or "", out.get("x") or ""])
     return tool, out
 
 
@@ -186,7 +188,8 @@ def score(states):
     for s in states:
         ex = s["ex"]
         call_ok = calls_match(s["calls"], ex["gold"]["calls"])
-        ans_ok = s["answer"] is not None and has_figures(s["answer"], ex["gold"]["figures"])
+        figures = ex["gold"]["figures"][:1] if ex["skill"] == "relationship" else ex["gold"]["figures"]   # r; the slope depends on the direction
+        ans_ok = s["answer"] is not None and has_figures(s["answer"], figures)
         if ex["skill"] == "no_column":                    # it must say the column is not there, and name what is
             a_ = (s["answer"] or "").lower()
             ans_ok = bool(a_) and not s["calls"] and any(w in a_ for w in ("no column", "not in", "isn't", "is not", "does not have", "doesn't have", "no such")) \
