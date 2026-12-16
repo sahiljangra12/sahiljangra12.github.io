@@ -46,14 +46,15 @@ def load_weights(src: str) -> dict:
     return out
 
 
-VARIANT = {"scale": "div16", "x": "f16", "round": "after_shift"}   # how MLC does the arithmetic; --verify checks it
+VARIANT = {"scale": "mul16", "x": "f16", "round": "half_even_after_shift"}   # how MLC does the arithmetic: --verify matched it byte for byte (Dec 2026)
 
 
 def quantize(w: np.ndarray, variant: dict = None):
     """q4f16_1 of a [N, K] weight: returns (q_weight uint32 [N, K/8], q_scale float16 [N, K/32]).
 
-    MLC casts the weight to float16, takes the largest absolute value of each group of 32, divides it by 7 for the
-    scale, and stores round(w / scale + 7) clipped to 0..14, eight to a uint32, lowest bits first."""
+    MLC casts the weight to float16, takes the largest absolute value of each group of 32, multiplies it by float16(1/7)
+    for the scale, and stores round(w / scale + 7), halves to even, clipped to 0..14, eight to a uint32, lowest bits
+    first. With the default settings this matches WebLLM's official Qwen2.5 weights byte for byte."""
     v = dict(VARIANT, **(variant or {}))
     w16 = w.astype(np.float16)
     n, k = w16.shape
