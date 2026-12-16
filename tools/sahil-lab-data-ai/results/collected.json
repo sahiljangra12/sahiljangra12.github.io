@@ -1,14 +1,15 @@
 {
  "versions": [
-  "v202612151749"
+  "v202612151749",
+  "v202612151803"
  ],
  "last": {
   "model": "1.5b",
-  "version": "v202612151749",
+  "version": "v202612151803",
   "where": "kaggle",
-  "ok": false,
-  "minutes": 2.9,
-  "commit": "d99215253ccf271ee539043fa0829205ca02b927",
-  "error": "train.py failed: ImportError: Found an incompatible version of torchao. Found version 0.10.0, but only versions above 0.16.0 are supported"
+  "ok": null,
+  "minutes": null,
+  "commit": "a275d79c71b5d89ae3f1d8c26d10a3d4d00f6a21",
+  "error": null
  }
 }
