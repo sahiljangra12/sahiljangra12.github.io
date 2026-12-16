@@ -125,6 +125,7 @@ def main():
     ap.add_argument("--data", default="data")
     ap.add_argument("--out", default="runs/model")
     ap.add_argument("--max-steps", type=int, default=0, help="stop early (testing)")
+    ap.add_argument("--max-minutes", type=float, default=0, help="stop training after this long, and save what it learned")
     a = ap.parse_args()
     cfg, m = load_config(a.model)
     out = Path(a.out)
@@ -211,6 +212,11 @@ def main():
             if a.max_steps and step >= a.max_steps:
                 done = True
                 break
+            if a.max_minutes and (time.time() - t0) / 60 > a.max_minutes:
+                print(f"stopping at step {step} of {total}: the time budget of {a.max_minutes:.0f} minutes is used", flush=True)
+                log.append({"step": step, "stopped_for_time": True})
+                done = True
+                break
         if done:
             break
     final_val = val_loss()
@@ -230,7 +236,7 @@ def main():
         merged = model.merge_and_unload()
     merged.save_pretrained(out / "merged", safe_serialization=True)
     tok.save_pretrained(out / "merged")
-    (out / "train_log.json").write_text(json.dumps({"model": m, "steps": step, "examples": len(train), "val_loss": final_val,
+    (out / "train_log.json").write_text(json.dumps({"model": m, "steps": step, "planned_steps": total, "examples": min(len(train), step * m["batch_size"] * m["grad_accum"]), "val_loss": final_val,
                                                      "minutes": round((time.time() - t0) / 60, 1), "log": log}, indent=1))
     print(f"saved {out / 'merged'}")
 

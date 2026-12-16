@@ -90,7 +90,10 @@ try:
 
     step("training")
     run = TMP / "run"
-    sh(f"{sys.executable} train.py --model {MODEL_KEY} --data {data} --out {run}", cwd=here)
+    # Kaggle stops a run at 11.5 hours: training gets what is left after keeping 100 minutes for merging, the exam and conversion
+    budget = max(30, 690 - (time.time() - t0) / 60 - 100)
+    status["training_budget_minutes"] = round(budget)
+    sh(f"{sys.executable} train.py --model {MODEL_KEY} --data {data} --out {run} --max-minutes {budget:.0f}", cwd=here)
     shutil.copy(run / "train_log.json", OUT / "train_log.json")
 
     step("exam after training")
