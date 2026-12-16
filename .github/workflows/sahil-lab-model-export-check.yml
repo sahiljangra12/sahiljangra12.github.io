@@ -21,3 +21,34 @@ jobs:
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet -r tools/sahil-lab-data-ai/requirements-train.txt
       - run: python tools/sahil-lab-data-ai/check_export.py
+
+  # The same check on a Kaggle GPU, where the real conversion runs (started by hand: Run workflow)
+  export-on-kaggle:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Convert a tiny model on a Kaggle GPU
+        run: |
+          pip install --quiet kaggle six
+          if [ "${KAGGLE_KEY#KGAT_}" != "$KAGGLE_KEY" ]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; mkdir -p ~/.kaggle; printf '%s' "$KAGGLE_KEY" > ~/.kaggle/access_token; chmod 600 ~/.kaggle/access_token
+          else mkdir -p ~/.kaggle; printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_KEY" > ~/.kaggle/kaggle.json; chmod 600 ~/.kaggle/kaggle.json; fi
+          who="$(kaggle config view 2>/dev/null | sed -n 's/^[- ]*username:[[:space:]]*//p' | head -1)"
+          if [ -n "$who" ] && [ "$who" != "None" ]; then KAGGLE_USERNAME="$who"; fi
+          kernel="$KAGGLE_USERNAME/sahil-lab-data-ai-export-check"
+          mkdir -p /tmp/push && cp tools/sahil-lab-data-ai/kaggle_export_check.py /tmp/push/
+          printf '{"id":"%s","title":"Sahil Lab Data AI export check","code_file":"kaggle_export_check.py","language":"python","kernel_type":"script","is_private":true,"enable_gpu":true,"enable_internet":true,"dataset_sources":[],"kernel_sources":[],"competition_sources":[]}' "$kernel" > /tmp/push/kernel-metadata.json
+          kaggle kernels push -p /tmp/push --accelerator NvidiaTeslaT4 --timeout 2400
+          for i in $(seq 1 80); do
+            sleep 30; st="$(kaggle kernels status "$kernel" 2>&1)"; echo "$st"
+            if echo "$st" | grep -qiE "complete|error|cancel"; then break; fi
+          done
+          mkdir -p /tmp/out && kaggle kernels output "$kernel" -p /tmp/out >/dev/null 2>&1 || true
+          python3 -c "import json; r=json.load(open('/tmp/out/export_check.json')); print('\n'.join(r.get('log_tail', []))); print('EXPORT CHECK', 'PASSED' if r['ok'] else 'FAILED'); raise SystemExit(0 if r['ok'] else 1)"
