@@ -8,12 +8,12 @@
 #   bash export_mlc.sh runs/1.5b/merged runs/1.5b/mlc
 set -euo pipefail
 src="$1"; out="$2"
-# The converter gets its own environment: its TVM build needs an older NumPy than the training libraries use
+# The converter gets its own environment, so its libraries cannot clash with the training ones
 env="${MLC_ENV:-/tmp/mlc-env}"
 if [ ! -x "$env/bin/python" ]; then
   python -m venv "$env"
   "$env/bin/pip" install --quiet --upgrade pip
-  "$env/bin/pip" install --quiet "numpy<2" safetensors psutil tqdm requests transformers tokenizers sentencepiece tiktoken shortuuid prompt_toolkit fastapi uvicorn openai
+  "$env/bin/pip" install --quiet numpy safetensors psutil tqdm requests transformers tokenizers sentencepiece tiktoken shortuuid prompt_toolkit fastapi uvicorn openai
   "$env/bin/pip" install --quiet torch --index-url https://download.pytorch.org/whl/cpu
   "$env/bin/pip" install --quiet --pre -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
 fi
