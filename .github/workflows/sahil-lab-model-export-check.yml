@@ -1,0 +1,23 @@
+name: Sahil Lab Data AI · export check
+# Converts a tiny model, saved the way train.py saves the real one, into WebLLM's format with export_mlc.sh, so a
+# conversion problem shows in minutes on GitHub rather than at the end of a nine-hour training run.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/sahil-lab-data-ai/export_mlc.sh", "tools/sahil-lab-data-ai/check_export.py", "tools/sahil-lab-data-ai/train.py", "tools/sahil-lab-data-ai/requirements-train.txt"]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet -r tools/sahil-lab-data-ai/requirements-train.txt
+      - run: python tools/sahil-lab-data-ai/check_export.py

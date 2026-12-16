@@ -10,6 +10,20 @@ set -euo pipefail
 src="$1"; out="$2"
 python -m pip install --quiet --pre -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
 mkdir -p "$out"
+# Newer transformers saves rope_theta inside "rope_parameters"; MLC reads it from the top level of config.json
+python - "$src/config.json" <<'PY'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p))
+rp = c.get("rope_parameters") or {}
+if isinstance(rp, dict) and "rope_type" not in rp and rp and all(isinstance(v, dict) for v in rp.values()):
+    rp = next(iter(rp.values()))                       # per-layer-type form: {"full_attention": {...}}
+if "rope_theta" not in c:
+    c["rope_theta"] = rp.get("rope_theta", 1000000.0)
+if "rope_scaling" not in c and rp.get("rope_type") not in (None, "default"):
+    c["rope_scaling"] = rp
+json.dump(c, open(p, "w"), indent=2)
+print("config for MLC: rope_theta", c["rope_theta"])
+PY
 python -m mlc_llm convert_weight "$src" --quantization q4f16_1 --device cpu -o "$out"
 python -m mlc_llm gen_config "$src" --quantization q4f16_1 --conv-template qwen2 \
   --context-window-size 4096 --prefill-chunk-size 1024 -o "$out"
