@@ -1,15 +1,16 @@
 {
  "versions": [
   "v202612151749",
-  "v202612151803"
+  "v202612151803",
+  "v202612160609"
  ],
  "last": {
   "model": "1.5b",
-  "version": "v202612151803",
+  "version": "v202612160609",
   "where": "kaggle",
-  "ok": null,
-  "minutes": null,
-  "commit": "a275d79c71b5d89ae3f1d8c26d10a3d4d00f6a21",
-  "error": null
+  "ok": false,
+  "minutes": 544.3,
+  "commit": "79c00097348d307a48a03b703419ce6af6f0a97b",
+  "error": "export_mlc.sh failed: TypeError: QWen2Config.__init__() missing 1 required positional argument: 'rope_theta'"
  }
 }

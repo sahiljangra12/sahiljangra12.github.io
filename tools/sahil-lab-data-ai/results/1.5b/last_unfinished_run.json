@@ -1,8 +1,8 @@
 {
  "model": "1.5b",
- "version": "v202612151803",
+ "version": "v202612160609",
  "where": "kaggle",
- "started": "2026-12-15T18:03:02.756219+00:00",
+ "started": "2026-12-16T06:09:23.348414+00:00",
  "steps": [
   {
    "step": "getting the code",
@@ -14,16 +14,71 @@
   },
   {
    "step": "quick check: two training steps on the real model, so a problem shows in minutes, not hours",
-   "minute": 1.8
+   "minute": 1.6
   },
   {
-   "step": "base model exam",
-   "minute": 10.1
+   "step": "base model exam: reusing the saved one",
+   "minute": 9.9
   },
   {
    "step": "training",
-   "minute": 46.9
+   "minute": 9.9
+  },
+  {
+   "step": "exam after training",
+   "minute": 526.4
+  },
+  {
+   "step": "converting for the browser",
+   "minute": 542.9
   }
  ],
- "commit": "a275d79c71b5d89ae3f1d8c26d10a3d4d00f6a21"
+ "commit": "79c00097348d307a48a03b703419ce6af6f0a97b",
+ "training_budget_minutes": 580,
+ "error_tail": [
+  "[2026-12-16 15:13:38] INFO auto_weight.py:111: Using source weight format: \u001b[1mhuggingface-safetensor\u001b[0m. Use `--source-format` to override.",
+  "[2026-12-16 15:13:38] INFO auto_config.py:151: \u001b[92mFound\u001b[0m model type: \u001b[1mqwen2\u001b[0m. Use `--model-type` to override.",
+  "Traceback (most recent call last):",
+  "  File \"<frozen runpy>\", line 203, in _run_module_as_main",
+  "  File \"<frozen runpy>\", line 88, in _run_code",
+  "  File \"/usr/local/lib/python3.13/dist-packages/mlc_llm/__main__.py\", line 67, in <module>",
+  "    main()",
+  "    ~~~~^^",
+  "  File \"/usr/local/lib/python3.13/dist-packages/mlc_llm/__main__.py\", line 37, in main",
+  "    cli.main(sys.argv[2:])",
+  "    ~~~~~~~~^^^^^^^^^^^^^^",
+  "  File \"/usr/local/lib/python3.13/dist-packages/mlc_llm/cli/convert_weight.py\", line 103, in main",
+  "    convert_weight(",
+  "    ~~~~~~~~~~~~~~^",
+  "        config=parsed.config,",
+  "        ^^^^^^^^^^^^^^^^^^^^^",
+  "    ...<6 lines>...",
+  "        lora_adapter=parsed.lora_adapter,",
+  "        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+  "    )",
+  "    ^",
+  "  File \"/usr/local/lib/python3.13/dist-packages/mlc_llm/interface/convert_weight.py\", line 250, in convert_weight",
+  "    _convert_args(args)",
+  "    ~~~~~~~~~~~~~^^^^^^",
+  "  File \"/usr/local/lib/python3.13/dist-packages/mlc_llm/interface/convert_weight.py\", line 104, in _convert_args",
+  "    model_config = args.model.config.from_file(args.config)",
+  "  File \"/usr/local/lib/python3.13/dist-packages/mlc_llm/support/config.py\", line 70, in from_file",
+  "    return cls.from_dict(json.load(in_file))",
+  "           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^",
+  "  File \"/usr/local/lib/python3.13/dist-packages/mlc_llm/support/config.py\", line 50, in from_dict",
+  "    return cls(**fields, kwargs=kwargs)",
+  "TypeError: QWen2Config.__init__() missing 1 required positional argument: 'rope_theta'",
+  "\u001b[1mWeight conversion with arguments:\u001b[0m",
+  "  \u001b[1m--config\u001b[0m          /tmp/sl/run/merged/config.json",
+  "  \u001b[1m--quantization\u001b[0m    GroupQuantize(name='q4f16_1', kind='group-quant', group_size=32, quantize_dtype='int4', storage_dtype='uint32', model_dtype='float16', linear_weight_layout='NK', quantize_embedding=True, quantize_final_fc=True, num_elem_per_storage=8, num_storage_per_group=4, max_int_value=7, tensor_parallel_shards=0)",
+  "  \u001b[1m--model-type\u001b[0m      qwen2",
+  "  \u001b[1m--device\u001b[0m          cpu:0",
+  "  \u001b[1m--source\u001b[0m          /tmp/sl/run/merged/model.safetensors.index.json",
+  "  \u001b[1m--source-format\u001b[0m   huggingface-safetensor",
+  "  \u001b[1m--output\u001b[0m          /kaggle/working/mlc"
+ ],
+ "ok": false,
+ "error": "export_mlc.sh failed: TypeError: QWen2Config.__init__() missing 1 required positional argument: 'rope_theta'",
+ "finished": "2026-12-16T15:13:39.490198+00:00",
+ "minutes": 544.3
 }
