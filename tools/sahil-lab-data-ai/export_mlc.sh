@@ -13,7 +13,7 @@ env="${MLC_ENV:-/tmp/mlc-env}"
 if [ ! -x "$env/bin/python" ]; then
   python -m venv "$env"
   "$env/bin/pip" install --quiet --upgrade pip
-  "$env/bin/pip" install --quiet "numpy<2" safetensors
+  "$env/bin/pip" install --quiet "numpy<2" safetensors psutil tqdm requests transformers tokenizers sentencepiece tiktoken shortuuid prompt_toolkit fastapi uvicorn openai
   "$env/bin/pip" install --quiet torch --index-url https://download.pytorch.org/whl/cpu
   "$env/bin/pip" install --quiet --pre -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
 fi
