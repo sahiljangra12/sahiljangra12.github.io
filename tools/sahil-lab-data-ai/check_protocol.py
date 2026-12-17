@@ -153,6 +153,9 @@ def main():
         b = pw.chromium.launch()
         ctx = b.new_context(service_workers="block")
         ctx.route("https://open-data-ai.netlify.app/api/data-ai", service)
+        # the studio runs with the hosted service off by default; switch it on here, pointing at the stand-in above
+        ctx.route("**/assets/core.js*", lambda r: r.fulfill(response=(res := r.fetch()), body=res.text().replace(
+            'const DATA_AI_URL = "";', 'const DATA_AI_URL = "https://open-data-ai.netlify.app/api/data-ai";')))
         p = ctx.new_page()
         errs = []
         p.on("pageerror", lambda e: errs.append(str(e)))
