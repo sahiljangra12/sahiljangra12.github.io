@@ -9,4 +9,5 @@ trap 'kill $site $fn 2>/dev/null' EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:8767/api/data-ai && curl -s -o /dev/null http://localhost:8766/ && break; sleep 0.5; done
 python3 tools/data-ai-studio/browser/test_studio.py; a=$?
 python3 tools/data-ai-studio/browser/test_own_model.py; b=$?   # Sahil Lab Data AI, the studio's own model
-exit $(( a || b ))
+python3 tools/data-ai-studio/browser/test_workspace.py; c=$?
+exit $(( a || b || c ))

@@ -1,7 +1,7 @@
 /* Chat with your file: the "Ask your file" window on Data AI Studio.
 
    A visitor opens a table (anything readers.js reads) or a document (PDF, Word .docx, text, Markdown, HTML) and asks about
-   it in plain words, typed or spoken. The file never leaves the browser. Three brains can answer:
+   it in plain words, typed or spoken. Cloud requests may include document text, images and table results. Three brains can answer:
 
    - Built-in (always on, free, nothing sent): reads simple questions straight from the file. For a table: counts, totals,
      averages, highest and lowest, figures by group, top rows, correlations, trends and charts. For a document: the passages
@@ -34,7 +34,7 @@ const FileChat = (() => {
     if (ext === "pdf") {
       format = "PDF";
       const pdfjs = await import("../vendor/pdf.min.mjs");
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL("vendor/pdf.worker.min.mjs", document.baseURI).href;
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("assets/pdf-worker.mjs", document.baseURI).href;
       const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }), pdf = await task.promise;
       for (let p = 1; p <= pdf.numPages; p++) {
         if (p % 10 === 1 && onStep) { onStep(`Reading page ${p} of ${pdf.numPages}.`); await pause(); }
@@ -491,7 +491,7 @@ const FileChat = (() => {
   }
   function checkFigures(textEl, used, question) {
     const got = [used.reads.map(x => x.r), used.shown || []];
-    const pool = numbersIn([got, question, S.brief || "", T && S.kind === "table" ? [T.n, T.cols.length] : []], []).concat(totalsIn(got, []));
+    const pool = numbersIn([got, T && S.kind === "table" ? [T.n, T.cols.length] : []], []).concat(totalsIn(got, []));
     if (!pool.length) return null;
     const found = [], missing = [], skip = new Set(["CODE", "PRE", "A", "SUP", "KBD"]);
     const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT, { acceptNode: n => { for (let p = n.parentElement; p && p !== textEl; p = p.parentElement) if (skip.has(p.tagName) || p.classList.contains("katex")) return NodeFilter.FILTER_REJECT; return NodeFilter.FILTER_ACCEPT; } });
@@ -520,8 +520,8 @@ const FileChat = (() => {
     if (!found.length && !missing.length) return null;
     const total = found.length + missing.length;
     return missing.length
-      ? el("p", "figcheck warn", `Checked: ${found.length} of ${total} figures match the computed results. ${missing.length === 1 ? "One figure is" : missing.length + " figures are"} marked because no calculation produced ${missing.length === 1 ? "it" : "them"}; treat ${missing.length === 1 ? "it" : "them"} with care.`)
-      : el("p", "figcheck", `Checked: all ${total} ${total === 1 ? "figure matches" : "figures match"} the computed results.`);
+      ? el("p", "figcheck warn", `Checked: ${found.length} of ${total} figures appear in the results. ${missing.length === 1 ? "One figure is" : missing.length + " figures are"} marked because no calculation produced ${missing.length === 1 ? "it" : "them"}; treat ${missing.length === 1 ? "it" : "them"} with care.`)
+      : el("p", "figcheck", `Checked: all ${total} ${total === 1 ? "figure matches" : "figures match"} the results. Check the interpretation.`);
   }
 
   /* ================= the tools, as the AI sees them ================= */
@@ -689,8 +689,10 @@ const FileChat = (() => {
   /* ================= the hosted AI ================= */
   async function serviceCan() {
     if (typeof DATA_AI_URL !== "string" || !DATA_AI_URL) return false;
+    if (!S.checkedAt || Date.now() - S.checkedAt > 60000) { S.can = null; S.checkedAt = Date.now(); }
     return S.can || (S.can = (async () => { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 5000), r = await fetch(DATA_AI_URL, { signal: c.signal }), j = await r.json(); clearTimeout(t); S.caps = j || {}; return !!(j && j.ok && j.ai && j.file_chat); } catch (e) { return false; } })());
   }
+  window.addEventListener("online", () => { S.can = null; if (S.kind && S.brain === "auto") badge(); });
   async function readLines(r, onText) {
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "", last = null;
     for (;;) { const { value, done } = await reader.read(); if (value) buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue; const o = JSON.parse(line); if (o.t === "text") onText(o.d || ""); else last = o; } if (last || done) break; }
@@ -712,7 +714,7 @@ const FileChat = (() => {
       else if (S.kind === "table" && !S.brief) file.brief = S.brief = brief();
       if (file.kind === "none") delete file.brief;                                                              // Python changed the table
       for (let i = 0; lean() > 50000 && i < messages.length - 1; i++) { const m = messages[i]; if (m.role === "user" && Array.isArray(m.content)) m.content = m.content.map(b => ({ ...b, content: '{"note":"left out to save space"}' })); }
-      const body = JSON.stringify({ mode: "file", file, messages, stream: true, options: { deep: !!S.deep, research: !!S.research } });
+      const body = JSON.stringify({ mode: "file", file, messages, stream: true, options: { studio: true, deep: !!S.deep, research: !!S.research } });
       const c = new AbortController(), t = setTimeout(() => c.abort(), 75000), end = () => c.abort(); stop.signal.addEventListener("abort", end);
       let r, j, shown = "";
       try { r = await fetch(DATA_AI_URL, { method: "POST", headers: { "content-type": "application/json" }, body, signal: c.signal }); j = r.ok && (r.headers.get("content-type") || "").includes("ndjson") ? await readLines(r, p => { shown += p; live(shown); }) : await r.json(); }
@@ -724,6 +726,7 @@ const FileChat = (() => {
       }
       S.slowTries = 0;
       if (!r.ok || !j || !j.ok) throw Object.assign(new Error((j && j.message) || "The AI service did not answer"), { reason: (j && j.reason) || "error" });
+      if (["OpenAI", "Claude", "Backup"].includes(j.provider)) used.provider = j.provider;
       messages.push({ role: "assistant", content: j.content }); if (j.usage) used.usd += j.usage.usd || 0;
       const calls = j.content.filter(b => b.type === "tool_use");
       if (j.stop_reason !== "tool_use" || !calls.length) {
@@ -886,7 +889,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   };
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
-  const hostedNote = (used, picture) => (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "Every figure was computed in your browser by the Python code below, which the AI wrote; the AI then worded the answer. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
+  const hostedNote = (used, picture) => (used.provider ? used.provider + " · " : "") + (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "The AI used the Python code below to analyse your data in this browser. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
   const HOW_NOTE = { local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
     if (kind === "none") return { none: true };
@@ -939,6 +942,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           else if (st.name === "remember") continue;                        // memory is managed under Memory; reopening a chat never puts a deleted note back
           else await runTool(st.name, st.args, used);
         }
+        used.provider = t.provider;
         text.append(mdLite(t.a)); linkCites(text, t.papers); if (t.note) ai.b.prepend(el("p", "ainote", t.note));
         if (t.how !== "none") ai.b.append(el("p", "ainote", t.how === "hosted" ? hostedNote(used, !!t.picture) : HOW_NOTE[t.how] || HOW_NOTE.builtin));
         evidence(ai.col, used); S.log.push(t); actions(ai, t, used);
@@ -995,7 +999,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (note) ai.b.prepend(el("p", "ainote", note));
       if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : HOW_NOTE[how] || HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
-      const turn = { q: question, a: res.text, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
+      const turn = { q: question, a: res.text, provider: used.provider, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
       S.log.push(turn); actions(ai, turn, used); persist();
     } catch (e) {
       ty.stop(); text.classList.remove("typing"); wait.stop(); wait.remove();
@@ -1011,7 +1015,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (S.brain === "local") return set(AI.local && AI.local.ready() ? "The on-device model answers. Nothing leaves your device." : "Turn on the on-device model below. Until then, built-in answers.", AI.local && AI.local.ready());
     const own = AI.local && AI.local.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
     set("Checking the AI service.");
-    serviceCan().then(on => set(on ? (own ? "AI on · Sahil Lab Data AI answers on this device when it can" : "AI on · only results leave your browser") : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
+    serviceCan().then(on => set(on ? (own ? "AI on · Sahil Lab Data AI answers on this device when it can" : "AI on · cloud access enabled") : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
   }
   /* What the chosen Sahil Lab Data AI version passed in its exam: the kinds of question it is trusted with, and not yet */
   function ownScore(m) {
@@ -1039,7 +1043,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     ownScore(current && current.own ? current : L.MODELS.find(m => m.id === sel.value));
     if (!L.supported()) { note.textContent = ownMode ? "Sahil Lab Data AI runs on this device's graphics chip through WebGPU, which this browser does not have. Chrome and Edge on a computer have it; so does Safari 26. Data AI answers as usual." : "This browser has no WebGPU, which the on-device model needs. Chrome and Edge on a computer have it; so does Safari 26."; goB.hidden = true; return; }
     if (L.ready() && (!ownMode || (current && current.own))) { note.textContent = current && current.own ? (ownMode ? `${current.name} is on. It answers the kinds of question below on this device, and Data AI answers the rest.` : `${current.name} is on. Questions stay on this device.`) : `${(current || {}).name || "The model"} is on. Questions stay on this device.`; goB.hidden = true; later.hidden = true; return; }
-    note.textContent = ownMode ? "Sahil Lab's own model can answer many questions about your table right here: your table never leaves this device. It downloads once from Hugging Face and is kept in this browser." : "A small open model is downloaded once from Hugging Face and kept in this browser. Free, private, slower than the hosted AI."; goB.hidden = false;
+    note.textContent = ownMode ? "Sahil Lab's own model can answer many questions about your table right here: other questions can still go to cloud AI. It downloads once from Hugging Face and is kept in this browser." : "A small open model is downloaded once from Hugging Face and kept in this browser. Free, private, slower than the hosted AI."; goB.hidden = false;
     goB.onclick = async () => { goB.disabled = true; bar.hidden = false; const ok = await L.load(sel.value, r => { bar.firstChild.style.width = Math.round((r.progress || 0) * 100) + "%"; note.textContent = r.text || "Downloading."; }); bar.hidden = true; goB.disabled = false; if (!ok) note.textContent = L.S.error === "space" ? "Not enough storage space in this browser for the model." : L.S.error === "memory" ? "The graphics chip ran out of memory. Try the smaller model." : "The model could not be loaded. Try again, or use the hosted AI."; else deviceBox(); badge(); };
   }
   addEventListener("own-model-ready", () => { deviceBox(); badge(); });
@@ -1157,7 +1161,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(168, q.scrollHeight + 4) + "px"; });
     Notes.wire();
     if (typeof voiceInput === "function") voiceInput($("#fc-mic"), q, $("#fc-voice"), t => ask(t));
-    const sel = $("#fc-brain"); sel.value = S.brain; sel.onchange = () => { S.brain = sel.value; try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
+    const sel = $("#fc-brain"), privacy = $(".composer-note"), cloudNotice = privacy.textContent;
+    const disclosure = () => { privacy.textContent = S.brain === "auto" ? cloudNotice : "Local answers · Your file and questions stay on this device."; };
+    sel.value = S.brain; disclosure(); sel.onchange = () => { S.brain = sel.value; disclosure(); try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
     $("#fc-clear").onclick = () => { if (S.kind) start(S.kind); };
     $("#fc-attach").onclick = () => $("#file").click();
     [["#m-research", "research"], ["#m-deep", "deep"]].forEach(([id, k]) => {

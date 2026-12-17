@@ -25,12 +25,23 @@ SKILL_NAMES = {"stat": "Single figures (total, average, median, lowest, highest)
 def build(cfg, m, exam, base, train_log, version, hf_user, published):
     rule = cfg["graduation"]
     s, b = exam["summary"], (base or {}).get("summary")
+    # The baseline can be a smaller sample. Compare only identical questions,
+    # while still requiring the accuracy threshold across the full skill exam.
+    paired = {}
+    if b and b.get("model") == m["base"]:
+        reference = {(r["id"], r["skill"], r["question"]): r["passed"] for r in base.get("cases", [])}
+        for r in exam.get("cases", []):
+            key = (r["id"], r["skill"], r["question"])
+            if key in reference:
+                paired.setdefault(r["skill"], {})[key] = (reference[key], r["passed"])
     skills = {}
     for k, v in s["skills"].items():
-        base_acc = b["skills"].get(k, {}).get("accuracy") if b else None
+        pairs = list(paired.get(k, {}).values())
+        base_acc = sum(x for x, _ in pairs) / len(pairs) if pairs else None
+        matched = sum(y for _, y in pairs) / len(pairs) if pairs else None
         grad = (v["n"] >= rule["min_tests"] and v["accuracy"] is not None and v["accuracy"] >= rule["min_accuracy"]
-                and (not rule["must_beat_base"] or base_acc is None or v["accuracy"] > base_acc))
-        skills[k] = {"name": SKILL_NAMES.get(k, k), "tests": v["n"], "accuracy": v["accuracy"], "base_accuracy": base_acc, "graduated": bool(grad)}
+                and (not rule["must_beat_base"] or (len(pairs) >= rule["min_tests"] and matched > base_acc)))
+        skills[k] = {"name": SKILL_NAMES.get(k, k), "tests": v["n"], "accuracy": v["accuracy"], "base_accuracy": base_acc, "paired_tests": len(pairs), "paired_accuracy": matched, "graduated": bool(grad)}
     entry = {
         "key": m["key"], "label": m["label"], "base": m["base"], "licence": m["licence"], "webllm_base": m["webllm_base"],
         "download": m["download"], "memory": m["memory"], "version": version,
@@ -52,9 +63,12 @@ def merge(path: Path, cfg, entry):
     card.update(name=cfg["name"], about=cfg["about"], rule=cfg["graduation"], updated=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
     models = [x for x in card.get("models", []) if x.get("key") != entry["key"]]
     old = next((x for x in card.get("models", []) if x.get("key") == entry["key"]), None)
-    # a new version replaces the old one only when it is at least as good overall; otherwise the old one stays in use
-    if old and old.get("published") and old.get("exam", {}).get("accuracy") is not None and entry["exam"]["accuracy"] is not None \
-            and entry["exam"]["accuracy"] < old["exam"]["accuracy"]:
+    # A higher average must not silently remove an existing skill or a downloadable version.
+    if old and old.get("published") and (
+        not entry.get("published") or entry["exam"]["accuracy"] is None
+        or entry["exam"]["accuracy"] < (old.get("exam", {}).get("accuracy") or 0)
+        or not set(old["graduated"]).issubset(entry["graduated"])
+    ):
         old["last_attempt"] = {"version": entry["version"], "accuracy": entry["exam"]["accuracy"], "kept_previous": True}
         models.append(old)
     else:

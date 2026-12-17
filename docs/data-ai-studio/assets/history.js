@@ -56,6 +56,11 @@ const Chats = (() => {
   }
   const closeOnPhone = () => { if (!wide()) setSide(false); };
   (function wire() {
+    matchMedia("(min-width: 901px)").addEventListener("change", e => {
+      let show = e.matches;
+      try { show = show && localStorage.getItem("studio-side") !== "off"; } catch {}
+      setSide(show);
+    });
     let open = wide(); try { if (wide() && localStorage.getItem("studio-side") === "off") open = false; } catch (e) { /* default */ }
     root.classList.toggle("ns-off", !open); root.classList.toggle("ns-on", open);
     const o = $("#side-open"), c = $("#side-close"), n = $("#side-new"), s = $("#side-q"), scrim = $("#scrim");

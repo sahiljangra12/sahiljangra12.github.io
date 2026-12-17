@@ -207,7 +207,7 @@ with sync_playwright() as pw:
     p.click("#m-deep"); p.click("#m-research")
     check("modes: Deep and Research switch on, and show it", p.get_attribute("#m-deep", "aria-pressed") == "true" and p.get_attribute("#m-research", "aria-pressed") == "true")
     t = fask(p, "When do I need a mixed-effects model?"); L = mlog()[-1]
-    check("modes: both are sent with the question", L["options"] == {"deep": True, "research": True}, L["options"])
+    check("modes: both are sent with the question", L["options"] == {"studio": True, "deep": True, "research": True}, L["options"])
     p.reload(); p.wait_for_timeout(500)
     check("modes: they stay on after a reload", p.get_attribute("#m-deep", "aria-pressed") == "true" and p.get_attribute("#m-research", "aria-pressed") == "true")
     p.click("#m-deep"); p.click("#m-research"); check("modes: and switch off again", p.get_attribute("#m-deep", "aria-pressed") == "false")

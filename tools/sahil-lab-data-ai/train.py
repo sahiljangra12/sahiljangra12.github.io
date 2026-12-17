@@ -151,7 +151,17 @@ def main():
     def read(split, limit):
         rows = [json.loads(l) for l in open(Path(a.data) / f"{split}.jsonl")]
         random.Random(1).shuffle(rows)
-        enc = [e for e in (encode(r, tok, m["max_len"]) for r in rows[:limit]) if e]
+        # Replace examples that exceed the context window with fresh examples
+        # from this split. Never borrow from the validation or exam sets.
+        enc = []
+        for row in rows:
+            if len(enc) >= limit:
+                break
+            example = encode(row, tok, m["max_len"])
+            if example:
+                enc.append(example)
+        if not enc:
+            raise ValueError(f"No usable {split} examples within this model's context window")
         return enc
     train = read("train", m["train_examples"])
     val = read("val", 120 if m["key"] != "tiny" else 6)
