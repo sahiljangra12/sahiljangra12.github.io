@@ -1,9 +1,9 @@
 {
  "summary": {
   "n": 900,
-  "accuracy": 0.8878,
-  "right_tool": 0.9467,
-  "new_kinds_of_table": 0.88,
+  "accuracy": 0.9822,
+  "right_tool": 0.9822,
+  "new_kinds_of_table": 0.9867,
   "skills": {
    "chart": {
     "n": 107,
@@ -11,15 +11,15 @@
    },
    "compare_groups": {
     "n": 98,
-    "accuracy": 0.4592
+    "accuracy": 1.0
    },
    "count": {
     "n": 68,
-    "accuracy": 0.8824
+    "accuracy": 1.0
    },
    "group_stat": {
     "n": 149,
-    "accuracy": 1.0
+    "accuracy": 0.9597
    },
    "no_column": {
     "n": 49,
@@ -27,7 +27,7 @@
    },
    "relationship": {
     "n": 89,
-    "accuracy": 0.5506
+    "accuracy": 1.0
    },
    "stat": {
     "n": 120,
@@ -43,11 +43,11 @@
    },
    "two_step": {
     "n": 84,
-    "accuracy": 1.0
+    "accuracy": 0.881
    }
   },
   "model": "/tmp/sl/run/merged",
-  "minutes": 16.4
+  "minutes": 17.4
  },
  "cases": [
   {
@@ -105,9 +105,9 @@
    "skill": "compare_groups",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Does math differ between school groups?",
    "calls": [
@@ -120,7 +120,7 @@
      }
     }
    ],
-   "answer": "Across 6 school groups, Roosevelt has the highest average Math (**236.213**) and Adams the lowest (**236.026**). ANOVA: p = 0.979, so it could well be chance.",
+   "answer": "Across 6 school groups, Roosevelt has the highest median Math (**237.374**, average 236.213) and Adams the lowest (**234.762**, average 236.026). ANOVA: p = 0.979, so it could well be chance.",
    "steps": 2
   },
   {
@@ -155,7 +155,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Which clinic appears most often?",
+   "question": "Frequency of each clinic",
    "calls": [
     {
      "tool": "aggregate",
@@ -241,9 +241,9 @@
    "skill": "compare_groups",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the insurance groups really different in Wait, statistically?",
    "calls": [
@@ -256,7 +256,7 @@
      }
     }
    ],
-   "answer": "Across 4 insurance groups, Private has the highest average Wait (min) (**20.4586**) and Medicare the lowest (**18.3164**). ANOVA: p = 0.687, so it could well be chance.",
+   "answer": "Across 4 insurance groups, Private has the highest median Wait (min) (**17.605**, average 20.4586) and Medicare the lowest (**15.32**, average 18.3164). ANOVA: p = 0.687, so it could well be chance.",
    "steps": 2
   },
   {
@@ -264,22 +264,22 @@
    "skill": "group_stat",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "Compare the largest discount percent across regions — which one leads?",
    "calls": [
     {
-     "tool": "aggregate",
+     "tool": "run_test",
      "args": {
-      "stat": "max",
-      "measure": "discount_pct",
-      "group_by": "Region"
+      "test": "compare_groups",
+      "y": "discount_pct",
+      "x": "Region"
      }
     }
    ],
-   "answer": "**West** has the highest highest discount_pct, at **25**. The lowest is Central at **25**. In between: North 25, East 25, South 25.",
+   "answer": "Across 5 Region groups, East has the highest median discount_pct (**15**, average 13) and North the lowest (**5**, average 8.33333). ANOVA: p = 0.348, so it could well be chance.",
    "steps": 2
   },
   {
@@ -316,7 +316,7 @@
      }
     }
    ],
-   "answer": "Across 4 clinic groups, Midtown has the highest average age (**53.1**) and Eastside the lowest (**41.3182**). ANOVA: p = 0.156, so it could well be chance.",
+   "answer": "Across 4 clinic groups, Midtown has the highest median age (**55.5**, average 53.1) and Eastside the lowest (**42.5**, average 41.3182). ANOVA: p = 0.156, so it could well be chance.",
    "steps": 2
   },
   {
@@ -425,9 +425,9 @@
    "skill": "compare_groups",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Does math score differ between grade groups?",
    "calls": [
@@ -440,7 +440,7 @@
      }
     }
    ],
-   "answer": "Across 3 grade groups, Grade 7 has the highest average math_score (**237.05**) and Grade 6 the lowest (**235.76**). ANOVA: p = 0.547, so it could well be chance.",
+   "answer": "Across 3 grade groups, Grade 7 has the highest median math_score (**237.2**, average 237.05) and Grade 6 the lowest (**233.9**, average 235.76). ANOVA: p = 0.547, so it could well be chance.",
    "steps": 2
   },
   {
@@ -615,7 +615,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Number of records per country",
+   "question": "What is the distribution of rows across country values?",
    "calls": [
     {
      "tool": "aggregate",
@@ -804,7 +804,7 @@
      }
     }
    ],
-   "answer": "Across 5 continent groups, Oceania has the highest average CO2 (t per person) (**8.43**) and Africa the lowest (**2.855**). ANOVA: p = 0.0804, so it could well be chance.",
+   "answer": "Across 5 continent groups, Oceania has the highest median CO2 (t per person) (**8.43**, average 8.43) and Africa the lowest (**3.575**, average 2.855). ANOVA: p = 0.0804, so it could well be chance.",
    "steps": 2
   },
   {
@@ -838,7 +838,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Number of records per grade",
+   "question": "How many entries does each grade have?",
    "calls": [
     {
      "tool": "aggregate",
@@ -1070,9 +1070,9 @@
    "skill": "relationship",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between satisfaction_score and wait minutes here?",
    "calls": [
@@ -1497,9 +1497,9 @@
    "skill": "compare_groups",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Compare gas between buildings with a test",
    "calls": [
@@ -1512,7 +1512,7 @@
      }
     }
    ],
-   "answer": "Across 4 Building groups, Dorm 1 has the highest average gas (**3280.11**) and Gym the lowest (**2739**). ANOVA: p = 0.765, so it could well be chance.",
+   "answer": "Across 4 Building groups, Dorm 1 has the highest median gas (**3218**, average 3280.11) and Gym the lowest (**2510**, average 2739). ANOVA: p = 0.765, so it could well be chance.",
    "steps": 2
   },
   {
@@ -1524,7 +1524,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Count by group",
+   "question": "Number of records per group",
    "calls": [
     {
      "tool": "aggregate",
@@ -1564,22 +1564,21 @@
    "skill": "count",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "How are the rows split across monitor?",
    "calls": [
     {
-     "tool": "get_rows",
+     "tool": "aggregate",
      "args": {
-      "sort_by": "monitor",
-      "order": "top",
-      "n": 5
+      "stat": "count",
+      "group_by": "monitor"
      }
     }
    ],
-   "answer": "The 5 most common monitors are row 6 (Padonia): **22.8**; row 13 (Padonia): **81.7**; row 16 (Padonia): **61.3**; row 17 (Padonia): **69.9**; row 20 (Padonia): **35**.",
+   "answer": "**Oldtown** is the most common monitor, with **858** of 3000 rows. Then Glen Burnie 698, Essex 659, Fort McHenry 386, Padonia 309.",
    "steps": 2
   },
   {
@@ -1587,9 +1586,9 @@
    "skill": "compare_groups",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the payer groups really different in age, statistically?",
    "calls": [
@@ -1602,7 +1601,7 @@
      }
     }
    ],
-   "answer": "Across 4 payer groups, Medicaid has the highest average age (**45.4615**) and Uninsured the lowest (**41.9565**). ANOVA: p = 0.642, so it could well be chance.",
+   "answer": "Across 4 payer groups, Medicaid has the highest median age (**48**, average 45.4615) and Uninsured the lowest (**38**, average 41.9565). ANOVA: p = 0.642, so it could well be chance.",
    "steps": 2
   },
   {
@@ -1721,9 +1720,9 @@
    "skill": "compare_groups",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Test whether sales region makes a difference to Revenue",
    "calls": [
@@ -1736,7 +1735,7 @@
      }
     }
    ],
-   "answer": "Across 5 sales_region groups, West has the highest average Revenue (USD) (**1577.6**) and North the lowest (**1193.73**). ANOVA: p = 0.081, so it could well be chance.",
+   "answer": "Across 5 sales_region groups, West has the highest median Revenue (USD) (**1746.5**, average 1577.6) and North the lowest (**1087**, average 1193.73). ANOVA: p = 0.081, so it could well be chance.",
    "steps": 2
   },
   {
@@ -1744,9 +1743,9 @@
    "skill": "compare_groups",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Compare yield between districts with a test",
    "calls": [
@@ -1759,7 +1758,7 @@
      }
     }
    ],
-   "answer": "Across 7 District groups, Rohtak has the highest average yield (**3.99486**) and Ambala the lowest (**3.99639**). ANOVA: p = 0.677, so it could well be chance.",
+   "answer": "Across 7 District groups, Jind has the highest median yield (**4.05**, average 4.06322) and Ambala the lowest (**4**, average 3.99639). ANOVA: p = 0.677, so it could well be chance.",
    "steps": 2
   },
   {
@@ -1782,7 +1781,7 @@
      }
     }
    ],
-   "answer": "Across 4 clinic groups, Northpoint has the highest average wait_minutes (**28.5409**) and Eastside the lowest (**16.5876**). ANOVA: p = 0.0695, so it could well be chance.",
+   "answer": "Across 4 clinic groups, Northpoint has the highest median wait_minutes (**23.67**, average 28.5409) and Eastside the lowest (**16.13**, average 16.5876). ANOVA: p = 0.0695, so it could well be chance.",
    "steps": 2
   },
   {
@@ -1805,7 +1804,7 @@
      }
     }
    ],
-   "answer": "Across 5 crop groups, Wheat has the highest average rainfall_mm (**669.1**) and Rice the lowest (**616.085**). ANOVA: p = 0.462, so it could well be chance.",
+   "answer": "Across 5 crop groups, Wheat has the highest median rainfall_mm (**710.5**, average 669.1) and Rice the lowest (**608**, average 616.085). ANOVA: p = 0.462, so it could well be chance.",
    "steps": 2
   },
   {
@@ -1827,16 +1826,16 @@
    "skill": "two_step",
    "domain": "program_outcomes",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top intake than the overall average income_after?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
+      "stat": "sum",
       "measure": "income_after",
       "group_by": "intake"
      }
@@ -1844,12 +1843,12 @@
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
+      "stat": "sum",
       "measure": "income_after"
      }
     }
    ],
-   "answer": "**2023B** has the highest average income_after, **33500.8**, against an overall average of **28540.6**.",
+   "answer": "**2023B** has the highest total income_after, **268006**, against an overall total of **684975**.",
    "steps": 3
   },
   {
@@ -1857,9 +1856,9 @@
    "skill": "relationship",
    "domain": "program_outcomes",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between income_before and training hours here?",
    "calls": [
@@ -2093,7 +2092,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "number of records per crop",
+   "question": "how many entries does each crop have",
    "calls": [
     {
      "tool": "aggregate",
@@ -2126,7 +2125,7 @@
      }
     }
    ],
-   "answer": "Across 5 continent groups, Oceania has the highest average co2_per_capita (**6.91**) and Americas the lowest (**3.005**). ANOVA: p = 0.382, so it could well be chance.",
+   "answer": "Across 5 continent groups, Oceania has the highest median co2_per_capita (**7.095**, average 6.91) and Americas the lowest (**3.005**, average 3.005). ANOVA: p = 0.382, so it could well be chance.",
    "steps": 2
   },
   {
@@ -2277,9 +2276,9 @@
    "skill": "compare_groups",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Is the difference in aqi across station significant?",
    "calls": [
@@ -2292,7 +2291,7 @@
      }
     }
    ],
-   "answer": "Across 5 station groups, Oldtown has the highest average AQI (**31.843**) and Fort McHenry the lowest (**24.846**). ANOVA: p = 0.0193, so it is unlikely to be chance.",
+   "answer": "Across 5 station groups, Essex has the highest median AQI (**55.654**, average 48.1844) and Fort McHenry the lowest (**26.062**, average 24.846). ANOVA: p = 0.0193, so it is unlikely to be chance.",
    "steps": 2
   },
   {
@@ -2508,7 +2507,7 @@
      }
     }
    ],
-   "answer": "Across 5 crop groups, Mustard has the highest average yield_t_ha (**4.35**) and Rice the lowest (**3.46**). ANOVA: p = 0.512, so it could well be chance.",
+   "answer": "Across 5 crop groups, Mustard has the highest median yield_t_ha (**4.6**, average 4.35) and Rice the lowest (**3.3**, average 3.46). ANOVA: p = 0.512, so it could well be chance.",
    "steps": 2
   },
   {
@@ -2546,9 +2545,9 @@
    "skill": "relationship",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between yield t ha and fertiliser kg ha here?",
    "calls": [
@@ -3040,9 +3039,9 @@
    "skill": "relationship",
    "domain": "program_outcomes",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between hours_trained and income after here?",
    "calls": [
@@ -3169,9 +3168,9 @@
    "skill": "relationship",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between age and wait here?",
    "calls": [
@@ -3433,23 +3432,21 @@
    "skill": "count",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
-   "question": "Number of records per product",
+   "question": "How many entries does each product have?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
       "stat": "count",
-      "columns": [
-       "product"
-      ]
+      "group_by": "product"
      }
     }
    ],
-   "answer": "**40** of 6 product values are shown.",
+   "answer": "**Clothing** is the most common product, with **15** of 40 rows. Then Furniture 10, Technology 9, Office Supplies 3, Toys 3.",
    "steps": 2
   },
   {
@@ -3563,7 +3560,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Count by building",
+   "question": "Number of records per building",
    "calls": [
     {
      "tool": "aggregate",
@@ -3596,7 +3593,7 @@
      }
     }
    ],
-   "answer": "Across 5 monitor groups, Essex has the highest average temperature (**18.4583**) and Glen Burnie the lowest (**13.3571**). ANOVA: p = 0.427, so it could well be chance.",
+   "answer": "Across 5 monitor groups, Essex has the highest median temperature (**22.35**, average 18.4583) and Glen Burnie the lowest (**12.5**, average 13.3571). ANOVA: p = 0.427, so it could well be chance.",
    "steps": 2
   },
   {
@@ -3604,9 +3601,9 @@
    "skill": "relationship",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between temp c and ozone ppb here?",
    "calls": [
@@ -3697,9 +3694,9 @@
    "skill": "compare_groups",
    "domain": "countries",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the region groups really different in population m, statistically?",
    "calls": [
@@ -3712,7 +3709,7 @@
      }
     }
    ],
-   "answer": "Across 4 region groups, Americas has the highest average population_m (**26.344**) and Asia the lowest (**14.175**). ANOVA: p = 0.35, so it could well be chance.",
+   "answer": "Across 4 region groups, Americas has the highest median population_m (**28.02**, average 26.344) and Asia the lowest (**5.29**, average 14.175). ANOVA: p = 0.35, so it could well be chance.",
    "steps": 2
   },
   {
@@ -3855,9 +3852,9 @@
    "skill": "relationship",
    "domain": "program_outcomes",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between Income after ($) and hours_trained here?",
    "calls": [
@@ -3878,9 +3875,9 @@
    "skill": "compare_groups",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the product groups really different in revenue, statistically?",
    "calls": [
@@ -3893,7 +3890,7 @@
      }
     }
    ],
-   "answer": "Across 5 product groups, Technology has the highest average revenue (**1358.27**) and Furniture the lowest (**1149.64**). ANOVA: p = 0.316, so it could well be chance.",
+   "answer": "Across 5 product groups, Technology has the highest median revenue (**1299**, average 1358.27) and Office Supplies the lowest (**1027**, average 1280.25). ANOVA: p = 0.316, so it could well be chance.",
    "steps": 2
   },
   {
@@ -3901,9 +3898,9 @@
    "skill": "relationship",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between fertiliser kg ha and rainfall here?",
    "calls": [
@@ -4096,9 +4093,9 @@
    "skill": "compare_groups",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the product groups really different in Revenue, statistically?",
    "calls": [
@@ -4111,7 +4108,7 @@
      }
     }
    ],
-   "answer": "Across 5 product groups, Technology has the highest average Revenue (USD) (**1665.29**) and Furniture the lowest (**871**). ANOVA: p = 0.158, so it could well be chance.",
+   "answer": "Across 5 product groups, Toys has the highest median Revenue (USD) (**1714.5**, average 1669) and Furniture the lowest (**734**, average 871). ANOVA: p = 0.158, so it could well be chance.",
    "steps": 2
   },
   {
@@ -4201,7 +4198,7 @@
      }
     }
    ],
-   "answer": "Across 4 intake groups, 2022A has the highest average endline_income (**27148.1**) and 2022B the lowest (**18141.8**). ANOVA: p = 0.22, so it could well be chance.",
+   "answer": "Across 4 intake groups, 2022A has the highest median endline_income (**26685.5**, average 27148.1) and 2022B the lowest (**16075**, average 18141.8). ANOVA: p = 0.22, so it could well be chance.",
    "steps": 2
   },
   {
@@ -4232,22 +4229,21 @@
    "skill": "count",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "How are the rows split across site?",
    "calls": [
     {
-     "tool": "get_rows",
+     "tool": "aggregate",
      "args": {
-      "sort_by": "site",
-      "order": "top",
-      "n": 4
+      "stat": "count",
+      "group_by": "site"
      }
     }
    ],
-   "answer": "The top 4 site values are row 1 (Northpoint): **7.75**; row 2 (Northpoint): **8.52**; row 5 (Northpoint): **8.36**; row 7 (Northpoint): **6.4**.",
+   "answer": "**Northpoint** is the most common site, with **15** of 24 rows. Then Midtown 5, Harbor 3, Eastside 1.",
    "steps": 2
   },
   {
@@ -4305,9 +4301,9 @@
    "skill": "relationship",
    "domain": "countries",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between co2 per capita and gdp per capita here?",
    "calls": [
@@ -4343,7 +4339,7 @@
      }
     }
    ],
-   "answer": "Across 5 sales_region groups, South has the highest average discount (**10.5738**) and North the lowest (**9.63636**). ANOVA: p = 0.974, so it could well be chance.",
+   "answer": "Across 5 sales_region groups, Central has the highest median discount (**10**, average 9.70085) and North the lowest (**5**, average 9.63636). ANOVA: p = 0.974, so it could well be chance.",
    "steps": 2
   },
   {
@@ -4608,7 +4604,7 @@
      }
     }
    ],
-   "answer": "Across 5 building groups, Lab A has the highest average gas_therms (**3270.12**) and Dorm 2 the lowest (**2430.17**). ANOVA: p = 0.715, so it could well be chance.",
+   "answer": "Across 5 building groups, Lab A has the highest median gas_therms (**3601**, average 3270.12) and Dorm 2 the lowest (**2115**, average 2430.17). ANOVA: p = 0.715, so it could well be chance.",
    "steps": 2
   },
   {
@@ -4704,7 +4700,7 @@
      }
     }
    ],
-   "answer": "Across 5 crop groups, Wheat has the highest average rainfall_mm (**685**) and Rice the lowest (**595.333**). ANOVA: p = 0.361, so it could well be chance.",
+   "answer": "Across 5 crop groups, Wheat has the highest median rainfall_mm (**719**, average 685) and Rice the lowest (**589**, average 595.333). ANOVA: p = 0.361, so it could well be chance.",
    "steps": 2
   },
   {
@@ -4712,9 +4708,9 @@
    "skill": "compare_groups",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the School groups really different in math, statistically?",
    "calls": [
@@ -4727,7 +4723,7 @@
      }
     }
    ],
-   "answer": "Across 6 School groups, Garfield has the highest average math (**239.951**) and Hamilton the lowest (**236.347**). ANOVA: p = 0.227, so it could well be chance.",
+   "answer": "Across 6 School groups, Garfield has the highest median math (**239.197**, average 239.951) and Hamilton the lowest (**235.355**, average 236.347). ANOVA: p = 0.227, so it could well be chance.",
    "steps": 2
   },
   {
@@ -4762,9 +4758,9 @@
    "skill": "compare_groups",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the clinic groups really different in wait_minutes, statistically?",
    "calls": [
@@ -4777,7 +4773,7 @@
      }
     }
    ],
-   "answer": "Across 4 clinic groups, Harbor has the highest average wait_minutes (**27.86**) and Eastside the lowest (**17**). ANOVA: p = 0.514, so it could well be chance.",
+   "answer": "Across 4 clinic groups, Harbor has the highest median wait_minutes (**29.3**, average 27.86) and Eastside the lowest (**16.3**, average 17). ANOVA: p = 0.514, so it could well be chance.",
    "steps": 2
   },
   {
@@ -5057,9 +5053,9 @@
    "skill": "compare_groups",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Test whether Building makes a difference to gas_therms",
    "calls": [
@@ -5072,7 +5068,7 @@
      }
     }
    ],
-   "answer": "Across 6 Building groups, Dorm 1 has the highest average gas_therms (**3163.51**) and Gym the lowest (**3106.46**). ANOVA: p = 0.33, so it could well be chance.",
+   "answer": "Across 6 Building groups, Dorm 1 has the highest median gas_therms (**3238**, average 3163.51) and Lab B the lowest (**2998.5**, average 3039.05). ANOVA: p = 0.33, so it could well be chance.",
    "steps": 2
   },
   {
@@ -5189,7 +5185,7 @@
      }
     }
    ],
-   "answer": "Across 3 Cohort groups, 2023B has the highest average income_before (**22732.8**) and 2022A the lowest (**17947.4**). ANOVA: p = 0.387, so it could well be chance.",
+   "answer": "Across 3 Cohort groups, 2023B has the highest median income_before (**21600**, average 22732.8) and 2022A the lowest (**15732**, average 17947.4). ANOVA: p = 0.387, so it could well be chance.",
    "steps": 2
   },
   {
@@ -5272,9 +5268,9 @@
    "skill": "compare_groups",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Does discount differ between region groups?",
    "calls": [
@@ -5287,7 +5283,7 @@
      }
     }
    ],
-   "answer": "Across 5 region groups, Central has the highest average discount (**9.13793**) and North the lowest (**7.79412**). ANOVA: p = 0.0991, so it could well be chance.",
+   "answer": "Across 5 region groups, East has the highest median discount (**15**, average 12.4265) and North the lowest (**5**, average 7.79412). ANOVA: p = 0.0991, so it could well be chance.",
    "steps": 2
   },
   {
@@ -5321,7 +5317,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Number of records per region",
+   "question": "Show the count of rows per region",
    "calls": [
     {
      "tool": "aggregate",
@@ -5475,7 +5471,7 @@
      }
     }
    ],
-   "answer": "Across 4 building groups, Lab B has the highest average electricity_kwh (**45579.5**) and Dorm 1 the lowest (**40366**). ANOVA: p = 0.47, so it could well be chance.",
+   "answer": "Across 4 building groups, Lab B has the highest median electricity_kwh (**46902**, average 45579.5) and Dorm 1 the lowest (**40528**, average 40366). ANOVA: p = 0.47, so it could well be chance.",
    "steps": 2
   },
   {
@@ -5552,7 +5548,7 @@
      }
     }
    ],
-   "answer": "Across 5 building groups, Lab B has the highest average gas_therms (**3954.1**) and Gym the lowest (**1610.5**). ANOVA: p = 0.0811, so it could well be chance.",
+   "answer": "Across 5 building groups, Lab B has the highest median gas_therms (**4192**, average 3954.1) and Gym the lowest (**1610.5**, average 1610.5). ANOVA: p = 0.0811, so it could well be chance.",
    "steps": 2
   },
   {
@@ -5613,9 +5609,9 @@
    "skill": "relationship",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between discount percent and qty here?",
    "calls": [
@@ -5682,9 +5678,9 @@
    "skill": "relationship",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between math and attendance_pct here?",
    "calls": [
@@ -5774,9 +5770,9 @@
    "skill": "compare_groups",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Test whether district makes a difference to Rainfall",
    "calls": [
@@ -5789,7 +5785,7 @@
      }
     }
    ],
-   "answer": "Across 7 district groups, Rohtak has the highest average Rainfall (mm) (**666.384**) and Ambala the lowest (**600.864**). ANOVA: p = 0.0521, so it could well be chance.",
+   "answer": "Across 7 district groups, Rohtak has the highest median Rainfall (mm) (**698.87**, average 666.384) and Panipat the lowest (**559.01**, average 560.383). ANOVA: p = 0.0521, so it could well be chance.",
    "steps": 2
   },
   {
@@ -6047,9 +6043,9 @@
    "skill": "relationship",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between Cost ($) and kwh here?",
    "calls": [
@@ -6200,7 +6196,7 @@
      }
     }
    ],
-   "answer": "Across 4 insurance groups, Private has the highest average age (**41.2667**) and Medicare the lowest (**39.0476**). ANOVA: p = 0.972, so it could well be chance.",
+   "answer": "Across 4 insurance groups, Private has the highest median age (**43**, average 41.2667) and Medicare the lowest (**37**, average 39.0476). ANOVA: p = 0.972, so it could well be chance.",
    "steps": 2
   },
   {
@@ -6307,7 +6303,7 @@
      }
     }
    ],
-   "answer": "Across 4 clinic groups, Harbor has the highest average satisfaction (**8.284**) and Eastside the lowest (**7.43933**). ANOVA: p = 0.168, so it could well be chance.",
+   "answer": "Across 4 clinic groups, Harbor has the highest median satisfaction (**8.29**, average 8.284) and Eastside the lowest (**7.6**, average 7.43933). ANOVA: p = 0.168, so it could well be chance.",
    "steps": 2
   },
   {
@@ -6629,7 +6625,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "which crop appears most often",
+   "question": "tally the rows by crop",
    "calls": [
     {
      "tool": "aggregate",
@@ -6720,9 +6716,9 @@
    "skill": "compare_groups",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "test whether product makes a difference to units",
    "calls": [
@@ -6735,7 +6731,7 @@
      }
     }
    ],
-   "answer": "Across 5 product groups, Office Supplies has the highest average units (**7.38095**) and Toys the lowest (**6.75**). ANOVA: p = 0.347, so it could well be chance.",
+   "answer": "Across 5 product groups, Clothing has the highest median units (**7.5**, average 7.39706) and Technology the lowest (**6**, average 6.53571). ANOVA: p = 0.347, so it could well be chance.",
    "steps": 2
   },
   {
@@ -6831,7 +6827,7 @@
      }
     }
    ],
-   "answer": "Across 4 cohort groups, 2023B has the highest average Income before ($) (**24628.1**) and 2022A the lowest (**19013.6**). ANOVA: p = 0.136, so it could well be chance.",
+   "answer": "Across 4 cohort groups, 2023B has the highest median Income before ($) (**22313**, average 24628.1) and 2022A the lowest (**18133.5**, average 19013.6). ANOVA: p = 0.136, so it could well be chance.",
    "steps": 2
   },
   {
@@ -6953,7 +6949,7 @@
      }
     }
    ],
-   "answer": "Across 5 Region groups, Central has the highest average discount_pct (**12.7778**) and West the lowest (**7.82609**). ANOVA: p = 0.232, so it could well be chance.",
+   "answer": "Across 5 Region groups, Central has the highest median discount_pct (**15**, average 12.7778) and West the lowest (**5**, average 7.82609). ANOVA: p = 0.232, so it could well be chance.",
    "steps": 2
   },
   {
@@ -7077,16 +7073,16 @@
    "skill": "two_step",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top school than the overall average attendance percent?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
+      "stat": "max",
       "measure": "attendance_pct",
       "group_by": "School"
      }
@@ -7099,7 +7095,7 @@
      }
     }
    ],
-   "answer": "**Roosevelt** has the highest average attendance_pct, **95.7543**, against an overall average of **91.8443**.",
+   "answer": "**Jefferson** has the highest highest attendance_pct, at **98.909**. The average is **91.8443**.",
    "steps": 3
   },
   {
@@ -7182,9 +7178,9 @@
    "skill": "compare_groups",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the site groups really different in age, statistically?",
    "calls": [
@@ -7197,7 +7193,7 @@
      }
     }
    ],
-   "answer": "Across 4 site groups, Eastside has the highest average age (**50.6667**) and Harbor the lowest (**39.2857**). ANOVA: p = 0.277, so it could well be chance.",
+   "answer": "Across 4 site groups, Eastside has the highest median age (**58**, average 50.6667) and Harbor the lowest (**37**, average 39.2857). ANOVA: p = 0.277, so it could well be chance.",
    "steps": 2
   },
   {
@@ -7219,9 +7215,9 @@
    "skill": "relationship",
    "domain": "countries",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between pop millions and life exp here?",
    "calls": [
@@ -7315,9 +7311,9 @@
    "skill": "compare_groups",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the Clinic groups really different in wait, statistically?",
    "calls": [
@@ -7330,7 +7326,7 @@
      }
     }
    ],
-   "answer": "Across 4 Clinic groups, Harbor has the highest average Wait (min) (**23.0409**) and Midtown the lowest (**21.9289**). ANOVA: p = 0.589, so it could well be chance.",
+   "answer": "Across 4 Clinic groups, Harbor has the highest median Wait (min) (**19.335**, average 23.0409) and Midtown the lowest (**18.37**, average 21.9289). ANOVA: p = 0.589, so it could well be chance.",
    "steps": 2
   },
   {
@@ -7388,22 +7384,22 @@
    "skill": "group_stat",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "Compare the largest wait time across insurances — which one leads?",
    "calls": [
     {
-     "tool": "aggregate",
+     "tool": "run_test",
      "args": {
-      "stat": "max",
-      "measure": "wait_time",
-      "group_by": "insurance"
+      "test": "compare_groups",
+      "y": "wait_time",
+      "x": "insurance"
      }
     }
    ],
-   "answer": "**Private** has the highest highest wait_time, at **116.9**. The lowest is Medicaid at **98.5**. In between: Uninsured 113.4, Medicare 98.9.",
+   "answer": "Across 4 insurance groups, Medicare has the highest median wait_time (**19.55**, average 23.2706) and Medicaid the lowest (**17.25**, average 20.6275). ANOVA: p = 0.0807, so it could well be chance.",
    "steps": 2
   },
   {
@@ -7487,9 +7483,9 @@
    "skill": "compare_groups",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the building groups really different in cost_usd, statistically?",
    "calls": [
@@ -7502,7 +7498,7 @@
      }
     }
    ],
-   "answer": "Across 5 building groups, Library has the highest average cost_usd (**6242.83**) and Lab A the lowest (**5564.23**). ANOVA: p = 0.278, so it could well be chance.",
+   "answer": "Across 5 building groups, Library has the highest median cost_usd (**6503.5**, average 6242.83) and Lab A the lowest (**5397**, average 5564.23). ANOVA: p = 0.278, so it could well be chance.",
    "steps": 2
   },
   {
@@ -7840,9 +7836,9 @@
    "skill": "compare_groups",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Does revenue differ between product groups?",
    "calls": [
@@ -7855,7 +7851,7 @@
      }
     }
    ],
-   "answer": "Across 5 product groups, Office Supplies has the highest average revenue (**1381.5**) and Technology the lowest (**1220.51**). ANOVA: p = 0.846, so it could well be chance.",
+   "answer": "Across 5 product groups, Toys has the highest median revenue (**1143**, average 1412.61) and Technology the lowest (**990**, average 1220.51). ANOVA: p = 0.846, so it could well be chance.",
    "steps": 2
   },
   {
@@ -7908,9 +7904,9 @@
    "skill": "compare_groups",
    "domain": "countries",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "does gdp_pc differ between continent groups",
    "calls": [
@@ -7923,7 +7919,7 @@
      }
     }
    ],
-   "answer": "Across 5 continent groups, Asia has the highest average gdp_pc (**18003.2**) and Europe the lowest (**1964.5**). ANOVA: p = 0.433, so it could well be chance.",
+   "answer": "Across 5 continent groups, Asia has the highest median gdp_pc (**21748**, average 18003.2) and Europe the lowest (**1964.5**, average 1964.5). ANOVA: p = 0.433, so it could well be chance.",
    "steps": 2
   },
   {
@@ -7958,7 +7954,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Count by arm",
+   "question": "How many rows have each arm?",
    "calls": [
     {
      "tool": "aggregate",
@@ -7976,9 +7972,9 @@
    "skill": "compare_groups",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the station groups really different in O3 (ppb), statistically?",
    "calls": [
@@ -7991,7 +7987,7 @@
      }
     }
    ],
-   "answer": "Across 5 station groups, Fort McHenry has the highest average O3 (ppb) (**42.7911**) and Essex the lowest (**36.3199**). ANOVA: p = 0.193, so it could well be chance.",
+   "answer": "Across 5 station groups, Oldtown has the highest median O3 (ppb) (**43.4765**, average 42.7911) and Essex the lowest (**35.369**, average 36.3199). ANOVA: p = 0.193, so it could well be chance.",
    "steps": 2
   },
   {
@@ -8177,7 +8173,7 @@
      }
     }
    ],
-   "answer": "Across 4 payer groups, Medicare has the highest average Age (**47.9259**) and Uninsured the lowest (**39**). ANOVA: p = 0.197, so it could well be chance.",
+   "answer": "Across 4 payer groups, Medicare has the highest median Age (**46**, average 47.9259) and Uninsured the lowest (**39**, average 39). ANOVA: p = 0.197, so it could well be chance.",
    "steps": 2
   },
   {
@@ -8879,9 +8875,9 @@
    "skill": "compare_groups",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the county groups really different in rainfall, statistically?",
    "calls": [
@@ -8894,7 +8890,7 @@
      }
     }
    ],
-   "answer": "Across 7 county groups, Hisar has the highest average rainfall (**632.275**) and Panipat the lowest (**587.882**). ANOVA: p = 0.637, so it could well be chance.",
+   "answer": "Across 7 county groups, Hisar has the highest median rainfall (**655**, average 632.275) and Sirsa the lowest (**595.5**, average 609.81). ANOVA: p = 0.637, so it could well be chance.",
    "steps": 2
   },
   {
@@ -8999,7 +8995,7 @@
      }
     }
    ],
-   "answer": "Across 4 continent groups, Europe has the highest average co2_pc (**5.32944**) and Americas the lowest (**2.805**). ANOVA: p = 0.231, so it could well be chance.",
+   "answer": "Across 4 continent groups, Europe has the highest median co2_pc (**5.575**, average 5.32944) and Americas the lowest (**2.085**, average 2.805). ANOVA: p = 0.231, so it could well be chance.",
    "steps": 2
   },
   {
@@ -9007,9 +9003,9 @@
    "skill": "relationship",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between satisfaction and age here?",
    "calls": [
@@ -9083,7 +9079,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "How many rows are there for each grade?",
+   "question": "Which grade appears most often?",
    "calls": [
     {
      "tool": "aggregate",
@@ -9209,9 +9205,9 @@
    "skill": "compare_groups",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Test whether site name makes a difference to ozone ppb",
    "calls": [
@@ -9224,7 +9220,7 @@
      }
     }
    ],
-   "answer": "Across 5 Site Name groups, Essex has the highest average ozone_ppb (**41.4577**) and Fort McHenry the lowest (**36.1404**). ANOVA: p = 0.218, so it could well be chance.",
+   "answer": "Across 5 Site Name groups, Essex has the highest median ozone_ppb (**39.985**, average 41.4577) and Glen Burnie the lowest (**36.51**, average 38.9445). ANOVA: p = 0.218, so it could well be chance.",
    "steps": 2
   },
   {
@@ -9301,9 +9297,9 @@
    "skill": "compare_groups",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Is the difference in gas therms across site significant?",
    "calls": [
@@ -9316,7 +9312,7 @@
      }
     }
    ],
-   "answer": "Across 6 site groups, Lab A has the highest average gas_therms (**3139.83**) and Dorm 2 the lowest (**2999.91**). ANOVA: p = 0.344, so it could well be chance.",
+   "answer": "Across 6 site groups, Gym has the highest median gas_therms (**3366**, average 3246.61) and Dorm 2 the lowest (**2916**, average 2999.91). ANOVA: p = 0.344, so it could well be chance.",
    "steps": 2
   },
   {
@@ -9324,22 +9320,22 @@
    "skill": "group_stat",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "Compare the highest fertiliser kg ha across countys — which one leads?",
    "calls": [
     {
-     "tool": "aggregate",
+     "tool": "run_test",
      "args": {
-      "stat": "max",
-      "measure": "fertiliser_kg_ha",
-      "group_by": "county"
+      "test": "compare_groups",
+      "y": "fertiliser_kg_ha",
+      "x": "county"
      }
     }
    ],
-   "answer": "**Karnal** has the highest highest fertiliser_kg_ha, at **238.375**. The lowest is Panipat at **168.735**. In between: Hisar 233.072, Sirsa 229.228, Jind 229.131, Rohtak 228.206, Ambala 191.109.",
+   "answer": "Across 6 county groups, Rohtak has the highest median fertiliser_kg_ha (**175.695**, average 172.368) and Ambala the lowest (**130.303**, average 129.399). ANOVA: p = 0.174, so it could well be chance.",
    "steps": 2
   },
   {
@@ -9421,7 +9417,7 @@
      }
     }
    ],
-   "answer": "Across 4 site groups, Midtown has the highest average Age (**48.5**) and Eastside the lowest (**39.6**). ANOVA: p = 0.534, so it could well be chance.",
+   "answer": "Across 4 site groups, Midtown has the highest median Age (**53.5**, average 48.5) and Eastside the lowest (**40**, average 39.6). ANOVA: p = 0.534, so it could well be chance.",
    "steps": 2
   },
   {
@@ -9644,9 +9640,9 @@
    "skill": "relationship",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between kWh and cost here?",
    "calls": [
@@ -9697,16 +9693,16 @@
    "skill": "two_step",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top site than the overall average kwh?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
+      "stat": "max",
       "measure": "kwh",
       "group_by": "site"
      }
@@ -9719,7 +9715,7 @@
      }
     }
    ],
-   "answer": "**Lab A** has the highest average kwh, **47335**, against an overall average of **42280.3**.",
+   "answer": "**Lab B** has the highest highest kwh, **51612**, against an overall average of **42280.3**.",
    "steps": 3
   },
   {
@@ -10038,25 +10034,21 @@
    "skill": "count",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "How are the rows split across station?",
    "calls": [
     {
-     "tool": "get_rows",
+     "tool": "aggregate",
      "args": {
-      "sort_by": "station",
-      "order": "top",
-      "n": 5,
-      "columns": [
-       "station"
-      ]
+      "stat": "count",
+      "group_by": "station"
      }
     }
    ],
-   "answer": "The 5 most common station values are row 1 (Padonia): **1200** rows; row 10 (Padonia): **1200** rows; row 14 (Padonia): **1200** rows; row 15 (Padonia): **1200** rows; row 20 (Padonia): **1200** rows.",
+   "answer": "**Oldtown** is the most common station, with **306** of 1200 rows. Then Fort McHenry 279, Padonia 253, Essex 185, Glen Burnie 177.",
    "steps": 2
   },
   {
@@ -10137,9 +10129,9 @@
    "skill": "relationship",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between math_score and attendance here?",
    "calls": [
@@ -10209,7 +10201,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Which crop appears most often?",
+   "question": "How often does each crop occur?",
    "calls": [
     {
      "tool": "aggregate",
@@ -10227,9 +10219,9 @@
    "skill": "compare_groups",
    "domain": "countries",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Test whether continent makes a difference to gdp_per_capita",
    "calls": [
@@ -10242,7 +10234,7 @@
      }
     }
    ],
-   "answer": "Across 4 continent groups, Africa has the highest average gdp_per_capita (**34428.9**) and Oceania the lowest (**41349.6**). ANOVA: p = 0.218, so it could well be chance.",
+   "answer": "Across 4 continent groups, Africa has the highest median gdp_per_capita (**20362**, average 34428.9) and Oceania the lowest (**12836**, average 41349.6). ANOVA: p = 0.218, so it could well be chance.",
    "steps": 2
   },
   {
@@ -10559,7 +10551,7 @@
      }
     }
    ],
-   "answer": "Here is hours_trained against Income after ($): 39 rows, with a weak negative pattern (r = **-0.207879**). The fitted line changes by **-0.000124409** for each 1 more of Income after ($).",
+   "answer": "Here is hours_trained against Income after ($) (39 rows): a pattern, weak negative correlation (r = **-0.207879**). The fitted line changes by **-0.000124409** for each 1 more of Income after ($).",
    "steps": 2
   },
   {
@@ -10567,9 +10559,9 @@
    "skill": "relationship",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between math_score and Reading here?",
    "calls": [
@@ -10693,9 +10685,9 @@
    "skill": "relationship",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between wait minutes and age here?",
    "calls": [
@@ -10716,9 +10708,9 @@
    "skill": "compare_groups",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Does math differ between School groups?",
    "calls": [
@@ -10731,7 +10723,7 @@
      }
     }
    ],
-   "answer": "Across 5 School groups, Lincoln has the highest average math (**248.855**) and Jefferson the lowest (**243.184**). ANOVA: p = 0.679, so it could well be chance.",
+   "answer": "Across 5 School groups, Hamilton has the highest median math (**249.41**, average 249.014) and Jefferson the lowest (**238.14**, average 243.184). ANOVA: p = 0.679, so it could well be chance.",
    "steps": 2
   },
   {
@@ -10944,7 +10936,7 @@
      }
     }
    ],
-   "answer": "Across 3 insurance groups, Medicaid has the highest average Wait (min) (**25.67**) and Uninsured the lowest (**15.2863**). ANOVA: p = 0.543, so it could well be chance.",
+   "answer": "Across 3 insurance groups, Medicaid has the highest median Wait (min) (**17.745**, average 25.67) and Uninsured the lowest (**11.16**, average 15.2863). ANOVA: p = 0.543, so it could well be chance.",
    "steps": 2
   },
   {
@@ -11037,7 +11029,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Count by region",
+   "question": "How many rows have each region?",
    "calls": [
     {
      "tool": "aggregate",
@@ -11128,9 +11120,9 @@
    "skill": "relationship",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between satisfaction and wait time here?",
    "calls": [
@@ -11268,9 +11260,9 @@
    "skill": "compare_groups",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the county groups really different in fertiliser kg ha, statistically?",
    "calls": [
@@ -11283,7 +11275,7 @@
      }
     }
    ],
-   "answer": "Across 7 county groups, Panipat has the highest average fertiliser_kg_ha (**154.155**) and Karnal the lowest (**167.52**). ANOVA: p = 0.95, so it could well be chance.",
+   "answer": "Across 7 county groups, Panipat has the highest median fertiliser_kg_ha (**159.535**, average 154.155) and Karnal the lowest (**143.365**, average 167.52). ANOVA: p = 0.95, so it could well be chance.",
    "steps": 2
   },
   {
@@ -11437,9 +11429,9 @@
    "skill": "compare_groups",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Compare aqi between stations with a test",
    "calls": [
@@ -11452,7 +11444,7 @@
      }
     }
    ],
-   "answer": "Across 5 station groups, Fort McHenry has the highest average aqi (**39.2423**) and Glen Burnie the lowest (**36.1811**). ANOVA: p = 0.165, so it could well be chance.",
+   "answer": "Across 5 station groups, Padonia has the highest median aqi (**37.51**, average 41.0066) and Glen Burnie the lowest (**32.39**, average 36.1811). ANOVA: p = 0.165, so it could well be chance.",
    "steps": 2
   },
   {
@@ -11503,9 +11495,9 @@
    "skill": "relationship",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between fertiliser_kg_ha and yield_t_ha here?",
    "calls": [
@@ -11600,9 +11592,9 @@
    "skill": "compare_groups",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the clinic groups really different in age, statistically?",
    "calls": [
@@ -11615,7 +11607,7 @@
      }
     }
    ],
-   "answer": "Across 4 clinic groups, Midtown has the highest average age (**43.0508**) and Harbor the lowest (**39.3333**). ANOVA: p = 0.735, so it could well be chance.",
+   "answer": "Across 4 clinic groups, Midtown has the highest median age (**43**, average 43.0508) and Harbor the lowest (**37**, average 39.3333). ANOVA: p = 0.735, so it could well be chance.",
    "steps": 2
   },
   {
@@ -11623,9 +11615,9 @@
    "skill": "compare_groups",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the building groups really different in gas therms, statistically?",
    "calls": [
@@ -11638,7 +11630,7 @@
      }
     }
    ],
-   "answer": "Across 6 building groups, Gym has the highest average gas_therms (**3239.15**) and Dorm 2 the lowest (**3126.82**). ANOVA: p = 0.18, so it could well be chance.",
+   "answer": "Across 6 building groups, Gym has the highest median gas_therms (**3498**, average 3239.15) and Library the lowest (**2736**, average 2894.31). ANOVA: p = 0.18, so it could well be chance.",
    "steps": 2
   },
   {
@@ -11764,22 +11756,22 @@
    "skill": "group_stat",
    "domain": "energy_use",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "Compare the maximum gas_therms across buildings — which one leads?",
    "calls": [
     {
-     "tool": "aggregate",
+     "tool": "run_test",
      "args": {
-      "stat": "max",
-      "measure": "gas_therms",
-      "group_by": "building"
+      "test": "compare_groups",
+      "y": "gas_therms",
+      "x": "building"
      }
     }
    ],
-   "answer": "**Dorm 1** has the highest highest gas_therms, at **5507**. The lowest is Lab A at **5057**. In between: Dorm 2 5462, Lab B 5430, Library 5295, Gym 5058.",
+   "answer": "Across 6 building groups, Library has the highest median gas_therms (**3573**, average 3334.24) and Lab B the lowest (**2218**, average 2781.95). ANOVA: p = 0.0632, so it could well be chance.",
    "steps": 2
   },
   {
@@ -11848,7 +11840,7 @@
      }
     }
    ],
-   "answer": "Across 4 Cohort groups, 2023B has the highest average endline_income (**26989.5**) and 2023A the lowest (**25194.2**). ANOVA: p = 0.747, so it could well be chance.",
+   "answer": "Across 4 Cohort groups, 2023B has the highest median endline_income (**24295**, average 26989.5) and 2023A the lowest (**22938**, average 25194.2). ANOVA: p = 0.747, so it could well be chance.",
    "steps": 2
   },
   {
@@ -11871,7 +11863,7 @@
      }
     }
    ],
-   "answer": "Here is Reading against Attendance (%): 1200 rows, with a weak positive pattern (r = **0.212593**). The fitted line rises **0.844061** for each 1 more of Attendance (%).",
+   "answer": "Here is Reading against Attendance (%). 1200 rows, with a weak positive pattern (r = **0.212593**). The fitted line rises **0.844061** for each 1 more of Attendance (%).",
    "steps": 2
   },
   {
@@ -11947,22 +11939,22 @@
    "skill": "group_stat",
    "domain": "farm_yields",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "Compare the highest fertiliser_kg_ha across districts — which one leads?",
    "calls": [
     {
-     "tool": "aggregate",
+     "tool": "run_test",
      "args": {
-      "stat": "max",
-      "measure": "fertiliser_kg_ha",
-      "group_by": "district"
+      "test": "compare_groups",
+      "y": "fertiliser_kg_ha",
+      "x": "district"
      }
     }
    ],
-   "answer": "**Sirsa** has the highest highest fertiliser_kg_ha, at **248.9**. The lowest is Jind at **148**. In between: Ambala 234.7, Rohtak 219.6, Panipat 205, Karnal 174.3, Hisar 165.5.",
+   "answer": "**Panipat** has the highest median fertiliser_kg_ha (**163.2**, average 151.951) and Rohtak the lowest (**133.8**, average 141.573). ANOVA: p = 0.812, so it could well be chance.",
    "steps": 2
   },
   {
@@ -12028,9 +12020,9 @@
    "skill": "relationship",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between pm25 and temp_c here?",
    "calls": [
@@ -12137,7 +12129,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Count by school",
+   "question": "How many rows have each school?",
    "calls": [
     {
      "tool": "aggregate",
@@ -12178,18 +12170,17 @@
    "skill": "two_step",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top free lunch than the overall average reading_score?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
-      "measure": "reading_score",
-      "group_by": "free_lunch"
+      "stat": "max",
+      "measure": "free_lunch"
      }
     },
     {
@@ -12200,30 +12191,29 @@
      }
     }
    ],
-   "answer": "**No** has the highest average reading_score, **254.789**, against an overall average of **247.971**.",
-   "steps": 3
+   "answer": "The average of reading_score is **[COPY FROM RESULT]**.",
+   "steps": 4
   },
   {
    "id": "test-00519",
    "skill": "count",
    "domain": "air_quality",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "How are the rows split across station?",
    "calls": [
     {
-     "tool": "get_rows",
+     "tool": "aggregate",
      "args": {
-      "sort_by": "station",
-      "order": "top",
-      "n": 5
+      "stat": "count",
+      "group_by": "station"
      }
     }
    ],
-   "answer": "The 5 most common station values are row 3 (Padonia): **19.63**; row 6 (Padonia): **4.3**; row 10 (Padonia): **13.91**; row 11 (Padonia): **18.78**; row 13 (Padonia): **24.66**.",
+   "answer": "**Glen Burnie** is the most common station, with **148** of 500 rows. Then Fort McHenry 124, Oldtown 108, Padonia 94, Essex 26.",
    "steps": 2
   },
   {
@@ -12325,7 +12315,7 @@
      }
     }
    ],
-   "answer": "Across 4 clinic groups, Midtown has the highest average wait_minutes (**22.9675**) and Eastside the lowest (**21.2561**). ANOVA: p = 0.581, so it could well be chance.",
+   "answer": "Across 4 clinic groups, Midtown has the highest median wait_minutes (**19.07**, average 22.9675) and Eastside the lowest (**17.495**, average 21.2561). ANOVA: p = 0.581, so it could well be chance.",
    "steps": 2
   },
   {
@@ -12505,9 +12495,9 @@
    "skill": "compare_groups",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the grade groups really different in reading, statistically?",
    "calls": [
@@ -12520,7 +12510,7 @@
      }
     }
    ],
-   "answer": "Across 3 grade groups, Grade 7 has the highest average reading (**247.852**) and Grade 6 the lowest (**245.742**). ANOVA: p = 0.17, so it could well be chance.",
+   "answer": "Across 3 grade groups, Grade 7 has the highest median reading (**248.67**, average 247.852) and Grade 6 the lowest (**245.485**, average 245.742). ANOVA: p = 0.17, so it could well be chance.",
    "steps": 2
   },
   {
@@ -12618,9 +12608,9 @@
    "skill": "compare_groups",
    "domain": "countries",
    "new_kind": false,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the region groups really different in Life expectancy, statistically?",
    "calls": [
@@ -12633,7 +12623,7 @@
      }
     }
    ],
-   "answer": "Across 4 region groups, Oceania has the highest average Life expectancy (**72.608**) and Africa the lowest (**69.2075**). ANOVA: p = 0.393, so it could well be chance.",
+   "answer": "Across 4 region groups, Oceania has the highest median Life expectancy (**72.82**, average 72.608) and Africa the lowest (**67.835**, average 69.2075). ANOVA: p = 0.393, so it could well be chance.",
    "steps": 2
   },
   {
@@ -12781,7 +12771,7 @@
      }
     }
    ],
-   "answer": "Across 5 building groups, Dorm 1 has the highest average kwh (**43461.8**) and Library the lowest (**40988.2**). ANOVA: p = 0.944, so it could well be chance.",
+   "answer": "Across 5 building groups, Dorm 1 has the highest median kwh (**45484**, average 43461.8) and Library the lowest (**40578.5**, average 40988.2). ANOVA: p = 0.944, so it could well be chance.",
    "steps": 2
   },
   {
@@ -12926,7 +12916,7 @@
      }
     }
    ],
-   "answer": "The 5 highest N applied (kg/ha) values are row 2 (Karnal): **221.196**; row 30 (Jind): **213.662**; row 11 (Sirsa): **206.384**; row 25 (empty cell left out): **201.582**; row 7 (Jind): **197.59**.",
+   "answer": "The 5 highest N applied (kg/ha) values are row 2 (Karnal): **221.196**; row 30 (Jind): **213.662**; row 11 (Sirsa): **206.384**; row 25: **201.582**; row 7 (Jind): **197.59**.",
    "steps": 2
   },
   {
@@ -13051,9 +13041,9 @@
    "skill": "relationship",
    "domain": "program_outcomes",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between baseline_income and income after here?",
    "calls": [
@@ -13183,9 +13173,9 @@
    "skill": "relationship",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between wait minutes and age here?",
    "calls": [
@@ -13206,22 +13196,22 @@
    "skill": "group_stat",
    "domain": "countries",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "Compare the largest life expectancy across regions — which one leads?",
    "calls": [
     {
-     "tool": "aggregate",
+     "tool": "run_test",
      "args": {
-      "stat": "max",
-      "measure": "life_expectancy",
-      "group_by": "Region"
+      "test": "compare_groups",
+      "y": "life_expectancy",
+      "x": "Region"
      }
     }
    ],
-   "answer": "**Africa** has the highest highest life_expectancy, at **84.38**. The lowest is Europe at **71.16**. In between: Asia 81.819, Oceania 80.021, Americas 73.74.",
+   "answer": "Across 5 Region groups, Oceania has the highest median life_expectancy (**73.882**, average 73.5011) and Europe the lowest (**70.386**, average 70.269). ANOVA: p = 0.942, so it could well be chance.",
    "steps": 2
   },
   {
@@ -13319,16 +13309,16 @@
    "skill": "two_step",
    "domain": "school_scores",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top school than the overall average attendance percent?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
+      "stat": "max",
       "measure": "attendance_pct",
       "group_by": "school"
      }
@@ -13341,7 +13331,7 @@
      }
     }
    ],
-   "answer": "**Adams** has the highest average attendance_pct, **91.4017**, against an overall average of **90.9804**.",
+   "answer": "**Garfield** has the highest highest attendance_pct, **100**, against an overall average of **90.9804**.",
    "steps": 3
   },
   {
@@ -13386,7 +13376,7 @@
      }
     }
    ],
-   "answer": "Across 4 school groups, Garfield has the highest average attendance_pct (**91.61**) and Roosevelt the lowest (**89.82**). ANOVA: p = 0.972, so it could well be chance.",
+   "answer": "Across 4 school groups, Garfield has the highest median attendance_pct (**92.495**, average 91.61) and Roosevelt the lowest (**89.27**, average 89.82). ANOVA: p = 0.972, so it could well be chance.",
    "steps": 2
   },
   {
@@ -13509,25 +13499,21 @@
    "skill": "count",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "How are the rows split across sales region?",
    "calls": [
     {
-     "tool": "get_rows",
+     "tool": "aggregate",
      "args": {
-      "sort_by": "sales_region",
-      "order": "top",
-      "n": 5,
-      "columns": [
-       "sales_region"
-      ]
+      "stat": "count",
+      "group_by": "sales_region"
      }
     }
    ],
-   "answer": "The top 5 sales_region values occur together: West 3000 times, West 3000 times, West 3000 times, West 3000 times, West 3000 times.",
+   "answer": "**North** is the most common sales_region, with **1504** of 3000 rows. Then South 539, East 390, West 370, Central 197.",
    "steps": 2
   },
   {
@@ -13884,18 +13870,17 @@
    "skill": "two_step",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top clinic than the overall average satisfaction?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
-      "measure": "satisfaction",
-      "group_by": "clinic"
+      "stat": "max",
+      "measure": "clinic"
      }
     },
     {
@@ -13906,17 +13891,17 @@
      }
     }
    ],
-   "answer": "**Northpoint** has the highest average satisfaction, **8.481**, against an overall average of **7.9713**.",
-   "steps": 3
+   "answer": "**7.9713** is the average of satisfaction across 40 rows.",
+   "steps": 4
   },
   {
    "id": "test-00591",
    "skill": "relationship",
    "domain": "clinic_visits",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between satisfaction and age here?",
    "calls": [
@@ -13941,7 +13926,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Number of records per continent",
+   "question": "Show the count of rows per continent",
    "calls": [
     {
      "tool": "aggregate",
@@ -13959,9 +13944,9 @@
    "skill": "relationship",
    "domain": "shop_sales",
    "new_kind": false,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between units and discount here?",
    "calls": [
@@ -14229,9 +14214,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Does fare differ between payment groups?",
    "calls": [
@@ -14244,7 +14229,7 @@
      }
     }
    ],
-   "answer": "Across 3 payment groups, App credit has the highest average Fare ($) (**13.608**) and Cash the lowest (**13.4387**). ANOVA: p = 0.681, so it could well be chance.",
+   "answer": "Across 3 payment groups, App credit has the highest median Fare ($) (**13.46**, average 13.608) and Cash the lowest (**10.54**, average 13.4387). ANOVA: p = 0.681, so it could well be chance.",
    "steps": 2
   },
   {
@@ -14301,9 +14286,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Is the difference in fare across borough significant?",
    "calls": [
@@ -14316,7 +14301,7 @@
      }
     }
    ],
-   "answer": "Across 5 borough groups, Queens has the highest average Fare ($) (**12.0832**) and Manhattan the lowest (**11.6429**). ANOVA: p = 0.585, so it could well be chance.",
+   "answer": "Across 5 borough groups, Bronx has the highest median Fare ($) (**12.3**, average 12.7255) and Manhattan the lowest (**10.6**, average 11.6429). ANOVA: p = 0.585, so it could well be chance.",
    "steps": 2
   },
   {
@@ -14430,7 +14415,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Count by payment",
+   "question": "Number of records per payment",
    "calls": [
     {
      "tool": "aggregate",
@@ -14543,9 +14528,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the borough groups really different in Fare, statistically?",
    "calls": [
@@ -14558,7 +14543,7 @@
      }
     }
    ],
-   "answer": "Across 5 borough groups, Queens has the highest average Fare ($) (**12.1424**) and Bronx the lowest (**11.7383**). ANOVA: p = 0.542, so it could well be chance.",
+   "answer": "Across 5 borough groups, Staten Island has the highest median Fare ($) (**12.35**, average 13.35) and Bronx the lowest (**10.4**, average 11.7383). ANOVA: p = 0.542, so it could well be chance.",
    "steps": 2
   },
   {
@@ -14778,9 +14763,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the payment groups really different in distance mi, statistically?",
    "calls": [
@@ -14793,7 +14778,7 @@
      }
     }
    ],
-   "answer": "Across 3 payment groups, Card has the highest average distance_mi (**2.70435**) and App credit the lowest (**2.59385**). ANOVA: p = 0.859, so it could well be chance.",
+   "answer": "Across 3 payment groups, Cash has the highest median distance_mi (**2.7**, average 2.8125) and App credit the lowest (**1.9**, average 2.59385). ANOVA: p = 0.859, so it could well be chance.",
    "steps": 2
   },
   {
@@ -14866,7 +14851,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Gwynns Falls has the highest average ecoli_cfu (**580.85**) and Herring Run the lowest (**484.077**). ANOVA: p = 0.903, so it could well be chance.",
+   "answer": "Across 4 river groups, Gwynns Falls has the highest median ecoli_cfu (**270.5**, average 580.85) and Herring Run the lowest (**245**, average 484.077). ANOVA: p = 0.903, so it could well be chance.",
    "steps": 2
   },
   {
@@ -14943,30 +14928,30 @@
    "skill": "two_step",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top payment than the overall average trip distance?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
-      "measure": "Trip distance (mi)",
+      "stat": "sum",
+      "measure": "payment",
       "group_by": "payment"
      }
     },
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
+      "stat": "sum",
       "measure": "Trip distance (mi)"
      }
     }
    ],
-   "answer": "**Cash** has the highest average Trip distance (mi), **4.01562**, against an overall average of **3.09967**.",
-   "steps": 3
+   "answer": "The total of Trip distance (mi) is **371.96**, over 120 rows (empty cells left out).",
+   "steps": 4
   },
   {
    "id": "test_new-00037",
@@ -15105,9 +15090,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Does fare differ between payment groups?",
    "calls": [
@@ -15120,7 +15105,7 @@
      }
     }
    ],
-   "answer": "Across 3 payment groups, Cash has the highest average Fare ($) (**12.1**) and App credit the lowest (**11.687**). ANOVA: p = 0.858, so it could well be chance.",
+   "answer": "Across 3 payment groups, Cash has the highest median Fare ($) (**11.05**, average 12.1) and App credit the lowest (**9.6**, average 11.687). ANOVA: p = 0.858, so it could well be chance.",
    "steps": 2
   },
   {
@@ -15143,7 +15128,7 @@
      }
     }
    ],
-   "answer": "Across 4 site groups, Gwynns Falls has the highest average E. coli (CFU/100mL) (**619.756**) and Jones Falls the lowest (**437.586**). ANOVA: p = 0.0879, so it could well be chance.",
+   "answer": "Across 4 site groups, Gwynns Falls has the highest median E. coli (CFU/100mL) (**274**, average 619.756) and Jones Falls the lowest (**240**, average 437.586). ANOVA: p = 0.0879, so it could well be chance.",
    "steps": 2
   },
   {
@@ -15155,7 +15140,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Which site appears most often?",
+   "question": "How often does each site occur?",
    "calls": [
     {
      "tool": "aggregate",
@@ -15242,9 +15227,9 @@
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the site groups really different in DO, statistically?",
    "calls": [
@@ -15257,7 +15242,7 @@
      }
     }
    ],
-   "answer": "Across 4 site groups, Jones Falls has the highest average DO (mg/L) (**9.06275**) and Herring Run the lowest (**8.63344**). ANOVA: p = 0.666, so it could well be chance.",
+   "answer": "Across 4 site groups, Jones Falls has the highest median DO (mg/L) (**10.222**, average 9.06275) and Herring Run the lowest (**8.249**, average 8.63344). ANOVA: p = 0.666, so it could well be chance.",
    "steps": 2
   },
   {
@@ -15265,9 +15250,9 @@
    "skill": "relationship",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between ecoli_cfu and dissolved o2 here?",
    "calls": [
@@ -15499,18 +15484,17 @@
    "skill": "two_step",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top payment than the overall average distance mi?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
-      "measure": "distance_mi",
-      "group_by": "payment"
+      "stat": "max",
+      "measure": "payment"
      }
     },
     {
@@ -15521,8 +15505,8 @@
      }
     }
    ],
-   "answer": "**Cash** has the highest average distance_mi, **2.97286**, against an overall average of **2.86075**.",
-   "steps": 3
+   "answer": "The average of distance_mi is **[average_distance_mi]**.",
+   "steps": 4
   },
   {
    "id": "test_new-00061",
@@ -15616,9 +15600,9 @@
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the river groups really different in ecoli cfu, statistically?",
    "calls": [
@@ -15631,7 +15615,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Gwynns Falls has the highest average ecoli_cfu (**523.311**) and Jones Falls the lowest (**394.237**). ANOVA: p = 0.353, so it could well be chance.",
+   "answer": "Across 4 river groups, Gwynns Falls has the highest median ecoli_cfu (**293**, average 523.311) and Jones Falls the lowest (**259**, average 394.237). ANOVA: p = 0.353, so it could well be chance.",
    "steps": 2
   },
   {
@@ -15715,9 +15699,9 @@
    "skill": "relationship",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between fare and distance_mi here?",
    "calls": [
@@ -15753,7 +15737,7 @@
      }
     }
    ],
-   "answer": "Across 5 borough groups, Staten Island has the highest average tip_usd (**2.22317**) and Queens the lowest (**2.017**). ANOVA: p = 0.203, so it could well be chance.",
+   "answer": "Across 5 borough groups, Bronx has the highest median tip_usd (**2.1**, average 2.19501) and Queens the lowest (**1.78**, average 2.017). ANOVA: p = 0.203, so it could well be chance.",
    "steps": 2
   },
   {
@@ -15785,9 +15769,9 @@
    "skill": "relationship",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between ecoli_cfu and do here?",
    "calls": [
@@ -15835,7 +15819,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Number of records per payment",
+   "question": "Show the count of rows per payment",
    "calls": [
     {
      "tool": "aggregate",
@@ -16119,9 +16103,9 @@
    "skill": "relationship",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between nitrate mgl and dissolved o2 here?",
    "calls": [
@@ -16203,7 +16187,7 @@
      }
     }
    ],
-   "answer": "Across 3 payment_type groups, App credit has the highest average Fare ($) (**11.6083**) and Cash the lowest (**7.205**). ANOVA: p = 0.693, so it could well be chance.",
+   "answer": "Across 3 payment_type groups, App credit has the highest median Fare ($) (**10.49**, average 11.6083) and Cash the lowest (**7.205**, average 7.205). ANOVA: p = 0.693, so it could well be chance.",
    "steps": 2
   },
   {
@@ -16234,9 +16218,9 @@
    "skill": "relationship",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between dissolved o2 and nitrate mgl here?",
    "calls": [
@@ -16529,9 +16513,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the payment groups really different in tip_usd, statistically?",
    "calls": [
@@ -16544,7 +16528,7 @@
      }
     }
    ],
-   "answer": "Across 3 payment groups, Cash has the highest average tip_usd (**2.03113**) and Card the lowest (**1.81788**). ANOVA: p = 0.0494, so it is unlikely to be chance.",
+   "answer": "Across 3 payment groups, Cash has the highest median tip_usd (**1.86**, average 2.03113) and Card the lowest (**1.62**, average 1.81788). ANOVA: p = 0.0494, so it is unlikely to be chance.",
    "steps": 2
   },
   {
@@ -16640,7 +16624,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Jones Falls has the highest average E. coli (CFU/100mL) (**560.132**) and Patapsco the lowest (**416.324**). ANOVA: p = 0.593, so it could well be chance.",
+   "answer": "Across 4 river groups, Jones Falls has the highest median E. coli (CFU/100mL) (**282**, average 560.132) and Patapsco the lowest (**217**, average 416.324). ANOVA: p = 0.593, so it could well be chance.",
    "steps": 2
   },
   {
@@ -16855,7 +16839,7 @@
      }
     }
    ],
-   "answer": "tip_usd and distance_mi move together: the link is moderate, Pearson r = **0.300753** (p = 0.0628, so it could well be chance), over 39 rows. Each 1 more of distance_mi goes with **0.253075** more tip_usd. A link is not proof that one causes the other.",
+   "answer": "tip_usd and distance_mi move together: the link is weak, Pearson r = **0.300753** (p = 0.0628, so it could well be chance), over 39 rows. Each 1 more of distance_mi goes with **0.253075** more tip_usd. A link is not proof that one causes the other.",
    "steps": 2
   },
   {
@@ -17164,7 +17148,7 @@
      }
     }
    ],
-   "answer": "Across 5 borough groups, Manhattan has the highest average tip_usd (**2.12913**) and Bronx the lowest (**1.94609**). ANOVA: p = 0.538, so it could well be chance.",
+   "answer": "Across 5 borough groups, Manhattan has the highest median tip_usd (**1.96**, average 2.12913) and Bronx the lowest (**1.67**, average 1.94609). ANOVA: p = 0.538, so it could well be chance.",
    "steps": 2
   },
   {
@@ -17217,9 +17201,9 @@
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Test whether river makes a difference to dissolved o2",
    "calls": [
@@ -17232,7 +17216,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Gwynns Falls has the highest average dissolved_o2 (**8.58379**) and Jones Falls the lowest (**8.36308**). ANOVA: p = 0.656, so it could well be chance.",
+   "answer": "Across 4 river groups, Gwynns Falls has the highest median dissolved_o2 (**8.78**, average 8.58379) and Jones Falls the lowest (**8.16**, average 8.36308). ANOVA: p = 0.656, so it could well be chance.",
    "steps": 2
   },
   {
@@ -17264,9 +17248,9 @@
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the river groups really different in dissolved_o2, statistically?",
    "calls": [
@@ -17279,7 +17263,7 @@
      }
     }
    ],
-   "answer": "Across 4 River groups, Patapsco has the highest average dissolved_o2 (**8.3028**) and Jones Falls the lowest (**8.21161**). ANOVA: p = 0.0349, so it is unlikely to be chance.",
+   "answer": "Across 4 River groups, Patapsco has the highest median dissolved_o2 (**8.608**, average 8.3028) and Jones Falls the lowest (**8.1615**, average 8.21161). ANOVA: p = 0.0349, so it is unlikely to be chance.",
    "steps": 2
   },
   {
@@ -17523,9 +17507,9 @@
    "skill": "relationship",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between dissolved_o2 and e. coli here?",
    "calls": [
@@ -17561,7 +17545,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Herring Run has the highest average nitrate_mgl (**2.06032**) and Patapsco the lowest (**1.6359**). ANOVA: p = 0.196, so it could well be chance.",
+   "answer": "Across 4 river groups, Herring Run has the highest median nitrate_mgl (**2.1**, average 2.06032) and Patapsco the lowest (**1.1**, average 1.6359). ANOVA: p = 0.196, so it could well be chance.",
    "steps": 2
   },
   {
@@ -17635,7 +17619,7 @@
      }
     }
    ],
-   "answer": "Across 4 River groups, Jones Falls has the highest average dissolved_o2 (**8.4757**) and Patapsco the lowest (**8.34883**). ANOVA: p = 0.721, so it could well be chance.",
+   "answer": "Across 4 River groups, Jones Falls has the highest median dissolved_o2 (**8.5115**, average 8.4757) and Patapsco the lowest (**8.3635**, average 8.34883). ANOVA: p = 0.721, so it could well be chance.",
    "steps": 2
   },
   {
@@ -17801,7 +17785,7 @@
      }
     }
    ],
-   "answer": "Across 4 site groups, Patapsco has the highest average ecoli_cfu (**657.053**) and Jones Falls the lowest (**360.347**). ANOVA: p = 0.24, so it could well be chance.",
+   "answer": "Across 4 site groups, Patapsco has the highest median ecoli_cfu (**441.5**, average 657.053) and Jones Falls the lowest (**217**, average 360.347). ANOVA: p = 0.24, so it could well be chance.",
    "steps": 2
   },
   {
@@ -17946,7 +17930,7 @@
      }
     }
    ],
-   "answer": "Across 3 payment groups, Cash has the highest average distance_mi (**3.51203**) and Card the lowest (**2.77883**). ANOVA: p = 0.0304, so it is unlikely to be chance.",
+   "answer": "Across 3 payment groups, Cash has the highest median distance_mi (**2.895**, average 3.51203) and Card the lowest (**2.27**, average 2.77883). ANOVA: p = 0.0304, so it is unlikely to be chance.",
    "steps": 2
   },
   {
@@ -18095,9 +18079,9 @@
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the river groups really different in nitrate mgl, statistically?",
    "calls": [
@@ -18110,7 +18094,7 @@
      }
     }
    ],
-   "answer": "Across 4 River groups, Jones Falls has the highest average nitrate_mgl (**1.56573**) and Gwynns Falls the lowest (**1.56659**). ANOVA: p = 0.92, so it could well be chance.",
+   "answer": "Across 4 River groups, Jones Falls has the highest median nitrate_mgl (**1.32**, average 1.56573) and Gwynns Falls the lowest (**1.3**, average 1.56659). ANOVA: p = 0.92, so it could well be chance.",
    "steps": 2
   },
   {
@@ -18118,9 +18102,9 @@
    "skill": "relationship",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between DO (mg/L) and ecoli cfu here?",
    "calls": [
@@ -18308,9 +18292,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the borough groups really different in fare_usd, statistically?",
    "calls": [
@@ -18323,7 +18307,7 @@
      }
     }
    ],
-   "answer": "Across 4 borough groups, Queens has the highest average fare_usd (**13.065**) and Manhattan the lowest (**7.922**). ANOVA: p = 0.29, so it could well be chance.",
+   "answer": "Across 4 borough groups, Queens has the highest median fare_usd (**12.91**, average 13.065) and Manhattan the lowest (**8.78**, average 7.922). ANOVA: p = 0.29, so it could well be chance.",
    "steps": 2
   },
   {
@@ -18353,18 +18337,17 @@
    "skill": "two_step",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top River than the overall average dissolved_o2?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
-      "measure": "dissolved_o2",
-      "group_by": "River"
+      "stat": "max",
+      "measure": "River"
      }
     },
     {
@@ -18375,30 +18358,29 @@
      }
     }
    ],
-   "answer": "**Gwynns Falls** has the highest average dissolved_o2, **8.47333**, against an overall average of **8.308**.",
-   "steps": 3
+   "answer": "The average of dissolved_o2 is **[COPY FROM RESULT]**.",
+   "steps": 4
   },
   {
    "id": "test_new-00186",
    "skill": "count",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "How are the rows split across river?",
    "calls": [
     {
-     "tool": "get_rows",
+     "tool": "aggregate",
      "args": {
-      "sort_by": "River",
-      "order": "top",
-      "n": 7
+      "stat": "count",
+      "group_by": "River"
      }
     }
    ],
-   "answer": "The 7 most common Rivers are row 2 (503): Patapsco; row 5 (77): Patapsco; row 11 (145): Patapsco; row 12 (151): Patapsco; row 20 (187): Patapsco; row 23 (104): Patapsco; row 27 (389): Patapsco.",
+   "answer": "**Herring Run** is the most common River, with **90** of 250 rows. Then Gwynns Falls 65, Patapsco 47, Jones Falls 41.",
    "steps": 2
   },
   {
@@ -18406,18 +18388,17 @@
    "skill": "two_step",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": true,
-   "right_tool": true,
-   "answer_ok": true,
+   "passed": false,
+   "right_tool": false,
+   "answer_ok": false,
    "failed": null,
    "question": "How much higher is the top payment than the overall average tip?",
    "calls": [
     {
      "tool": "aggregate",
      "args": {
-      "stat": "mean",
-      "measure": "tip_usd",
-      "group_by": "payment"
+      "stat": "max",
+      "measure": "payment"
      }
     },
     {
@@ -18428,17 +18409,17 @@
      }
     }
    ],
-   "answer": "**App credit** has the highest average tip_usd, **2.148**, against an overall average of **2.085**.",
-   "steps": 3
+   "answer": "The average of tip_usd is **2.085**, over 40 rows (empty cells left out).",
+   "steps": 4
   },
   {
    "id": "test_new-00188",
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "compare e. coli between rivers with a test",
    "calls": [
@@ -18451,7 +18432,7 @@
      }
     }
    ],
-   "answer": "Across 4 River groups, Patapsco has the highest average E. coli (CFU/100mL) (**394.419**) and Jones Falls the lowest (**425.737**). ANOVA: p = 0.924, so it could well be chance.",
+   "answer": "Across 4 River groups, Patapsco has the highest median E. coli (CFU/100mL) (**251**, average 394.419) and Jones Falls the lowest (**113**, average 425.737). ANOVA: p = 0.924, so it could well be chance.",
    "steps": 2
   },
   {
@@ -18459,9 +18440,9 @@
    "skill": "relationship",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between tip_usd and fare here?",
    "calls": [
@@ -18799,7 +18780,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Gwynns Falls has the highest average E. coli (CFU/100mL) (**379.316**) and Herring Run the lowest (**174**). ANOVA: p = 0.444, so it could well be chance.",
+   "answer": "Across 4 river groups, Gwynns Falls has the highest median E. coli (CFU/100mL) (**343**, average 379.316) and Herring Run the lowest (**154**, average 174). ANOVA: p = 0.444, so it could well be chance.",
    "steps": 2
   },
   {
@@ -18852,9 +18833,9 @@
    "skill": "relationship",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between DO (mg/L) and nitrate mgl here?",
    "calls": [
@@ -18913,7 +18894,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Herring Run has the highest average nitrate (**1.97833**) and Gwynns Falls the lowest (**1.36551**). ANOVA: p = 0.0287, so it is unlikely to be chance.",
+   "answer": "Across 4 river groups, Herring Run has the highest median nitrate (**1.825**, average 1.97833) and Gwynns Falls the lowest (**1.065**, average 1.36551). ANOVA: p = 0.0287, so it is unlikely to be chance.",
    "steps": 2
   },
   {
@@ -18942,9 +18923,9 @@
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the River groups really different in nitrate, statistically?",
    "calls": [
@@ -18957,7 +18938,7 @@
      }
     }
    ],
-   "answer": "Across 4 River groups, Gwynns Falls has the highest average nitrate (**1.65261**) and Herring Run the lowest (**1.76346**). ANOVA: p = 0.216, so it could well be chance.",
+   "answer": "Across 4 River groups, Gwynns Falls has the highest median nitrate (**1.4**, average 1.65261) and Herring Run the lowest (**1.2**, average 1.76346). ANOVA: p = 0.216, so it could well be chance.",
    "steps": 2
   },
   {
@@ -19097,9 +19078,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the zone groups really different in fare_usd, statistically?",
    "calls": [
@@ -19112,7 +19093,7 @@
      }
     }
    ],
-   "answer": "Across 5 zone groups, Bronx has the highest average fare_usd (**12.1145**) and Brooklyn the lowest (**11.9516**). ANOVA: p = 0.902, so it could well be chance.",
+   "answer": "Across 5 zone groups, Staten Island has the highest median fare_usd (**11.505**, average 12.1185) and Brooklyn the lowest (**11.245**, average 11.9516). ANOVA: p = 0.902, so it could well be chance.",
    "steps": 2
   },
   {
@@ -19268,9 +19249,9 @@
    "skill": "relationship",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between distance mi and fare here?",
    "calls": [
@@ -19403,9 +19384,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Compare tip between payment_types with a test",
    "calls": [
@@ -19418,7 +19399,7 @@
      }
     }
    ],
-   "answer": "Across 3 payment_type groups, App credit has the highest average tip_usd (**1.92041**) and Card the lowest (**1.62692**). ANOVA: p = 0.513, so it could well be chance.",
+   "answer": "Across 3 payment_type groups, App credit has the highest median tip_usd (**1.8**, average 1.92041) and Card the lowest (**1.25**, average 1.62692). ANOVA: p = 0.513, so it could well be chance.",
    "steps": 2
   },
   {
@@ -19426,22 +19407,21 @@
    "skill": "count",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "How are the rows split across borough?",
    "calls": [
     {
-     "tool": "get_rows",
+     "tool": "aggregate",
      "args": {
-      "sort_by": "borough",
-      "order": "top",
-      "n": 5
+      "stat": "count",
+      "group_by": "borough"
      }
     }
    ],
-   "answer": "The 5 most common boroughs are Staten Island, Queens, Brooklyn, Bronx, Manhattan. The least common is Westchester.",
+   "answer": "**Queens** is the most common borough, with **426** of 1200 rows. Then Manhattan 376, Brooklyn 169, Bronx 124, Staten Island 105.",
    "steps": 2
   },
   {
@@ -19552,7 +19532,7 @@
    "right_tool": true,
    "answer_ok": true,
    "failed": null,
-   "question": "Which borough appears most often?",
+   "question": "How often does each borough occur?",
    "calls": [
     {
      "tool": "aggregate",
@@ -19695,7 +19675,7 @@
      }
     }
    ],
-   "answer": "Across 3 payment groups, Cash has the highest average Fare ($) (**13.4867**) and App credit the lowest (**9.57583**). ANOVA: p = 0.213, so it could well be chance.",
+   "answer": "Across 3 payment groups, Cash has the highest median Fare ($) (**12.11**, average 13.4867) and App credit the lowest (**10.35**, average 9.57583). ANOVA: p = 0.213, so it could well be chance.",
    "steps": 2
   },
   {
@@ -19831,9 +19811,9 @@
    "skill": "relationship",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between tip_usd and fare here?",
    "calls": [
@@ -19877,9 +19857,9 @@
    "skill": "relationship",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between nitrate and dissolved o2 here?",
    "calls": [
@@ -20020,7 +20000,7 @@
      }
     }
    ],
-   "answer": "Across 4 site groups, Jones Falls has the highest average nitrate (**1.98545**) and Patapsco the lowest (**1.514**). ANOVA: p = 0.638, so it could well be chance.",
+   "answer": "Across 4 site groups, Jones Falls has the highest median nitrate (**2.08**, average 1.98545) and Patapsco the lowest (**1.23**, average 1.514). ANOVA: p = 0.638, so it could well be chance.",
    "steps": 2
   },
   {
@@ -20052,9 +20032,9 @@
    "skill": "relationship",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between trip distance and tip here?",
    "calls": [
@@ -20149,9 +20129,9 @@
    "skill": "relationship",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between tip and fare here?",
    "calls": [
@@ -20496,9 +20476,9 @@
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Are the river groups really different in ecoli cfu, statistically?",
    "calls": [
@@ -20511,7 +20491,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Jones Falls has the highest average ecoli_cfu (**413.611**) and Herring Run the lowest (**258.417**). ANOVA: p = 0.621, so it could well be chance.",
+   "answer": "Across 4 river groups, Jones Falls has the highest median ecoli_cfu (**293.5**, average 413.611) and Herring Run the lowest (**188**, average 258.417). ANOVA: p = 0.621, so it could well be chance.",
    "steps": 2
   },
   {
@@ -20618,9 +20598,9 @@
    "skill": "compare_groups",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Compare tip between boroughs with a test",
    "calls": [
@@ -20633,7 +20613,7 @@
      }
     }
    ],
-   "answer": "Across 5 borough groups, Brooklyn has the highest average tip_usd (**2.01116**) and Staten Island the lowest (**1.98372**). ANOVA: p = 0.731, so it could well be chance.",
+   "answer": "Across 5 borough groups, Bronx has the highest median tip_usd (**2.19**, average 2.1181) and Staten Island the lowest (**1.85**, average 1.98372). ANOVA: p = 0.731, so it could well be chance.",
    "steps": 2
   },
   {
@@ -20722,9 +20702,9 @@
    "skill": "relationship",
    "domain": "ride_share",
    "new_kind": true,
-   "passed": false,
-   "right_tool": false,
-   "answer_ok": false,
+   "passed": true,
+   "right_tool": true,
+   "answer_ok": true,
    "failed": null,
    "question": "Is there any link between Fare ($) and tip here?",
    "calls": [
@@ -20897,7 +20877,7 @@
      }
     }
    ],
-   "answer": "Across 4 River groups, Jones Falls has the highest average DO (mg/L) (**8.4338**) and Patapsco the lowest (**8.00303**). ANOVA: p = 0.65, so it could well be chance.",
+   "answer": "Across 4 River groups, Jones Falls has the highest median DO (mg/L) (**8.6**, average 8.4338) and Patapsco the lowest (**7.9**, average 8.00303). ANOVA: p = 0.65, so it could well be chance.",
    "steps": 2
   },
   {
@@ -20962,9 +20942,9 @@
    "skill": "compare_groups",
    "domain": "water_quality",
    "new_kind": true,
-   "passed": false,
+   "passed": true,
    "right_tool": true,
-   "answer_ok": false,
+   "answer_ok": true,
    "failed": null,
    "question": "Compare nitrate mgl between rivers with a test",
    "calls": [
@@ -20977,7 +20957,7 @@
      }
     }
    ],
-   "answer": "Across 4 river groups, Patapsco has the highest average nitrate_mgl (**1.56207**) and Jones Falls the lowest (**1.48108**). ANOVA: p = 0.956, so it could well be chance.",
+   "answer": "Across 4 river groups, Patapsco has the highest median nitrate_mgl (**1.6**, average 1.56207) and Jones Falls the lowest (**1.2**, average 1.48108). ANOVA: p = 0.956, so it could well be chance.",
    "steps": 2
   },
   {
