@@ -7,7 +7,7 @@
 
    Use:  <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="Site name"></script>
    Optional attributes: data-base="/folder/" (which pages belong to the site), data-pages="a.html,b.html" (extra pages
-   to read), data-about="One sentence about the site", data-accent="#2f6df6", data-side="left", data-lang="hi",
+   to read), data-about="One sentence about the site", data-accent="#2f6df6", data-side="left", data-mark="da" (Data AI mark on the button), data-lang="hi",
    data-claude="on" (show the "Ask Claude" link; it is off unless a page asks for it).
 
    Ask Claude (pages with data-claude="on"): every answer ends with a link that opens claude.ai in a new tab with the question, the page address and
@@ -150,7 +150,9 @@
     var st = h("style"); st.textContent = css; document.head.appendChild(st);
     root = h("div", "ask-root" + (D.side === "left" ? " ask-left" : "")); root.setAttribute("lang", HI ? "hi" : "en");
     fab = h("button", "ask-fab"); fab.type = "button"; fab.setAttribute("aria-label", T.title); fab.setAttribute("aria-haspopup", "dialog");
-    fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>'; fab.appendChild(h("span", "", T.ask));
+    fab.innerHTML = D.mark === "da"
+      ? '<svg viewBox="-4 -16 136 136" aria-hidden="true"><path fill="currentColor" d="M0 0H74A52 52 0 0 1 112 87.5L69 22H59L0 104ZM32 104 64 57 94 100Q85 104 74 104Z"/></svg>'  /* Data AI mark: answers come from the Data AI service */
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>'; fab.appendChild(h("span", "", T.ask));
     var panel = h("div", "ask-panel"); panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", T.title);
     var top = h("div", "ask-top"); top.appendChild(h("b", "", T.title)); var x = h("button", "ask-x", "×"); x.type = "button"; x.setAttribute("aria-label", T.close); top.appendChild(x);
     log = h("div", "ask-log"); log.setAttribute("aria-live", "polite");

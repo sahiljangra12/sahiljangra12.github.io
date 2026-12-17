@@ -112,10 +112,14 @@ SHELL_CSS = ("html,body{margin:0;min-height:100%;background:#07080c;color:#e9ecf
              "#app{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2;background:transparent}"
              ".fb{max-width:760px;margin:0 auto;padding:28px 22px 80px}.fb h1{font-size:30px;line-height:1.2;margin:18px 0 10px}.fb h2{font-size:22px;margin:28px 0 8px}.fb h3{font-size:18px;margin:22px 0 6px}"
              ".fb p,.fb li{color:#b9c0cd}.fb a{color:#9cc2ff}.fb nav{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;padding:6px 0 14px;border-bottom:1px solid #222838}.fb nav a{color:#e9ecf2;text-decoration:none}"
-             ".l,.l body{background:#fbfaf7;color:#12151c}.l .fb p,.l .fb li{color:#4b5566}.l .fb a{color:#1d4fa8}.l .fb nav{border-color:#dfe3ea}.l .fb nav a{color:#12151c}")
+             ".l,.l body{background:#fbfaf7;color:#12151c}.l .fb p,.l .fb li{color:#4b5566}.l .fb a{color:#1d4fa8}.l .fb nav{border-color:#dfe3ea}.l .fb nav a{color:#12151c}"
+             # the text copy is for search engines and for browsers that cannot show the site; visitors see the site at once
+             ".js .fb{visibility:hidden}.js.nofr .fb{visibility:visible}"
+             ".hm,.hm body{background:#020203!important}.hm.nofr,.hm.nofr body{background:#07080c!important}.hm.l.nofr,.hm.l.nofr body{background:#fbfaf7!important}")
 
-SHELL_JS = ("(function(){var f=document.getElementById('app'),m=document.querySelector('.fb');"
-            "f.addEventListener('load',function(){if(m){m.setAttribute('aria-hidden','true');m.inert=true}});"
+SHELL_JS = ("(function(){var f=document.getElementById('app'),m=document.querySelector('.fb'),R=document.documentElement,ok=false;"
+            "f.addEventListener('load',function(){ok=true;R.classList.remove('nofr');if(m){m.setAttribute('aria-hidden','true');m.inert=true}});"
+            "f.addEventListener('error',function(){R.classList.add('nofr')});setTimeout(function(){if(!ok)R.classList.add('nofr')},9000);"
             "window.__paths=%s;})();")
 
 
@@ -129,7 +133,7 @@ def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=
         '<meta name="description" content="%s">' % html.escape(desc, quote=True),
         '<meta name="author" content="Sahil">',
         '<meta name="robots" content="noindex">' if noindex else '<link rel="canonical" href="%s">' % url,
-        '<meta name="theme-color" content="#07080c">',
+        '<meta name="theme-color" content="%s">' % ('#020203' if app_hash == 'top' else '#07080c'),
         '<link rel="icon" href="/favicon.png" type="image/png">',
         '<meta property="og:type" content="website"><meta property="og:site_name" content="Sahil Lab">',
         '<meta property="og:title" content="%s">' % html.escape(full_title, quote=True),
@@ -143,7 +147,7 @@ def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=
         '<meta name="twitter:image" content="%s">' % OG_IMAGE,
         '<link rel="preload" href="/portfolio-hud.css" as="style">',
         '<style>%s</style>' % SHELL_CSS,
-        "<script>try{if(localStorage.getItem('sahil-mode')!=='dark')document.documentElement.className='l'}catch(e){}</script>",
+        "<script>(function(){var c=['js'%s];try{if(localStorage.getItem('sahil-mode')!=='dark')c.push('l')}catch(e){}document.documentElement.className=c.join(' ')})()</script>" % (",'hm'" if app_hash == 'top' else ''),
     ]
     if jsonld:
         head.append('<script type="application/ld+json">%s</script>' % json.dumps(jsonld, ensure_ascii=False))
