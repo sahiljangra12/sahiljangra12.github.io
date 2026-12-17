@@ -2,8 +2,8 @@
 
    One file, no libraries, no account and no key. It reads the pages of the site it is on, inside the visitor's browser,
    and answers a question with the passage that fits best and a link to it. That part is free and has no limit.
-   When the Data AI service has allowance left for the day, the same passages are sent to it and its short answer
-   replaces the passage; when it has none, or cannot be reached, the visitor still gets the built-in answer.
+   The visitor can request a hosted explanation after reading a local match. Opening the widget and
+   searching do not contact the AI service. A failed request leaves the local answer available.
 
    Use:  <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="Site name"></script>
    Optional attributes: data-base="/folder/" (which pages belong to the site), data-pages="a.html,b.html" (extra pages
@@ -165,7 +165,7 @@
   }
   var greeted = false;
   function open() {
-    root.classList.toggle("ask-dark", D.theme === "dark" || (D.theme !== "light" && dark())); root.classList.add("ask-open"); readSite(); checkAI();
+    root.classList.toggle("ask-dark", D.theme === "dark" || (D.theme !== "light" && dark())); root.classList.add("ask-open"); readSite();
     if (!greeted) { greeted = true; var a = h("div", "ask-a"); a.appendChild(h("p", "", T.hello)); if (ABOUT) a.appendChild(h("p", "", ABOUT.slice(0, 220)));
       var heads = [], seen = {}; passages(document, key(location), true).forEach(function (p) { if (!seen[p.h] && p.h !== p.p && p.h.length > 5 && p.h.length < 46 && heads.length < 3) { seen[p.h] = 1; heads.push(p.h); } });
       (D.try ? D.try.split("|") : heads).forEach(function (t) { var c = h("button", "ask-chip", t); c.type = "button"; c.addEventListener("click", function () { if (!busy) ask(t); }); a.appendChild(c); }); if (CLAUDE) a.appendChild(claudeLink("", null)); log.appendChild(a); }
@@ -188,14 +188,11 @@
   var CLAUDE = D.claude === "on";
 
   /* ---------- the AI service: used when it says it is open, never needed ---------- */
-  var ai = null;
-  function checkAI() { if (ai !== null || !AI_URL) return; ai = false; var c = store.get("ask:ai"); if (c && Date.now() - c.at < 300000) { ai = c.on; return; }
-    fetch(AI_URL).then(function (r) { return r.json(); }).then(function (j) { ai = !!(j && j.ai && j.site_search); store.set("ask:ai", { on: ai, at: Date.now() }); }).catch(function () {}); }
   function askAI(q, hits) {
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 20000);
     return fetch(AI_URL, { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal, body: JSON.stringify({ mode: "site", site: SITE, about: ABOUT.slice(0, 300), question: q, lang: HI ? "hi" : "en",
       passages: hits.slice(0, 4).map(function (x) { return { title: x.d.h + " (" + x.d.p + ")", text: x.d.x.slice(0, 800) }; }) }) })
-      .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(timer); if (!j || !j.ok) { if (j && j.reason === "budget") { ai = false; store.set("ask:ai", { on: false, at: Date.now() }); } return ""; } return String(j.text || "").trim(); }).catch(function () { clearTimeout(timer); return ""; });
+      .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(timer); if (!j || !j.ok) { if (j && j.reason === "budget") { store.set("ask:budget:" + AI_URL, Date.now()); } return ""; } return String(j.text || "").trim(); }).catch(function () { clearTimeout(timer); return ""; });
   }
   function paragraphs(box, text) { text.split(/\n{2,}|\n(?=- )/).forEach(function (para) { var p = h("p"); para.replace(/^- /, "• ").split(/\*\*(.+?)\*\*/).forEach(function (bit, i) { p.appendChild(i % 2 ? h("b", "", bit) : document.createTextNode(bit)); }); box.appendChild(p); }); }
 
@@ -217,7 +214,32 @@
         if (CLAUDE) a.appendChild(claudeLink(q, strong ? hits[0].d : null, r.terms));
         done();
       };
-      if (ai) { wait.textContent = ""; wait.className = "ask-dots"; askAI(q, strong ? hits : []).then(show); } else show("");
+      show("");
+      if (!AI_URL) return;
+      var explain = h("button", "ask-chip", HI ? "ऑनलाइन AI से पूछें" : "Ask online AI");
+      explain.type = "button";
+      explain.title = HI ? "सवाल और मिलते हुए अंश ऑनलाइन भेजें" : "Send your question and matching page excerpts to the AI service";
+      a.appendChild(explain);
+      explain.onclick = function () {
+        if (explain.disabled) return;
+        explain.disabled = true;
+        explain.textContent = T.reading;
+        function finish(text) {
+          if (!text) {
+            explain.textContent = HI ? "AI उपलब्ध नहीं है। फिर कोशिश करें" : "AI unavailable. Try again";
+            explain.disabled = false;
+            return;
+          }
+          var extra = h("div");
+          extra.appendChild(h("span", "ask-tag", T.ai));
+          paragraphs(extra, text);
+          extra.appendChild(h("small", "", T.aiNote));
+          explain.replaceWith(extra);
+        }
+        var capped = store.get("ask:budget:" + AI_URL);
+        if (capped && Date.now() - capped < 300000) return finish("");
+        askAI(q, strong ? hits : []).then(finish);
+      };
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
