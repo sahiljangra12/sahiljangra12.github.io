@@ -32,7 +32,8 @@ def fetch_base(base: str, dest: Path, with_shards: bool = False) -> Path:
 
 
 def load_weights(src: str) -> dict:
-    """Every tensor of a Hugging Face model (folder or hub id), as float32 numpy arrays."""
+    """Every tensor of a Hugging Face model (folder or hub id), as float16 numpy arrays: everything WebLLM keeps is
+    float16 or made from float16, and half the memory lets the 7B model fit a 30 GB machine."""
     import torch
     from safetensors.torch import load_file
     p = Path(src)
@@ -42,7 +43,7 @@ def load_weights(src: str) -> dict:
     out = {}
     for f in sorted(p.glob("*.safetensors")):
         for k, v in load_file(str(f)).items():
-            out[k] = v.to(torch.float32).numpy()
+            out[k] = v.to(torch.float16).numpy()
     return out
 
 
