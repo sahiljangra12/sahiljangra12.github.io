@@ -131,6 +131,18 @@ def tensor_for(rec: dict, W: dict, cache: dict, variant=None) -> np.ndarray:
     return arr
 
 
+def encode(rec: dict, arr: np.ndarray) -> bytes:
+    """The bytes of one tensor as the shard holds them. "f32-to-bf16" means a float32 tensor is kept as bfloat16 (its
+    top 16 bits, rounded); it says nothing about tensors of other types, which are stored as they are."""
+    fmt = rec.get("format", "raw")
+    if fmt == "f32-to-bf16" and rec["dtype"] == "float32":
+        u = np.ascontiguousarray(arr, dtype=np.float32).view(np.uint32)
+        return ((u + np.uint32(0x7FFF) + ((u >> np.uint32(16)) & np.uint32(1))) >> np.uint32(16)).astype(np.uint16).tobytes()
+    if fmt not in ("raw", "f32-to-bf16"):
+        raise ValueError(f"{rec['name']}: format {fmt} is not handled")
+    return np.ascontiguousarray(arr).tobytes()
+
+
 def write(W: dict, base_dir: Path, out: Path, variant=None):
     """The shard files of tensor-cache.json, filled with the trained model's tensors."""
     cache_file = next(f for f in ("tensor-cache.json", "ndarray-cache.json") if (base_dir / f).exists())
@@ -140,9 +152,7 @@ def write(W: dict, base_dir: Path, out: Path, variant=None):
     for shard in tc["records"]:
         buf = bytearray(shard["nbytes"])
         for rec in shard["records"]:
-            if rec.get("format", "raw") != "raw":
-                raise ValueError(f"{rec['name']}: format {rec.get('format')} is not handled")
-            b = np.ascontiguousarray(tensor_for(rec, W, cache, variant)).tobytes()
+            b = encode(rec, tensor_for(rec, W, cache, variant))
             assert len(b) == rec["nbytes"], rec["name"]
             buf[rec["byteOffset"]:rec["byteOffset"] + len(b)] = b
         (out / shard["dataPath"]).write_bytes(bytes(buf))
@@ -168,7 +178,7 @@ def compare(tc, official, W, variant, names=None):
             if names is not None and rec["name"] not in names:
                 continue
             raw = raw or (official / shard["dataPath"]).read_bytes()
-            mine = np.frombuffer(np.ascontiguousarray(tensor_for(rec, W, cache, variant)).tobytes(), np.uint8)
+            mine = np.frombuffer(encode(rec, tensor_for(rec, W, cache, variant)), np.uint8)
             theirs = np.frombuffer(raw[rec["byteOffset"]:rec["byteOffset"] + rec["nbytes"]], np.uint8)
             eq = int((mine == theirs).sum())
             same, total = same + eq, total + len(theirs)
@@ -177,7 +187,7 @@ def compare(tc, official, W, variant, names=None):
     return same / total, sorted(worst, reverse=True)[:4]
 
 
-def verify(hf_id: str, base: str, work: Path):
+def verify(hf_id: str, base: str, work: Path, search: bool = False):
     """The original base weights through this converter must give WebLLM's official bytes."""
     import itertools
     official = fetch_base(base, work / "official", with_shards=True)
@@ -187,8 +197,9 @@ def verify(hf_id: str, base: str, work: Path):
     print(f"{len(all_names)} tensors in {len(tc['records'])} shards")
     sample = {n for n in all_names if n.startswith(("model.embed_tokens", "model.layers.0.", "model.layers.21."))}
     results = []
-    for sc, xx, rd in itertools.product(("div16", "mul16", "mul32"), ("f16", "f32"), ("after_shift", "half_even_after_shift", "before_shift")):
-        v = {"scale": sc, "x": xx, "round": rd}
+    grid = [VARIANT] if not search else [{"scale": a, "x": b, "round": c} for a, b, c in itertools.product(
+        ("div16", "mul16", "mul32"), ("f16", "f32"), ("after_shift", "half_even_after_shift", "before_shift"))]
+    for v in grid:
         share, worst = compare(tc, official, W, v, sample)
         results.append((share, v))
         print(f"{share:.6%}  {v}  {worst[:2]}")
@@ -206,10 +217,11 @@ def main():
     ap.add_argument("--verify", help="a Hugging Face id of the original base model: compare with WebLLM's official weights")
     ap.add_argument("--work", default="/tmp/webllm-export")
     ap.add_argument("--min-identical", type=float, default=0.999)
+    ap.add_argument("--search", action="store_true", help="with --verify: try every way of doing MLC's arithmetic")
     a = ap.parse_args()
     work = Path(a.work)
     if a.verify:
-        share, variant = verify(a.verify, a.base, work)
+        share, variant = verify(a.verify, a.base, work, a.search)
         sys.exit(0 if share >= a.min_identical else 1)
     base_dir = fetch_base(a.base, work / "base")
     W = load_weights(a.model)

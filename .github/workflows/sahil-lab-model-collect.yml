@@ -22,7 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install --quiet kaggle six huggingface_hub numpy scipy
+      - run: |
+          pip install --quiet kaggle six huggingface_hub numpy scipy safetensors
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers peft accelerate
       - run: |
           # Kaggle's newer API tokens (KGAT_...) and its older username + key both work
           if [ "${KAGGLE_KEY#KGAT_}" != "$KAGGLE_KEY" ]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; mkdir -p ~/.kaggle; printf '%s' "$KAGGLE_KEY" > ~/.kaggle/access_token; chmod 600 ~/.kaggle/access_token

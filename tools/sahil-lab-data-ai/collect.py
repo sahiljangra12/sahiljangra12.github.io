@@ -105,6 +105,23 @@ def mark_seen(version, run):
     f.write_text(json.dumps(d, indent=1) + "\n")
 
 
+def convert_from_adapter(m, adapter: Path, dest: Path):
+    """Merge a run's LoRA adapter into the base model on this machine's CPU and write the browser version."""
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    import export_webllm
+    base = AutoModelForCausalLM.from_pretrained(m["base"], dtype=torch.float32)
+    merged = PeftModel.from_pretrained(base, str(adapter)).merge_and_unload()
+    W = {k: v.detach().float().numpy() for k, v in merged.state_dict().items()}
+    if "lm_head.weight" in W and getattr(merged.config, "tie_word_embeddings", False):
+        del W["lm_head.weight"]
+    del merged, base
+    base_dir = export_webllm.fetch_base(m["webllm_base"], Path("/tmp/webllm-base"))
+    export_webllm.write(W, base_dir, dest)
+    print(f"converted on the collector: {dest}")
+
+
 def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = ""):
     """One finished run in a folder (run.json, the exams, the training log, mlc/): publish it if it graduated (unless it
     was published where it ran), keep its exams, and update the studio's scorecard."""
@@ -112,6 +129,14 @@ def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = "
     key = run.get("model")
     m = next((x for x in cfg["models"] if x["key"] == key), None)
     mark_seen(run.get("version"), run)
+    if m and not run.get("ok") and (out / "exam.json").exists() and (out / "adapter").exists() and m["key"] == "1.5b":
+        try:                                              # training and the exam finished; only the conversion failed: redo it here
+            print(f"The run stopped at the conversion ({run.get('error')}); converting here from its adapter.")
+            convert_from_adapter(m, out / "adapter", out / "mlc")
+            run.update(ok=True, error=None, converted_by="collector")
+            (out / "run.json").write_text(json.dumps(run, indent=1))
+        except Exception as e:
+            print("Converting here failed too:", repr(e)[:500])
     if not m or not run.get("ok") or not (out / "exam.json").exists():
         print(f"The run {run.get('version')} did not finish: {run.get('error') or 'no exam'}")
         if m:                                             # keep how far it got, and the base model's exam for the next run

@@ -100,6 +100,9 @@ try:
     step("exam after training")
     sh(f"{sys.executable} evaluate.py --model {run / 'merged'} --data {data} --out {OUT / 'exam.json'} --limit {m['eval_limit']}", cwd=here)
 
+    # the learned weights are small (the LoRA adapter): keep them, so a failed conversion never costs a retraining
+    shutil.copytree(run / "adapter", OUT / "adapter", dirs_exist_ok=True)
+
     step("converting for the browser")
     sh(f"{sys.executable} export_webllm.py --model {run / 'merged'} --base {m['webllm_base']} --out {OUT / 'mlc'}", cwd=here)
     status["ok"] = True
