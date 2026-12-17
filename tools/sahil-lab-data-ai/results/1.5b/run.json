@@ -1,0 +1,41 @@
+{
+ "model": "1.5b",
+ "version": "v202612170212",
+ "where": "kaggle",
+ "started": "2026-12-17T02:12:11.135321+00:00",
+ "steps": [
+  {
+   "step": "getting the code",
+   "minute": 0.0
+  },
+  {
+   "step": "making data",
+   "minute": 0.3
+  },
+  {
+   "step": "quick check: two training steps on the real model, so a problem shows in minutes, not hours",
+   "minute": 1.8
+  },
+  {
+   "step": "base model exam: reusing the saved one",
+   "minute": 9.6
+  },
+  {
+   "step": "training",
+   "minute": 9.6
+  },
+  {
+   "step": "exam after training",
+   "minute": 443.1
+  },
+  {
+   "step": "converting for the browser",
+   "minute": 458.7
+  }
+ ],
+ "commit": "50282e2639741aaad83573188c0419f7f68638a8",
+ "training_budget_minutes": 580,
+ "ok": true,
+ "finished": "2026-12-17T09:52:01.176463+00:00",
+ "minutes": 459.8
+}

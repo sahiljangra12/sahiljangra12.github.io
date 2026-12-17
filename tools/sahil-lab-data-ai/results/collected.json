@@ -3,15 +3,16 @@
   "v202612151749",
   "v202612151803",
   "v202612160609",
-  "v202612161659"
+  "v202612161659",
+  "v202612170212"
  ],
  "last": {
   "model": "1.5b",
-  "version": "v202612161659",
+  "version": "v202612170212",
   "where": "kaggle",
-  "ok": false,
-  "minutes": 516.1,
-  "commit": "1263e48edf4588f8a6acdd0927d14c3452418bf8",
-  "error": "export_webllm.py failed: ValueError: model.embed_tokens.q_weight: format f32-to-bf16 is not handled"
+  "ok": true,
+  "minutes": 459.8,
+  "commit": "50282e2639741aaad83573188c0419f7f68638a8",
+  "error": null
  }
 }

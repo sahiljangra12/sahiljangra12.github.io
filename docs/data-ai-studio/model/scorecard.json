@@ -7,6 +7,133 @@
   "must_beat_base": true,
   "explain": "A skill graduates when the trained model passes at least 90% of at least 20 test questions of that skill (tables and wordings it never saw in training), and does better than the untrained model. Only graduated skills are answered by Sahil Lab Data AI; everything else still goes to the hosted AI."
  },
- "updated": null,
- "models": []
+ "updated": "2026-12-17T11:27Z",
+ "models": [
+  {
+   "key": "1.5b",
+   "label": "Sahil Lab Data AI 1.5B",
+   "base": "Qwen/Qwen2.5-1.5B-Instruct",
+   "licence": "Apache 2.0",
+   "webllm_base": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+   "download": "about 1 GB",
+   "memory": "about 2 GB of graphics memory",
+   "version": "v202612170212",
+   "model_id": "Sahil-Lab-Data-AI-1.5B-v202612170212-q4f16_1-MLC",
+   "model_url": "https://huggingface.co/sahiljangra12/sahil-lab-data-ai-1.5b/resolve/v202612170212/",
+   "published": true,
+   "trained": "2026-12-17",
+   "trained_on": 5488,
+   "training_minutes": 431.8,
+   "exam": {
+    "tests": 900,
+    "accuracy": 0.9956,
+    "right_tool": 0.9978,
+    "new_kinds_of_table": 0.9933,
+    "base_accuracy": 0.0133
+   },
+   "skills": {
+    "chart": {
+     "name": "Charts",
+     "tests": 107,
+     "accuracy": 1.0,
+     "base_accuracy": 0.03125,
+     "paired_tests": 32,
+     "paired_accuracy": 1.0,
+     "graduated": true
+    },
+    "compare_groups": {
+     "name": "Do groups differ (t-test, ANOVA)",
+     "tests": 98,
+     "accuracy": 0.9898,
+     "base_accuracy": 0.0,
+     "paired_tests": 35,
+     "paired_accuracy": 1.0,
+     "graduated": true
+    },
+    "count": {
+     "name": "Counting rows",
+     "tests": 68,
+     "accuracy": 1.0,
+     "base_accuracy": 0.0,
+     "paired_tests": 27,
+     "paired_accuracy": 1.0,
+     "graduated": true
+    },
+    "group_stat": {
+     "name": "Figures by group",
+     "tests": 149,
+     "accuracy": 0.9933,
+     "base_accuracy": 0.0,
+     "paired_tests": 47,
+     "paired_accuracy": 0.9787234042553191,
+     "graduated": true
+    },
+    "no_column": {
+     "name": "Saying when a column is not there",
+     "tests": 49,
+     "accuracy": 1.0,
+     "base_accuracy": 0.0625,
+     "paired_tests": 16,
+     "paired_accuracy": 1.0,
+     "graduated": false
+    },
+    "relationship": {
+     "name": "Is one column related to another",
+     "tests": 89,
+     "accuracy": 1.0,
+     "base_accuracy": 0.0,
+     "paired_tests": 29,
+     "paired_accuracy": 1.0,
+     "graduated": true
+    },
+    "stat": {
+     "name": "Single figures (total, average, median, lowest, highest)",
+     "tests": 120,
+     "accuracy": 1.0,
+     "base_accuracy": 0.0,
+     "paired_tests": 37,
+     "paired_accuracy": 1.0,
+     "graduated": true
+    },
+    "top_rows": {
+     "name": "Top and bottom rows",
+     "tests": 81,
+     "accuracy": 0.9877,
+     "base_accuracy": 0.06666666666666667,
+     "paired_tests": 30,
+     "paired_accuracy": 1.0,
+     "graduated": true
+    },
+    "trend": {
+     "name": "Trends over time",
+     "tests": 55,
+     "accuracy": 1.0,
+     "base_accuracy": 0.0,
+     "paired_tests": 21,
+     "paired_accuracy": 1.0,
+     "graduated": true
+    },
+    "two_step": {
+     "name": "Two-step questions",
+     "tests": 84,
+     "accuracy": 0.9881,
+     "base_accuracy": 0.0,
+     "paired_tests": 26,
+     "paired_accuracy": 1.0,
+     "graduated": true
+    }
+   },
+   "graduated": [
+    "chart",
+    "compare_groups",
+    "count",
+    "group_stat",
+    "relationship",
+    "stat",
+    "top_rows",
+    "trend",
+    "two_step"
+   ]
+  }
+ ]
 }
