@@ -43,7 +43,7 @@ def make(browser, vp=(1280, 900), dark=False, light=False, sw=False):   # the st
     c = browser.new_context(viewport={"width": vp[0], "height": vp[1]}, service_workers="allow" if sw else "block")
     if dark or light: c.add_init_script("try{localStorage.setItem('studio-theme','%s')}catch(e){}" % ("light" if light else "dark"))
     def core(route):
-        r = route.fetch(); route.fulfill(response=r, body=r.text().replace("https://open-data-ai.netlify.app/api/data-ai", FN + "/api/data-ai"))
+        r = route.fetch(); route.fulfill(response=r, body=r.text().replace('const DATA_AI_URL = "";', 'const DATA_AI_URL = "' + FN + '/api/data-ai";'))
     c.route("**/assets/core.js*", core)
     c.route("https://sahiljangra12.github.io/open-data-company/data/**", _db)
     c.route("https://geocoding-api.open-meteo.com/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps({"results": [{"name": "Baltimore", "admin1": "Maryland", "country": "United States", "country_code": "US", "latitude": 39.29, "longitude": -76.61}]})))

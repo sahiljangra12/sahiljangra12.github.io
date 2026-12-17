@@ -1,0 +1,65 @@
+"""Test the actual public configuration. Record every off-site request."""
+from playwright.sync_api import sync_playwright
+from lib import BASE, WIKI_SEARCH, WIKI_PAGES
+import json
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    page = browser.new_page(viewport={"width":390,"height":844}, service_workers="block")
+    outside, errors = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    def route(r):
+        url = r.request.url
+        if url.startswith(BASE):
+            return r.continue_()
+        outside.append(url)
+        if url.startswith("https://en.wikipedia.org/"):
+            return r.fulfill(content_type="application/json", headers={"access-control-allow-origin":"*"},
+                             body=json.dumps(WIKI_SEARCH if "list=search" in url else WIKI_PAGES))
+        r.abort()
+    page.route("**/*", route)
+    page.add_init_script("""window.WEBLLM_STAND_IN = {CreateMLCEngine:async()=>({
+      chat:{completions:{create:async function*(){yield {choices:[{delta:{content:"A local reply."}}]}}}}
+    })}; localStorage.setItem('studio-research','on')""")
+    page.goto(BASE)
+    page.set_default_timeout(6500)
+    def ask(q, expected):
+        page.fill("#fc-q", q)
+        page.click("#fc-go")
+        page.wait_for_function("document.querySelector('#fc-go').dataset.state === 'send' && !document.querySelector('#fc-thread .thinking')")
+        text = page.locator("#fc-thread .msg.ai").last.inner_text()
+        assert expected.lower() in text.lower(), (q, text, errors)
+        print("ok", q)
+    ask("Hi", "question")
+    ask("What is 15% of 240?", "36")
+    ask("2 + 3 * (4 - 1)", "11")
+    ask("What is the capital of India?", "New Delhi")
+    ask("What is photosynthesis?", "carbon dioxide")
+    ask("mean of 12, 18, 30", "20")
+    ask("Write a sonnet", "Research")
+    assert not outside, outside
+    page.click("#m-research")
+    ask("Baltimore", "Maryland")
+    assert len(outside)==2 and page.get_attribute("#m-research","aria-pressed")=="false", outside
+    page.select_option("#fc-brain","local")
+    page.click("#fc-device-go")
+    page.wait_for_function("AI.local.ready()")
+    ask("Write a sonnet", "A local reply")
+    page.select_option("#fc-brain","builtin")
+    page.set_input_files("#file", {"name":"private.csv","mimeType":"text/csv","buffer":b"city,units\nAustin,22\nMiami,33\nDenver,44\nSeattle,55\n"})
+    page.wait_for_selector("#viewtabs")
+    ask("How many rows are there?", "4 rows")
+    assert len(outside)==2 and not errors, (outside, errors)
+    browser.close()
+    print("Local mode passed without hosted AI requests")
+
+    browser = pw.chromium.launch()
+    context = browser.new_context(service_workers="allow")
+    page = context.new_page()
+    page.goto(BASE)
+    page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+    context.set_offline(True)
+    page.reload()
+    ask("What is 6 times 7?", "42")
+    browser.close()
+    print("First-visit offline reload passed")

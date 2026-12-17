@@ -12,6 +12,7 @@
    Needs ask.js (AI, TOOLS, TOOL_SAYS, hintFor, nextFor, parse). Sets AI.local. */
 const LOCAL = (() => {
   const MODELS = [
+    { id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 0.5B", licence: "Apache 2.0", size: "about 400 MB", memory: "about 1 GB of graphics memory", note: "Lightweight option for simple questions." },
     { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 1.5B", licence: "Apache 2.0", size: "about 1 GB", memory: "about 2 GB of graphics memory", note: "Quick. Fine for reading figures and short answers." },
     { id: "Phi-3.5-mini-instruct-q4f16_1-MLC", name: "Phi-3.5 mini", licence: "MIT", size: "about 2.2 GB", memory: "about 4 GB of graphics memory", note: "Slower to download and to answer, steadier with longer questions." },
   ];
@@ -148,7 +149,7 @@ Rules:
     return { text, used, cost: { usd: 0, rounds, cached: 0 }, next };
   }
 
-  const api = { MODELS, S, supported, ready, load, unload, cached, remove, turn, check, ungrounded, numbers, parseCall };
+  const api = { MODELS, S, supported, ready, load, unload, cached, remove, turn, generate, check, ungrounded, numbers, parseCall };
   AI.local = api;
   return api;
 })();

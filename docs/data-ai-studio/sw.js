@@ -3,7 +3,23 @@
    only when offline. The Python engine and other vendor files: saved on first use and served from the saved copy after,
    since their paths carry their version. Only this site's own files are handled; the AI service and the paper index are not. */
 const CACHE = "data-ai-studio-v1", SHELL = ["./", "index.html", "manifest.webmanifest", "img/icon.svg", "img/logo.svg", "img/logo-dark.svg"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null))))); self.skipWaiting(); });
+// The first page load is not controlled yet. Save its versioned scripts and
+// styles now, without pulling down Python, model weights or other large assets.
+self.addEventListener("install", e => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const page = await fetch("./", {cache:"reload"});
+    if (!page.ok) throw Error("Studio unavailable");
+    const html = await page.clone().text();
+    const assets = Array.from(html.matchAll(/(?:src|href)="(assets\/[\w.-]+\.(?:css|js)\?v=[\da-f]+)"/g), m => m[1]);
+    if (!assets.length) throw Error("Studio shell missing");
+    await cache.addAll([...new Set(assets)]);
+    await cache.put("./", page.clone());
+    await cache.put("index.html", page);
+    await Promise.all(SHELL.slice(2).map(u=>cache.add(u).catch(()=>null)));
+    await self.skipWaiting();
+  })());
+});
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("data-ai-studio-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);

@@ -34,7 +34,7 @@ const cssVar = name => getComputedStyle(document.documentElement).getPropertyVal
   // the helper that lets the installed app open offline runs only on the public site, never on a developer's machine or in tests
 })();
 const SITE = "https://sahiljangra12.github.io/data-ai-studio/";
-const DATA_AI_URL = "https://open-data-ai.netlify.app/api/data-ai";      // the Data AI service, shared with Open Data Company (its ai/ folder). Empty string turns hosted answers off.
+const DATA_AI_URL = "";      // the Data AI service, shared with Open Data Company (its ai/ folder). Empty string turns hosted answers off.
 
 /* Voice input for a text box. btn: the microphone button; note: where problems are explained; onFinal(text) runs when the visitor stops speaking. */
 function voiceInput(btn, input, note, onFinal) {

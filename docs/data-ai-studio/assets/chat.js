@@ -460,7 +460,18 @@ const FileChat = (() => {
   }
 
   /* ================= looking something up: Wikipedia, read in the browser ================= */
-  async function lookUp(a) {
+  async function lookUp(a, signal) {
+    const getJSON = async url => {
+      const controller = new AbortController(), abort = () => controller.abort();
+      const timer = setTimeout(abort,12000);
+      if (signal?.aborted) abort();
+      signal?.addEventListener("abort",abort);
+      try {
+        const r = await fetch(url,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+        if (!r.ok) throw Error();
+        return await r.json();
+      } finally { clearTimeout(timer); signal?.removeEventListener("abort",abort); }
+    };
     const q = String(a.query || "").replace(/\s+/g, " ").trim().slice(0, 200); if (!q) throw new Error("No search words were given.");
     const lang = /^[a-z]{2,3}$/.test(a.language || "") ? a.language : "en", api = `https://${lang}.wikipedia.org/w/api.php`;
     const s = await getJSON(`${api}?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&format=json&origin=*`), hits = (s.query && s.query.search) || [];
@@ -617,6 +628,8 @@ const FileChat = (() => {
     if (end) end(!(out && out.error) && !(out && out.ok === false)); return out;
   }
   async function runToolInner(name, args, used) {
+    if (!DATA_AI_URL && ["open_link","look_up","open_dataset","search_database","get_weather","get_exchange_rate","search_papers"].includes(name)
+        && !(name === "search_papers" && S.kind === "none")) return {error:"Online tools are off for local files."};
     const forKind = ["search_papers", "save_file", "open_link", "look_up", "remember", "search_database", "open_dataset", "get_weather", "get_exchange_rate"].includes(name) ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
     if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind === "none" ? "chat: no file is open" : S.kind}.` };
     try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; }
@@ -860,6 +873,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   const rank = n => (/(revenue|sales|amount|total|income|profit|turnover)/i.test(n) ? 2 : /(value|spend|cost|price|gdp|score|count|qty|quantity|units)/i.test(n) ? 1 : 0);   // the column a person most likely means by "how much"
   function suggestions(smart) {
     if (S.kind === "none") return [];
+    if (!DATA_AI_URL && S.kind === "image") return [];
     if (S.kind === "image") return ["Describe this image", "Read all the text in it", "Turn the table in it into data", "What does this chart show?"];
     if (S.kind === "document") return /^(Code file|Jupyter)/.test(S.doc.format) ? ["Explain what this code does", "Are there bugs or risks in it?", "How could it be simpler or faster?", "Write a short README for it"] : ["Summarise this document", "What are the main findings?", "What does it say about the methods?", "List the key numbers it reports"];
     const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike).sort((a, b) => rank(b.name) - rank(a.name)), G = T.cols.filter(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 40), D = T.cols.find(c => c.kind === "date" || (c.kind === "num" && c.p.yearLike)), miss = T.cols.some(c => c.missing), out = [smart ? "Run a full analysis" : "Summarise this data"];
@@ -890,7 +904,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
   const hostedNote = (used, picture) => (used.provider ? used.provider + " · " : "") + (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "The AI used the Python code below to analyse your data in this browser. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
-  const HOW_NOTE = { local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
+  const HOW_NOTE = { instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
     if (kind === "none") return { none: true };
     const BIG = 60e6, f = kind === "document" ? S.doc.file : kind === "image" ? S.img.file : T.file;
@@ -961,7 +975,60 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
   function fresh() { view("chat"); const vt = $("#viewtabs"); if (vt) vt.hidden = true; if (S.busy && AI.stop) AI.stop.abort(); reset(); T = null; $("#work").hidden = true; $("#docwork").hidden = true; const st = $("#status"); if (st) { st.hidden = true; st.textContent = ""; } const py = $("#fc-py"); if (py) py.hidden = true; }
 
-  function reset() { S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
+  function reset() { $("#m-research").disabled = false; S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
+  // No configured service: no health probes, paid inference or automatic online fallback.
+  async function freeChat(question, used, say, live) {
+    const ctrl = AI.stop = new AbortController(), signal = ctrl.signal;
+    const lookup = /^(?:wikipedia|wiki)\s*:\s*(.+)/i.exec(question);
+    if (S.research || lookup) {
+      const topic = (lookup ? lookup[1] : question).replace(/^(?:what is|who is|who was|tell me about|explain)\s+/i,"").replace(/\?+$/,"").trim();
+      if (S.research) $("#m-research").click(); // opt in for just one request
+      try {
+        say("Looking for sources online.");
+        if (!lookup && /\b(papers?|research|studies|articles?)\b/i.test(question)) {
+          const papers = await runTool("search_papers", {query:topic.replace(/^(?:find |show me )?(?:papers?|research|studies|articles?) (?:on|about) /i,"")}, used);
+          if (signal.aborted) throw stopped();
+          if (papers.error) throw Error();
+          return {how:"sources",text:papers.papers.length ? "Open a paper above to check the study and its findings." : "No papers matched. Try a shorter topic."};
+        }
+        const hit = (await lookUp({query:topic},signal)).results.find(r=>r.summary);
+        if (signal.aborted) throw stopped();
+        if (hit) {
+          const summary = hit.summary.split(/(?<=\.)\s+/).slice(0,S.deep?6:2).join(" ");
+          return {how:"sources",text:summary+"\n\n[Read on Wikipedia](https://en.wikipedia.org/wiki/"+encodeURIComponent(hit.title.replace(/ /g,"_"))+")"};
+        }
+        return {how:"none",text:"I found no matching article. Try another topic."};
+      } catch {
+        if (signal.aborted) throw stopped();
+        return {how:"none",text:"I couldn't reach the online source. You can still ask a local question."};
+      }
+    }
+    const basic = Everyday.answer(question,S.deep);
+    if (basic !== null) return {how:"instant",text:basic};
+    const L = AI.local;
+    if (S.brain !== "builtin" && L?.ready() && !(typeof OWN !== "undefined" && OWN.isOwn(L.S.model))) {
+      const engine = L.S.engine;
+      signal.addEventListener("abort",()=>engine.interruptGenerate?.(),{once:true});
+      say("Thinking on this device.");
+      const prompt = "You are Data AI Studio by Sahil Lab. Answer in the user's language. " +
+        (S.deep ? "Explain with a worked example." : "Be concise and clear.") +
+        " You have no live access or tools. Say when unsure. Do not invent sources or current facts.";
+      const notes = Notes.all().join("\n").slice(0,500);
+      const messages = [{role:"system",content:prompt+(notes?"\nUser preferences:\n"+notes:"")},
+        ...S.memory.slice(-4).map(m=>({role:m.role,content:m.content.slice(0,600)})),{role:"user",content:question}];
+      try {
+        const text = await L.generate(messages,signal,live);
+        if (signal.aborted) throw stopped();
+        if (text) return {how:"general",text};
+      } catch {
+        if (signal.aborted) throw stopped();
+        live("");
+      }
+    }
+    return {how:"none",text:"I don't have a reliable built-in answer for that. Turn on **Research** to search online for your next question, or choose **On this device** to load a general chat model in a compatible browser.",
+      next:["What is machine learning?","15% of 240","Why is the sky blue?"]};
+  }
+
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
     if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
@@ -973,9 +1040,16 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     let res = null, how = "", note = "";
     try {
       /* Data AI mode: a question Sahil Lab Data AI has passed its exam on goes to it first, on this device (own-model.js) */
-      const ownSkill = S.brain === "auto" && S.kind === "table" && !S.research && !S.deep && AI.local && AI.local.ready() && typeof OWN !== "undefined" ? OWN.covers(AI.local.S.model, question) : null;
-      const brain = ownSkill ? "own" : S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
-      if (S.kind === "none" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Questions without a file, and research with published papers, need the hosted AI. Set **Who answers** to Data AI, or attach a file to use the built-in reader." : "The AI is resting just now, so questions without a file cannot be answered. Attach a file to use the built-in reader, or try again a little later.", next: [] }; how = "none"; }
+      const ownSkill = (S.brain === "auto" || (!DATA_AI_URL && S.brain === "local")) && S.kind === "table" && !S.research && (!S.deep || !DATA_AI_URL) && AI.local && AI.local.ready() && typeof OWN !== "undefined" ? OWN.covers(AI.local.S.model, question) : null;
+      const limited = !DATA_AI_URL && AI.local?.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
+      const brain = ownSkill ? "own" : limited ? "builtin" : S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
+      if (!DATA_AI_URL && S.kind === "none") {
+        res = await freeChat(question,used,say,live);
+        how = res.how;
+        if (how !== "none") S.memory = [...S.memory,{role:"user",content:question},{role:"assistant",content:res.text}].slice(-6);
+      } else if (!DATA_AI_URL && S.kind === "image") {
+        res = {text:"I can preview this image locally. For analysis, paste the text or attach a CSV or text-based PDF."}; how = "none";
+      } else if (S.kind === "none" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Questions without a file, and research with published papers, need the hosted AI. Set **Who answers** to Data AI, or attach a file to use the built-in reader." : "The AI is resting just now, so questions without a file cannot be answered. Attach a file to use the built-in reader, or try again a little later.", next: [] }; how = "none"; }
       else if (S.kind === "image" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Reading a picture needs the hosted AI. Set **Who answers** to Data AI and ask again." : "The AI is resting just now, and a picture can only be read by it. Please try again a little later.", next: [] }; how = "none"; }
       else if (brain === "hosted") { try { res = await hostedTurn(question, used, say, live); how = "hosted"; } catch (e) { if (e.reason === "stopped") throw e; if (e.reason === "budget" || e.reason === "off") S.can = Promise.resolve(false);
           if (S.kind === "image" || S.kind === "none") { viz.replaceChildren(); text.replaceChildren(); const what = S.kind === "image" ? "a picture can only be read by it" : "questions without a file need it"; res = { text: e.reason === "budget" ? `The AI's allowance for today is used up, and ${what}. Please try again tomorrow.` : "The AI could not answer just now. Please try again in a moment.", next: [] }; how = "none"; }
@@ -987,8 +1061,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (!res) {
         if (S.brain === "local" && !(AI.local && AI.local.ready())) note = "The on-device model is not turned on yet, so this was read straight from your file.";
         const b = S.kind === "table" ? builtinTable(question, viz) : builtinDoc(question);
+        const basic = !DATA_AI_URL && (!b || b.passages?.length === 0) ? Everyday.answer(question,S.deep) : null;
         how = "builtin";
-        if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
+        if (basic !== null) { res = {text:basic}; how = "instant"; note = ""; }
+        else if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
         else res = { text: `I could not match that to the columns without the AI. Name a column and what you want, for example: ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
       }
       if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add
@@ -1014,6 +1090,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (S.brain === "builtin") return set("Built-in answers only. Nothing leaves your browser.", true);
     if (S.brain === "local") return set(AI.local && AI.local.ready() ? "The on-device model answers. Nothing leaves your device." : "Turn on the on-device model below. Until then, built-in answers.", AI.local && AI.local.ready());
     const own = AI.local && AI.local.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
+    if (!DATA_AI_URL) return set(own ? "Sahil Lab Data AI · Local" : AI.local?.ready() ? "On-device AI" : "Free · On this device",true);
     set("Checking the AI service.");
     serviceCan().then(on => set(on ? (own ? "AI on · Sahil Lab Data AI answers on this device when it can" : "AI on · cloud access enabled") : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
   }
@@ -1026,7 +1103,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const exam = el("p", "own-exam", `Passed ${pct(m.exam.accuracy)} of its exam${typeof m.exam.base_accuracy === "number" ? ` (before training: ${pct(m.exam.base_accuracy)})` : ""}, on tables and questions it never saw in training.`);
     const chipsOf = (list, cls) => { const ul = el("ul", "own-skills " + cls); list.forEach(([, v]) => { const li = el("li", "", v.name); li.title = `${pct(v.accuracy)} of ${v.tests} test questions`; ul.append(li); }); return ul; };
     box.replaceChildren(head, exam, el("p", "own-label", "Answers on this device"), chipsOf(on, "yes"));
-    if (off.length) box.append(el("p", "own-label", "Still goes to the hosted AI"), chipsOf(off, "not"));
+    if (off.length) box.append(el("p", "own-label", DATA_AI_URL ? "Still goes to the hosted AI" : "Uses the built-in reader"), chipsOf(off, "not"));
   }
   function deviceBox() {
     const box = $("#fc-device"), L = AI.local; if (!box) return;
@@ -1035,16 +1112,29 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const ownMode = S.brain === "auto" && S.kind === "table" && own.length > 0 && !dismissed && !!L;
     box.hidden = !L || !(S.brain === "local" || ownMode); box.classList.toggle("own", ownMode); if (box.hidden) return;
     const sel = $("#fc-model"), note = $("#fc-device-note"), goB = $("#fc-device-go"), bar = $("#fc-bar"), later = $("#fc-device-later");
-    const list = ownMode ? L.MODELS.filter(m => m.own) : L.MODELS;
+    const list = ownMode ? L.MODELS.filter(m => m.own) : !DATA_AI_URL && (!S.kind || S.kind === "none") ? L.MODELS.filter(m => !m.own) : L.MODELS;
     if ([...sel.options].map(o => o.value).join() !== list.map(m => m.id).join()) { const keep = sel.value; sel.replaceChildren(...list.map(m => new Option(`${m.name} (${m.size})`, m.id))); if (list.some(m => m.id === keep)) sel.value = keep; }
-    sel.onchange = () => ownScore(L.MODELS.find(m => m.id === sel.value));
+    const selected = () => {
+      const model = list.find(m => m.id === sel.value);
+      ownScore(model);
+      if (!L.supported()) return;
+      goB.hidden = L.ready() && L.S.model === sel.value;
+      note.textContent = goB.hidden ? model.name+" is on." : "Optional download from Hugging Face. Needs "+model.memory+".";
+    };
+    sel.onchange = selected;
     later.hidden = !ownMode; later.onclick = () => { try { localStorage.setItem("own-model-later", vers); } catch (e) { /* hidden for now only */ } box.hidden = true; };
     const current = L.ready() ? L.MODELS.find(m => m.id === L.S.model) : null;
     ownScore(current && current.own ? current : L.MODELS.find(m => m.id === sel.value));
     if (!L.supported()) { note.textContent = ownMode ? "Sahil Lab Data AI runs on this device's graphics chip through WebGPU, which this browser does not have. Chrome and Edge on a computer have it; so does Safari 26. Data AI answers as usual." : "This browser has no WebGPU, which the on-device model needs. Chrome and Edge on a computer have it; so does Safari 26."; goB.hidden = true; return; }
-    if (L.ready() && (!ownMode || (current && current.own))) { note.textContent = current && current.own ? (ownMode ? `${current.name} is on. It answers the kinds of question below on this device, and Data AI answers the rest.` : `${current.name} is on. Questions stay on this device.`) : `${(current || {}).name || "The model"} is on. Questions stay on this device.`; goB.hidden = true; later.hidden = true; return; }
-    note.textContent = ownMode ? "Sahil Lab's own model can answer many questions about your table right here: other questions can still go to cloud AI. It downloads once from Hugging Face and is kept in this browser." : "A small open model is downloaded once from Hugging Face and kept in this browser. Free, private, slower than the hosted AI."; goB.hidden = false;
-    goB.onclick = async () => { goB.disabled = true; bar.hidden = false; const ok = await L.load(sel.value, r => { bar.firstChild.style.width = Math.round((r.progress || 0) * 100) + "%"; note.textContent = r.text || "Downloading."; }); bar.hidden = true; goB.disabled = false; if (!ok) note.textContent = L.S.error === "space" ? "Not enough storage space in this browser for the model." : L.S.error === "memory" ? "The graphics chip ran out of memory. Try the smaller model." : "The model could not be loaded. Try again, or use the hosted AI."; else deviceBox(); badge(); };
+    if (!DATA_AI_URL && !ownMode) {
+      if (current && list.includes(current)) sel.value = current.id;
+      else if (!current && !matchMedia("(max-width: 740px)").matches && !sel.dataset.chosen) sel.value = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+      sel.dataset.chosen = "yes";
+      selected();
+    }
+    if (L.ready() && (list.includes(current) || DATA_AI_URL) && (!ownMode || (current && current.own))) { note.textContent = current && current.own ? (ownMode ? `${current.name} is on. It answers the kinds of question below on this device, and Data AI answers the rest.` : `${current.name} is on. Questions stay on this device.`) : `${(current || {}).name || "The model"} is on. Questions stay on this device.`; goB.hidden = true; later.hidden = true; return; }
+    if (DATA_AI_URL || ownMode) note.textContent = ownMode ? "Sahil Lab's own model can answer many questions about your table right here: the built-in reader handles other questions. It downloads once from Hugging Face and is kept in this browser." : "A small open model is downloaded once from Hugging Face and kept in this browser. No subscription. Downloads use data and device storage."; goB.hidden = false;
+    goB.onclick = async () => { goB.disabled = true; bar.hidden = false; const ok = await L.load(sel.value, r => { bar.firstChild.style.width = Math.round((r.progress || 0) * 100) + "%"; note.textContent = r.text || "Downloading."; }); bar.hidden = true; goB.disabled = false; if (!ok) note.textContent = L.S.error === "space" ? "Not enough storage space in this browser for the model." : L.S.error === "memory" ? "The graphics chip ran out of memory. Try the smaller model." : "The model could not be loaded. Built-in answers are still available."; else deviceBox(); badge(); };
   }
   addEventListener("own-model-ready", () => { deviceBox(); badge(); });
 
@@ -1066,6 +1156,11 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     Py.warm().then(() => { py.textContent = "Python engine ready"; py.classList.add("on"); py.hidden = S.kind !== "table"; }).catch(() => { py.hidden = true; });
   }
   function start(kind) {
+    if (!DATA_AI_URL) {
+      const button = $("#m-research");
+      if (kind !== "none" && S.research) button.click();
+      button.disabled = kind !== "none";
+    }
     S.kind = kind; S.memory = []; S.log = []; S.brief = null; S.turns = 0; AI.memory = []; saveMenu(false);
     const name0 = kind === "none" ? "Research chat" : kind === "document" ? S.doc.name : kind === "image" ? S.img.name : T.name;
     S.chat = S.restoring ? { id: S.restoring.id, created: S.restoring.created, name: S.restoring.name, kind: S.restoring.kind, source: S.restoring.source } : { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), created: Date.now(), name: name0, kind, source: source(kind) };
@@ -1074,12 +1169,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (kind === "none") { header(); badge(); deviceBox(); return; }      // like any chat app: the question is the first message
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
     if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
-    const hello = kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
+    const hello = !DATA_AI_URL && kind === "image" ? "Image preview only. Paste text or attach a spreadsheet for local analysis." : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
       : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
-      : `I have read **${name}**: ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. Ask in plain words or with the microphone. I can total, compare and chart; run the right statistical test; clean, reshape and model the table with Python; and save the result in the format you need.`;
+      : `I have read **${name}**: ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. Ask in plain words or with the microphone. Ask for a total, a comparison, a trend or a chart. Use Explore to inspect the table and save results.`;
     const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);
     if (kind === "table" && T.worth && T.worth.length) { const box = el("div", "noticed"); box.append(el("b", "", "What I noticed")); const ul = el("ul"); T.worth.slice(0, 3).forEach(x => ul.append(el("li", "", x.length > 230 ? x.slice(0, 228) + "…" : x))); box.append(ul); w.b.append(box); }
-    if (kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
+    if (DATA_AI_URL && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
     header(); badge(); deviceBox();
     if (kind === "document") chips(w.b, suggestions(false));
     else serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; chips(w.b, suggestions(smart)); if (smart && kind === "table") warmPython(); });
@@ -1162,14 +1257,22 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     Notes.wire();
     if (typeof voiceInput === "function") voiceInput($("#fc-mic"), q, $("#fc-voice"), t => ask(t));
     const sel = $("#fc-brain"), privacy = $(".composer-note"), cloudNotice = privacy.textContent;
-    const disclosure = () => { privacy.textContent = S.brain === "auto" ? cloudNotice : "Local answers · Your file and questions stay on this device."; };
+    const disclosure = () => {
+      if (!DATA_AI_URL) {
+        privacy.textContent = S.research ? "Next question goes online to Wikipedia or OpenAlex. File analysis stays local." : cloudNotice;
+        return;
+      }
+      privacy.textContent = S.brain === "auto" ? cloudNotice : "Local answers · Your file and questions stay on this device."; };
     sel.value = S.brain; disclosure(); sel.onchange = () => { S.brain = sel.value; disclosure(); try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
     $("#fc-clear").onclick = () => { if (S.kind) start(S.kind); };
     $("#fc-attach").onclick = () => $("#file").click();
     [["#m-research", "research"], ["#m-deep", "deep"]].forEach(([id, k]) => {
       const b = $(id); if (!b) return; let on = false; try { on = localStorage.getItem("studio-" + k) === "on"; } catch (e) { /* default off */ }
       const set = v => { S[k] = v; b.setAttribute("aria-pressed", String(v)); try { localStorage.setItem("studio-" + k, v ? "on" : "off"); } catch (e) { /* not kept */ } };
-      set(on); b.onclick = () => set(!S[k]);
+      if (!DATA_AI_URL && k === "research") {
+        set(false);
+        b.onclick = () => { set(!S[k]); disclosure(); };
+      } else { set(on); b.onclick = () => set(!S[k]); }
     });
     const save = $("#fc-save"); if (save) { save.onclick = e => { e.stopPropagation(); saveMenu($("#fc-savemenu").hidden); }; addEventListener("click", e => { if (!e.target.closest("#fc-savemenu")) saveMenu(false); }); addEventListener("keydown", e => { if (e.key === "Escape") saveMenu(false); }); }
     badge();
