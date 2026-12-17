@@ -205,9 +205,9 @@ body{overflow:hidden}
 .viewtabs button:focus-visible{outline:2px solid var(--ink2);outline-offset:1px}
 
 /* ---------- the marks ---------- */
-.dmark{display:block;flex:none;width:22px;height:22px;background:var(--ink);-webkit-mask:url(../img/logo.svg) center/contain no-repeat;mask:url(../img/logo.svg) center/contain no-repeat}
+.dmark{display:block;flex:none;width:22px;height:22px;background:var(--ink);-webkit-mask:url(../img/logo.svg?v=7) center/contain no-repeat;mask:url(../img/logo.svg?v=7) center/contain no-repeat}
 .dmark.big{width:56px;height:56px;margin:0 auto 18px}
-.studio .avatar{width:28px;height:28px;font-size:0;color:transparent;background:var(--ink);-webkit-mask:url(../img/logo.svg) center/contain no-repeat;mask:url(../img/logo.svg) center/contain no-repeat;border-radius:0;box-shadow:none;filter:none}
+.studio .avatar{width:28px;height:28px;font-size:0;color:transparent;background:var(--ink);-webkit-mask:url(../img/logo.svg?v=7) center/contain no-repeat;mask:url(../img/logo.svg?v=7) center/contain no-repeat;border-radius:0;box-shadow:none;filter:none}
 .studio .msg.ai:has(.thinking) .avatar,.studio .msg.ai:has(.work.live) .avatar{animation:breathe 1.4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.35}}
 .lablink{display:block;flex:none;line-height:0;border-radius:8px}
@@ -540,6 +540,11 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 .bylab:focus-visible{outline:2px solid var(--ink2);outline-offset:4px}
 .lablogo.mini{width:84px;height:42px;margin:-10px -6px -10px -8px}
 .sbar .lablink.inbar{display:none!important}
-@media(max-width:600px){.sbar .brand{display:inline-flex!important;padding:4px}.sbar .brand>span:not(.dmark){display:none}.bytext{display:none}.bysep{margin:0}.lablogo.mini{width:72px;height:36px;margin:-9px -6px}}
+@media(max-width:600px){.sbar .brand{display:inline-flex!important;padding:4px}.sbar .brandrow{gap:4px}.sbar .brand{font-size:14px;gap:5px}.byline{gap:6px}.bysep{margin:0}.lablogo.mini{width:72px;height:36px;margin:-9px -6px}}
 .lablogo.mini{width:106px;height:53px;margin:-13px -8px -13px -10px}
 @media(max-width:600px){.lablogo.mini{width:88px;height:44px;margin:-11px -7px}}
+
+/* Keep the monogram and lab signature on compact screens. */
+@media(max-width:359px){.sbar .brand>span:not(.dmark){display:none}}
+.sbar:has(#viewtabs[hidden]){grid-template-columns:minmax(0,1fr) 0 auto}
+.bysep{flex:none}

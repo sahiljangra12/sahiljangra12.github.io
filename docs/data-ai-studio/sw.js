@@ -2,7 +2,7 @@
    Pages, styles and scripts: network first, so a new version arrives as soon as it is published; the saved copy is used
    only when offline. The Python engine and other vendor files: saved on first use and served from the saved copy after,
    since their paths carry their version. Only this site's own files are handled; the AI service and the paper index are not. */
-const CACHE = "data-ai-studio-v1", SHELL = ["./", "index.html", "manifest.webmanifest", "img/icon.svg", "img/logo.svg", "img/logo-dark.svg"];
+const CACHE = "data-ai-studio-v1", SHELL = ["./", "index.html", "manifest.webmanifest", "img/icon.svg", "img/logo.svg", "img/logo-dark.svg", "img/logo.svg?v=7", "img/sahil-lab-logo.webp", "img/tab-icon.svg?v=7", "img/app-180.png?v=7"];
 // The first page load is not controlled yet. Save its versioned scripts and
 // styles now, without pulling down Python, model weights or other large assets.
 self.addEventListener("install", e => {
