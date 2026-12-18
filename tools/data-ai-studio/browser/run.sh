@@ -13,4 +13,5 @@ python3 tools/data-ai-studio/browser/test_workspace.py; c=$?
 python3 tools/data-ai-studio/browser/test_free.py; d=$?
 python3 tools/data-ai-studio/browser/check_models.py || exit 1
 python3 tools/data-ai-studio/browser/test_analyst.py || exit 1
-exit $(( a || b || c || d ))
+python3 tools/data-ai-studio/browser/test_ocr.py; e=$?       # text in pictures and scans, read on the device
+exit $(( a || b || c || d || e ))

@@ -27,7 +27,7 @@ const FileChat = (() => {
   try { const b = localStorage.getItem("filechat-brain"); if (["auto", "builtin", "local"].includes(b)) S.brain = b; } catch (e) { /* storage blocked: keep the default */ }
 
   /* ================= reading documents ================= */
-  const pause = () => new Promise(r => setTimeout(r, 0));
+  const pause = () => new Promise(r => setTimeout(r, 0)), OCR_PAGES = 40;           // a scan longer than this is read in part
   async function readDocument(file, onStep) {
     const name = file.name || "document", ext = (name.match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase();
     let pages = [], label = "page", format = "";
@@ -42,9 +42,18 @@ const FileChat = (() => {
         for (const it of tc.items) { if (!("str" in it)) continue; const y = it.transform ? it.transform[5] : null; if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !out.endsWith("\n")) out += "\n"; else if (out && !/[\s-]$/.test(out) && it.str && !/^\s/.test(it.str)) out += " "; out += it.str; if (it.hasEOL) out += "\n"; lastY = y; }
         pages.push(out.replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim()); page.cleanup();
       }
-      try { await task.destroy(); } catch (e) { /* the worker is dropped either way */ }
       const chars = pages.reduce((a, t) => a + t.length, 0);
-      if (pages.length && chars < Math.max(20, pages.length * 12)) throw new Error("This PDF holds pictures of pages rather than text (a scan), so there is no text to read. Run it through a text-recognition (OCR) tool first, then open the result here.");
+      if (pages.length && chars < Math.max(20, pages.length * 12)) {                 // pictures of pages (a scan): read them with OCR, here
+        if (typeof OCR === "undefined") { try { await task.destroy(); } catch (e) { /* dropped */ } throw new Error("This PDF holds pictures of pages rather than text (a scan), so there is no text to read. Run it through a text-recognition (OCR) tool first, then open the result here."); }
+        const n = Math.min(pdf.numPages, OCR_PAGES); format = `Scanned PDF, text read on this device${pdf.numPages > n ? ` (first ${n} of ${pdf.numPages} pages)` : ""}`; pages = [];
+        for (let p = 1; p <= n; p++) {
+          const page = await pdf.getPage(p), vp = page.getViewport({ scale: 2 }), c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvas: c, canvasContext: g, viewport: vp }).promise; page.cleanup();
+          pages.push((await OCR.read(c, onStep, `Page ${p} of ${n}: `)).text); c.width = c.height = 0;
+        }
+      }
+      try { await task.destroy(); } catch (e) { /* the worker is dropped either way */ }
     } else if (ext === "docx") {
       format = "Word document"; label = "part";
       if (typeof XLSX === "undefined") await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("The Word reader could not be loaded. Check the connection and try again.")); document.head.append(s); });
@@ -61,6 +70,10 @@ const FileChat = (() => {
       else format = /^(md|markdown)$/.test(ext) ? "Markdown" : CODE_EXT.test(name) ? `Code file (.${ext})` : "Text";
       label = "part"; pages = split(text.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim());
     }
+    return docFrom(name, format, label, pages, file);
+  }
+  /* A document from the text of its pages: chunks for the search engine below. Files and pictures read by OCR both end here. */
+  function docFrom(name, format, label, pages, file) {
     pages = pages.map(t => t.trim());
     const all = pages.join("\n"); if (!all.trim()) throw new Error("No text was found in that file.");
     const chunks = []; pages.forEach((t, i) => { let buf = ""; const flush = () => { if (buf.trim()) chunks.push({ page: i + 1, text: buf.trim() }); buf = ""; }; t.split(/\n(?=\s*\n)|\n(?=[A-Z0-9•\-–*#])/).forEach(par => { if (buf.length + par.length > 900 && buf.length > 200) flush(); buf += (buf ? "\n" : "") + par; while (buf.length > 1400) { const cut = buf.lastIndexOf(". ", 1100); const at = cut > 300 ? cut + 1 : 1100; chunks.push({ page: i + 1, text: buf.slice(0, at).trim() }); buf = buf.slice(at); } }); flush(); });
@@ -689,6 +702,11 @@ const FileChat = (() => {
   }
   function builtinDoc(q) {
     const d = S.doc, l = q.toLowerCase();
+    if (/\b(show|read|give|copy|print|list|extract|what is|what's)\b.{0,20}\b(all|whole|full|entire)?\s*(the )?(text|words|writing)\b|^(ocr|transcribe)/.test(l)) {
+      const all = d.pages.map((t, i) => (d.pages.length > 1 ? `[${d.label} ${i + 1}]\n` : "") + t).join("\n\n"), cut = all.length > 12000, fence = "```";
+      return { text: `${d.picture || /Scanned/.test(d.format) ? "The text I read" : "The text"} of **${d.name}**${cut ? " (the first 12,000 characters; save the text for all of it)" : ""}:\n\n${fence}text\n${(cut ? all.slice(0, 12000) + "\n…" : all).split(fence).join("~~~")}\n${fence}`, passages: [] };
+    }
+
     if (/\b(summar\w*|overview|what is (this|it) about|tl;?dr|main points|key points|gist)\b/.test(l)) {
       const counts = new Map(); d.chunks.forEach(c => c.w.forEach(w => { if (w.length > 3 && !/^\d+$/.test(w)) counts.set(w, (counts.get(w) || 0) + 1); }));
       const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
@@ -872,12 +890,22 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       list.append(li); });
     d.append(list); col.querySelector(".bubble").append(d);
   }
+  /* The text of a picture: see it, save it, or open its table as data */
+  function pictureTools(b) {
+    const d = S.doc, row = el("div", "quick picture-tools");
+    const btn = (t, go, primary) => { const x = el("button", primary ? "primary" : "", t); x.type = "button"; x.onclick = go; row.append(x); };
+    if (d.picture.table) btn(`Turn the table into data (${plural(d.picture.table.rows.length - 1, "row")} × ${plural(d.picture.table.columns, "column")})`, () => open(new File(["\ufeff" + OCR.csv(d.picture.table)], d.name.replace(/\.[a-z0-9]+$/i, "") + " table.csv", { type: "text/csv" })), true);
+    btn("Show all the text", () => ask("Show all the text"));
+    btn("Save the text", () => saveBlob(new Blob([d.pages.join("\n\n") + "\n"], { type: "text/plain" }), d.name.replace(/\.[a-z0-9]+$/i, "") + " text.txt"));
+    b.append(row);
+  }
   function chips(b, list) { if (!list || !list.length) return; const q = el("div", "quick"); list.forEach(t => { const x = el("button", t === "Run a full analysis" ? "primary" : "", t); x.type = "button"; x.onclick = () => ask(t); q.append(x); }); b.append(q); }
   const rank = n => (/(revenue|sales|amount|total|income|profit|turnover)/i.test(n) ? 2 : /(value|spend|cost|price|gdp|score|count|qty|quantity|units)/i.test(n) ? 1 : 0);   // the column a person most likely means by "how much"
   function suggestions(smart) {
     if (S.kind === "none") return [];
     if (!DATA_AI_URL && S.kind === "image") return [];
     if (S.kind === "image") return ["Describe this image", "Read all the text in it", "Turn the table in it into data", "What does this chart show?"];
+    if (S.kind === "document" && S.doc.picture) return [];
     if (S.kind === "document") return /^(Code file|Jupyter)/.test(S.doc.format) ? ["Explain what this code does", "Are there bugs or risks in it?", "How could it be simpler or faster?", "Write a short README for it"] : ["Summarise this document", "What are the main findings?", "What does it say about the methods?", "List the key numbers it reports"];
     const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike).sort((a, b) => rank(b.name) - rank(a.name)), G = T.cols.filter(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 40), D = T.cols.find(c => c.kind === "date" || (c.kind === "num" && c.p.yearLike)), miss = T.cols.some(c => c.missing), out = [smart ? "Run a full analysis" : "Summarise this data"];
     if (smart && N[0] && D && D.kind === "date") out.push(`Show ${N[0].name} month by month, with the trend`);
@@ -1109,7 +1137,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (how === "hosted" && used.reads.length) { try { const fc = checkFigures(text, used, question); if (fc) text.after(fc); } catch (e) { console.warn("figure check", e); } }
       if (note) ai.b.prepend(el("p", "ainote", note));
-      if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : HOW_NOTE[how] || HOW_NOTE.builtin));
+      if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : (how === "builtin" && S.kind === "document" && S.doc.picture ? "Read from the text found in your picture, on this device. Nothing left this device." : HOW_NOTE[how] || HOW_NOTE.builtin)));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
       const turn = { q: question, study, a: res.text, provider: used.provider, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
       if (answering !== S.chat) return;
@@ -1206,13 +1234,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (kind === "none") { header(); badge(); deviceBox(); return; }      // like any chat app: the question is the first message
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
     if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
-    const hello = !DATA_AI_URL && kind === "image" ? "Image preview only. Paste text or attach a spreadsheet for local analysis." : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
+    if (kind === "document" && S.doc.picture) { const im = el("img", "thumb"); im.src = S.doc.picture.url; im.alt = `The picture ${name}`; w.b.append(im); }
+    const hello = !DATA_AI_URL && kind === "image" ? "I found no text in this picture to read. Attach a clearer photo, a scan with text, or a spreadsheet." : kind === "document" && S.doc.picture ? `I read the text in **${name}** on this device: ${S.doc.words.toLocaleString("en-US")} words, about ${S.doc.picture.confidence}% sure of them. Ask about it, see all of it, or save it.${S.doc.picture.table ? " It looks like a table, too: I can turn it into data you can analyse." : ""}` : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
       : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
       : `I have read **${name}**: ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. Ask in plain words or with the microphone. Ask for a total, a comparison, a trend or a chart. Use Explore to inspect the table and save results.`;
     const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);
     if (kind === "table" && T.worth && T.worth.length) { const box = el("div", "noticed"); box.append(el("b", "", "What I noticed")); const ul = el("ul"); T.worth.slice(0, 3).forEach(x => ul.append(el("li", "", x.length > 230 ? x.slice(0, 228) + "…" : x))); box.append(ul); w.b.append(box); }
     if (DATA_AI_URL && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
     header(); badge(); deviceBox();
+    if (kind === "document" && S.doc.picture) pictureTools(w.b);
     if (kind === "document") chips(w.b, suggestions(false));
     else serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; const prompts=suggestions(smart);
       if (!DATA_AI_URL && kind==="table") prompts.unshift(...(T.n>=40?["Run a full analysis","Audit this dataset"]:["Audit this dataset"]));
@@ -1232,6 +1262,20 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (!data || data.length > 1500000) throw new Error("That image is too large to send. Crop it or save a smaller copy and try again.");
       if (S.img && S.img.url) URL.revokeObjectURL(S.img.url);
       S.img = { name: file.name || "image", w, h, ow: im.naturalWidth, oh: im.naturalHeight, data, type: "image/jpeg", format: "JPEG", url, bytes: file.size || 0, file }; S.doc = null; T = null;
+      if (!DATA_AI_URL && typeof OCR !== "undefined") {                                 // no AI to look at it: read its text on this device
+        try {
+          // Tesseract reads best with letters about 20-40 pixels tall: small screenshots are enlarged, large photos reduced
+          const side = Math.max(im.naturalWidth, im.naturalHeight), f = side < 1200 ? 2 : Math.min(1, 2600 / side), c = document.createElement("canvas");
+          c.width = Math.round(im.naturalWidth * f); c.height = Math.round(im.naturalHeight * f);
+          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height);
+          const r = await OCR.read(c, st); c.width = c.height = 0;
+          if (r.text.replace(/\s/g, "").length >= 3) {
+            const doc = docFrom(S.img.name, "Picture, read on this device", "picture", [r.text], file);
+            doc.picture = { url, confidence: r.confidence, table: OCR.table(r.words) };
+            return showDocument(doc);
+          }
+        } catch (e) { console.warn("text not read from the picture", e && e.message); }   // the picture is still shown
+      }
       st(""); $("#work").hidden = true; $("#docwork").hidden = true;
       start("image"); $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     } catch (e) { console.warn("image not opened", e && e.message); st(e && e.message && /\.$/.test(e.message) ? e.message : "That image could not be opened.", true); }
@@ -1277,14 +1321,18 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const st = (t, bad) => { const s = $("#status"); s.hidden = !t; s.textContent = t || ""; s.classList.toggle("blocked", !!bad); };
     st(`Reading ${file.name}.`);
     try {
-      const doc = await readDocument(file, st); S.doc = doc; st("");
-      $("#work").hidden = true; $("#drop").classList.add("small");
-      const dw = $("#docwork"); dw.hidden = false;
-      $("#docbar").replaceChildren(el("strong", "", doc.name), el("span", "", [doc.format, doc.bytes ? size(doc.bytes) : "", plural(doc.pages.length, doc.label), doc.words.toLocaleString("en-US") + " words"].filter(Boolean).join(", ")));
-      const pick = $("#docpage"); pick.replaceChildren(); doc.pages.forEach((_, i) => pick.append(new Option(`${doc.label[0].toUpperCase() + doc.label.slice(1)} ${i + 1}`, i)));
-      const showPage = () => { $("#doctext").textContent = doc.pages[+pick.value] || "(no text on this page)"; }; pick.onchange = showPage; showPage();
-      start("document"); $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      showDocument(await readDocument(file, st));
     } catch (e) { console.warn("document not read", e && e.message, e && e.stack); reset(); $("#docwork").hidden = true; st(e && e.message && /\.$/.test(e.message) ? e.message : "That document could not be read. If it is a PDF, it may be protected with a password; save an unprotected copy and try again.", true); }
+  }
+  function showDocument(doc) {
+    const st = t => { const s = $("#status"); s.hidden = !t; s.textContent = t || ""; s.classList.remove("blocked"); };
+    S.doc = doc; st("");
+    $("#work").hidden = true; $("#drop").classList.add("small");
+    const dw = $("#docwork"); dw.hidden = false;
+    $("#docbar").replaceChildren(el("strong", "", doc.name), el("span", "", [doc.format, doc.bytes ? size(doc.bytes) : "", plural(doc.pages.length, doc.label), doc.words.toLocaleString("en-US") + " words"].filter(Boolean).join(", ")));
+    const pick = $("#docpage"); pick.replaceChildren(); doc.pages.forEach((_, i) => pick.append(new Option(`${doc.label[0].toUpperCase() + doc.label.slice(1)} ${i + 1}`, i)));
+    const showPage = () => { $("#doctext").textContent = doc.pages[+pick.value] || "(no text on this page)"; }; pick.onchange = showPage; showPage();
+    start("document"); $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
   function onTable(keep) { $("#docwork").hidden = true; S.doc = null; if (keep && S.kind) { S.kind = "table"; S.img = null; S.brief = null; header(); return; } S.img = null; start("table"); }
 
