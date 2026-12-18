@@ -126,6 +126,11 @@ SHELL_JS = ("(function(){var f=document.getElementById('app'),m=document.querySe
 def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=False):
     full_title = title if app_hash == 'top' else '%s · %s' % (title, NAME)
     url = SITE + path
+    # a project page shares its own poster (docs/assets/social/projects/<slug>.jpg, made from the poster at 1200x630)
+    slug = dict(PROJECTS).get(app_hash)
+    og_file = slug and os.path.join(ROOT, 'assets', 'social', 'projects', slug + '.jpg')
+    og_image = SITE + '/assets/social/projects/%s.jpg' % slug if og_file and os.path.exists(og_file) else OG_IMAGE
+    og_alt = ('Poster for %s, a Sahil Lab project' % title) if og_image != OG_IMAGE else 'Sahil — Data Science and Research, Johns Hopkins University'
     head = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
@@ -139,12 +144,12 @@ def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=
         '<meta property="og:title" content="%s">' % html.escape(full_title, quote=True),
         '<meta property="og:description" content="%s">' % html.escape(desc, quote=True),
         '<meta property="og:url" content="%s">' % url,
-        '<meta property="og:image" content="%s"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' % OG_IMAGE,
-        '<meta property="og:image:alt" content="Sahil — Data Science and Research, Johns Hopkins University">',
+        '<meta property="og:image" content="%s"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' % og_image,
+        '<meta property="og:image:alt" content="%s">' % html.escape(og_alt, quote=True),
         '<meta name="twitter:card" content="summary_large_image">',
         '<meta name="twitter:title" content="%s">' % html.escape(full_title, quote=True),
         '<meta name="twitter:description" content="%s">' % html.escape(desc, quote=True),
-        '<meta name="twitter:image" content="%s">' % OG_IMAGE,
+        '<meta name="twitter:image" content="%s">' % og_image,
         '<link rel="preload" href="/portfolio-hud.css" as="style">',
         '<style>%s</style>' % SHELL_CSS,
         "<script>(function(){var c=['js'%s];try{if(localStorage.getItem('sahil-mode')!=='dark')c.push('l')}catch(e){}document.documentElement.className=c.join(' ')})()</script>" % (",'hm'" if app_hash == 'top' else ''),
