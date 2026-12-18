@@ -72,7 +72,7 @@ with sync_playwright() as pw:
     page.click("#side-close")
     page.wait_for_selector("#side",state="hidden")
     ask("Write a sonnet", "A local reply")
-    page.evaluate("AI.local.S.engine.chat.completions.create=async()=>{throw Error('unavailable')}")
+    page.evaluate("() => { AI.local.S.engine.chat.completions.create=async()=>{throw Error('unavailable')}; }")
     ask("Write a sonnet", "Research")
     ask("What is 12 times 3?", "36")
     page.set_input_files("#file", {"name":"private.csv","mimeType":"text/csv","buffer":b"city,units\nAustin,22\nMiami,33\nDenver,44\nSeattle,55\n"})
