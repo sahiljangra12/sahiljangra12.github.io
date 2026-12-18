@@ -570,3 +570,10 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 
 .studio .msgs>.msg{flex-shrink:0}
 .studio .msgs .quick button{scroll-margin-block:72px}
+/* A long offline model card must never consume the conversation viewport. */
+@media screen {
+  .studio.has-file .fc-device{max-height:min(220px,22dvh);min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:0 0 auto}
+  .studio.has-file .stage{flex:1 1 0%;min-height:0;overflow:hidden}
+  .studio.has-file .msgs{min-height:0;flex:1 1 0%;overflow-y:auto}
+  .typing-mobile .studio.has-file .fc-device.own{display:none}
+}
