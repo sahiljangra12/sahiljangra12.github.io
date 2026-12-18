@@ -28,6 +28,17 @@ const Everyday = (() => {
   fact("csv|csv file","A CSV file stores a table as text. Commas separate the fields in a row, and the first row often contains column names.","Attach a CSV here and ask how many rows it has.");
   fact("mode","The mode is the value that occurs most often.","In 2, 3, 3, 5 the mode is 3.");
   fact("outlier|outliers","An outlier is an observation far from the pattern of the other values. Check how it was recorded before deciding whether to exclude it.");
+  fact("bayes rule|bayes theorem|bayes law|bayesian rule|bayesian theorem|bayes formula|bayesian updating",
+    "Bayes’ rule updates the probability of a hypothesis A when you observe evidence B.\n\n**P(A | B) = P(B | A) × P(A) / P(B)**, where P(B) > 0.\n\nP(A) is the prior. P(B | A) is the likelihood of the evidence if A is true. P(A | B) is the updated probability, called the posterior.\n\n**Example** — Of 100 emails, 15 are spam. A filter flags 12 of those and 8 genuine emails. Before checking the flag, the chance of spam was 15%. Among flagged emails it is 12 / (12 + 8) = **60%**.",
+    "The direction matters. P(flag | spam) is 12/15 = 80%, while P(spam | flag) is 12/20 = 60%.");
+  fact("conditional probability","Conditional probability measures how likely A is among cases where B occurred. P(A | B) = P(A and B) / P(B), provided P(B) > 0.");
+  fact("prior|prior probability","A prior is the probability assigned before accounting for the new evidence.");
+  fact("posterior|posterior probability","A posterior is the probability after updating a prior with observed evidence using Bayes’ rule.");
+  fact("likelihood","A likelihood measures how well different parameter values account for the observed data. It treats the data as fixed and varies the parameter.");
+  fact("logistic regression","Logistic regression estimates the probability of a binary outcome. It models the log odds as a linear combination of predictors.","It can estimate the probability of a customer renewing a subscription.");
+  fact("ridge regression","Ridge regression adds a penalty on squared coefficients to reduce overfitting. A larger penalty shrinks coefficients more strongly.");
+  fact("null hypothesis","A null hypothesis is a specific claim tested against the data, such as equal population means. Failing to reject it does not prove it true.");
+  fact("data leakage","Data leakage happens when training uses information that would be unavailable at prediction time, including information from test rows.","For example, estimate missing-value replacements on training rows only.");
   fact("probability","Probability describes how likely an event is, from 0 to 1.","A fair coin has a probability of 0.5 of landing heads.");
   fact("variance","Variance measures spread using squared distances from the mean. Population variance averages those squared distances. The usual sample variance divides their sum by the sample size minus one.");
   fact("confidence interval","A confidence interval gives a range of plausible values for a population quantity. Under the model assumptions, a 95% procedure captures the true value in about 95% of repeated samples.");
@@ -72,7 +83,9 @@ const Everyday = (() => {
     if (/^(what time is it|time|current time|what is the time|what's the time)( now)?$/.test(q)) return new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
     if (/^(today|date|what day is it|what is the date|what's the date|today's date|what is today's date|what day is today)( today)?$/.test(q)) return new Date().toLocaleDateString(undefined,{dateStyle:"full"});
     const s = q.replace(/^(?:what is|what's|whats|who is|who was|explain|define|tell me about|calculate|how much is|which is|what are) /,"").replace(/^(the|an|a) /,"").replace(/ (in simple (words|terms)|please)$/,"").replace(/=$/,"").trim();
-    const pair = facts.get(s.replace(/\.$/,""));
+    const topic=s.replace(/[.?!]+$/,"").replace(/\bbayes[’']s?\s*/g,"bayes ").replace(/^(?:meaning of |formula for )/,"")
+      .replace(/ (?:with (?:an? )?(?:simple )?example|in simple (?:terms|words)|please)$/,"");
+    const pair = facts.get(topic);
     if (pair) return pair[0]+(pair[1] && (deep || pair[0].length<155) ? "\n\n"+pair[1] : "");
     const place = /^capital (?:city )?of (?:the )?(.+)$/.exec(s);
     if (place && capitals.has(place[1])) return "The capital is **"+capitals.get(place[1])+"**.";
@@ -98,5 +111,13 @@ const Everyday = (() => {
     }
     return calculate(s);
   }
-  return { answer };
+  function conceptual(input,columns) {
+    const q=input.toLowerCase().trim().replace(/^(?:please |can you |could you )/,"");
+    if(!/^(?:what (?:is|are|does)|what['’]s|explain|define|why|who|how (?:does|do|is)|tell me about|difference between)\b/.test(q))return false;
+    if(/\b(?:my|our|this|these|your|dataset|spreadsheet|column|file|rows?|records?|in the data|in the table|by group)\b/.test(q))return false;
+    const norm=x=>" "+x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim()+" ";
+    const clean=norm(q);
+    return !columns.some(c=>clean.includes(norm(c.name)));
+  }
+  return { answer, conceptual };
 })();

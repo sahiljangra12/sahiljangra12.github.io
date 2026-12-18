@@ -1147,8 +1147,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
     let study=null;
-    const auditOnly=!DATA_AI_URL && S.kind==="table" && (Analyst.isAudit(question) || (T.n<40 && Analyst.wants(question)));
-    if (!auditOnly && !DATA_AI_URL && S.kind==="table" && Analyst.wants(question)) {
+    // An attached table supplies context without turning a definition into a column query.
+    const withTable=!DATA_AI_URL && S.kind==="table";
+    const basicReply=withTable ? Everyday.answer(question,S.deep) : null;
+    const concept=withTable && (basicReply!==null || Everyday.conceptual(question,T.cols));
+    const auditOnly=!concept && !DATA_AI_URL && S.kind==="table" && (Analyst.isAudit(question) || (T.n<40 && Analyst.wants(question)));
+    if (!concept && !auditOnly && !DATA_AI_URL && S.kind==="table" && Analyst.wants(question)) {
       const table=T;
       study=await Analyst.review(table,question,mentioned(question));
       if (!study || T!==table || S.busy) return;
@@ -1166,8 +1170,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const ownSkill = (S.brain === "auto" || (!DATA_AI_URL && S.brain === "local")) && S.kind === "table" && !S.research && (!S.deep || !DATA_AI_URL) && AI.local && AI.local.ready() && typeof OWN !== "undefined" ? OWN.covers(AI.local.S.model, question) : null;
       const limited = !DATA_AI_URL && AI.local?.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
       const brain = ownSkill ? "own" : limited ? "builtin" : S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
-      const exact=!DATA_AI_URL && S.kind==="table" && !study && !auditOnly ? builtinTable(question,viz) : null;
-      if(exact && exact.text) { res=exact;how="builtin"; }
+      const exact=!concept && !DATA_AI_URL && S.kind==="table" && !study && !auditOnly ? builtinTable(question,viz) : null;
+      if (concept) {
+        if(basicReply!==null){res={text:basicReply};how="instant"}
+        else {
+          res=await freeChat(question,used,say,live);how=res.how;
+          if(how==="none")res.text="I don’t have a reliable local explanation for that topic. For an online lookup, start a new chat and tap **Research**. Your table stays in this chat.";
+        }
+      }
+      else if(exact && exact.text) { res=exact;how="builtin"; }
       else if (auditOnly) {
         res={text:Analyst.audit(T), next:T.n>=40?["Run a full analysis"]:["Summarise this data"]};how="study";
       } else if (study) {
