@@ -1,6 +1,6 @@
 /* Statistics for Data AI Studio (from Open Data Company). Plain JavaScript, no dependencies.
    Every function here is checked against scipy / statsmodels / pymannkendall in tests/check_stats.py. */
-(function (root) {
+(function installStats(root) {
   "use strict";
   const S = {};
 
@@ -232,6 +232,7 @@
     return { slope, intercept: S.median(y) - slope * S.median(t), lo: s[rl], hi: s[ru] };
   };
 
+  Object.defineProperty(S, "install", {value:installStats}); // Bundle the identical implementation for offline replay.
   root.Stats = S;
   if (typeof module !== "undefined" && module.exports) module.exports = S;
 })(typeof globalThis !== "undefined" ? globalThis : this);

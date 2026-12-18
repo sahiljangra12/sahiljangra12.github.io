@@ -11,4 +11,6 @@ python3 tools/data-ai-studio/browser/test_studio.py; a=$?
 python3 tools/data-ai-studio/browser/test_own_model.py; b=$?   # Sahil Lab Data AI, the studio's own model
 python3 tools/data-ai-studio/browser/test_workspace.py; c=$?
 python3 tools/data-ai-studio/browser/test_free.py; d=$?
+python3 tools/data-ai-studio/browser/check_models.py || exit 1
+python3 tools/data-ai-studio/browser/test_analyst.py || exit 1
 exit $(( a || b || c || d ))

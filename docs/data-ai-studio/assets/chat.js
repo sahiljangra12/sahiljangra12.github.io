@@ -907,7 +907,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
   const hostedNote = (used, picture) => (used.provider ? used.provider + " · " : "") + (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "The AI used the Python code below to analyse your data in this browser. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
-  const HOW_NOTE = { instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
+  const HOW_NOTE = { study:"Computed on this device · Review assumptions before use", instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
     if (kind === "none") return { none: true };
     const BIG = 60e6, f = kind === "document" ? S.doc.file : kind === "image" ? S.img.file : T.file;
@@ -929,7 +929,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     copy.onclick = async () => { try { await navigator.clipboard.writeText(turn.a); copy.lastChild.textContent = "Copied"; } catch (e) { copy.lastChild.textContent = "Select and copy"; } setTimeout(() => { copy.lastChild.textContent = "Copy"; }, 1600); };
     row.append(copy);
     const changed = used.reads.some(x => x.r && x.r.table_changed) || turn.steps.some(x => x.name === "make_table" || x.name === "_undo");
-    if (!changed && turn.how !== "none") { const again = el("button", "regen"); again.type = "button"; again.innerHTML = icon("M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5") + "<span>Regenerate</span>"; again.setAttribute("aria-label", "Ask this again for a fresh answer");
+    if (!changed && !turn.study && turn.how !== "none") { const again = el("button", "regen"); again.type = "button"; again.innerHTML = icon("M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5") + "<span>Regenerate</span>"; again.setAttribute("aria-label", "Ask this again for a fresh answer");
       again.onclick = () => { if (S.busy || S.log[S.log.length - 1] !== turn) return; const ms = [...thread().querySelectorAll(".msg")]; ms.slice(-2).forEach(m => m.remove()); S.log.pop(); S.memory = S.memory.slice(0, -2); S.turns = Math.max(0, S.turns - 1); ask(turn.q); };
       row.append(again); }
     ai.col.append(row);
@@ -953,6 +953,19 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       for (const t of chat.turns) {
         const me = bubble("user"); me.b.append(el("p", "you", t.q));
         const ai = bubble("ai"), viz = el("div", "vizzes"), text = el("div", "aitext"), used = { reads: [], usd: 0, box: viz, say: s => { wait.lastChild.textContent = s; } }; ai.b.classList.add("roomy"); ai.b.append(viz, text); thread().append(wait);
+        if (t.study && S.kind==="table") {
+          const reopen=el("button","ghost","Rebuild analysis downloads");
+          const savedTable=T;
+          reopen.onclick=async()=>{
+            reopen.disabled=true;
+            try {
+              const box=el("div"),again=await Analyst.run(savedTable,t.study,new AbortController().signal,box);
+              if(again.text!==t.a)throw Error();
+              reopen.replaceWith(box);
+            }catch{reopen.textContent="Table or method changed. Run the analysis again."}
+          };
+          viz.append(reopen);
+        }
         if (t.how === "builtin" && S.kind === "table") { try { builtinTable(t.q, viz); } catch (e) { /* the words below still stand */ } }
         for (const st of t.steps || []) {
           if (st.name === "_undo") { try { const r = await Py.undo(); if (r && r.table) { await adopt(r.table, T.name, T.format, false); header(); const c = viz.querySelector(".changed"); if (c) c.replaceChildren(el("b", "", "Undone"), el("span", "", `The table is back to ${T.n.toLocaleString("en-US")} rows × ${T.cols.length} columns.`)); } } catch (e) { /* left as it is */ } }
@@ -1035,6 +1048,13 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
+    let study=null;
+    const auditOnly=!DATA_AI_URL && S.kind==="table" && (Analyst.isAudit(question) || (T.n<40 && Analyst.wants(question)));
+    if (!auditOnly && !DATA_AI_URL && S.kind==="table" && Analyst.wants(question)) {
+      const table=T;
+      study=await Analyst.review(table,question,mentioned(question));
+      if (!study || T!==table || S.busy) return;
+    }
     if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
     const answering = S.chat;
     S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
@@ -1048,7 +1068,17 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const ownSkill = (S.brain === "auto" || (!DATA_AI_URL && S.brain === "local")) && S.kind === "table" && !S.research && (!S.deep || !DATA_AI_URL) && AI.local && AI.local.ready() && typeof OWN !== "undefined" ? OWN.covers(AI.local.S.model, question) : null;
       const limited = !DATA_AI_URL && AI.local?.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
       const brain = ownSkill ? "own" : limited ? "builtin" : S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
-      if (!DATA_AI_URL && S.kind === "none") {
+      if (auditOnly) {
+        res={text:Analyst.audit(T), next:T.n>=40?["Run a full analysis"]:["Summarise this data"]};how="study";
+      } else if (study) {
+        const ctrl=AI.stop=new AbortController();
+        say("Checking inputs and comparing models locally.");
+        try { res=await Analyst.run(T,study,ctrl.signal,viz); how="study"; }
+        catch(e) {
+          if(e.reason==="stopped")throw e;
+          res={text:"Analysis paused. "+e.message,next:["Run a full analysis"]};how="none";study=null;
+        }
+      } else if (!DATA_AI_URL && S.kind === "none") {
         res = await freeChat(question,used,say,live);
         how = res.how;
         if (answering !== S.chat) throw stopped();
@@ -1074,14 +1104,14 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         else res = { text: `I could not match that to the columns without the AI. Name a column and what you want, for example: ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
       }
       if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add
-      wait.hidden = true; await ty.finish(res.text);
+      wait.hidden = true; if (study || auditOnly) ty.stop(); else await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
       text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (how === "hosted" && used.reads.length) { try { const fc = checkFigures(text, used, question); if (fc) text.after(fc); } catch (e) { console.warn("figure check", e); } }
       if (note) ai.b.prepend(el("p", "ainote", note));
       if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : HOW_NOTE[how] || HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
-      const turn = { q: question, a: res.text, provider: used.provider, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
+      const turn = { q: question, study, a: res.text, provider: used.provider, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
       if (answering !== S.chat) return;
       S.log.push(turn); actions(ai, turn, used); persist();
     } catch (e) {
@@ -1184,7 +1214,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (DATA_AI_URL && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
     header(); badge(); deviceBox();
     if (kind === "document") chips(w.b, suggestions(false));
-    else serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; chips(w.b, suggestions(smart)); if (smart && kind === "table") warmPython(); });
+    else serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; const prompts=suggestions(smart);
+      if (!DATA_AI_URL && kind==="table") prompts.unshift(...(T.n>=40?["Run a full analysis","Audit this dataset"]:["Audit this dataset"]));
+      chips(w.b, prompts); if (smart && kind === "table") warmPython(); });
   }
   async function openImage(file) {
     const st = (t, bad) => { const s = $("#status"); s.hidden = !t; s.textContent = t || ""; s.classList.toggle("blocked", !!bad); };
