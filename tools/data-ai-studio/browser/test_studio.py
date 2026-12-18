@@ -177,7 +177,7 @@ with sync_playwright() as pw:
     check("history: a deleted chat leaves the list, and the page if it was open", "describe it" not in titles() and p.locator(".greet").is_visible(), titles())
     p.reload(); p.wait_for_function("() => document.querySelectorAll('#side-list .ns-go').length >= 2", timeout=10000)
     check("history: chats are still there after the page is reloaded", "show sales month by month" in titles() and "describe it" not in titles(), titles())
-    p.click("#side-close"); p.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'hidden'", timeout=5000); check("shell: the sidebar closes, the top bar still says it is a product of Sahil Lab, and it opens again", p.locator("#side").is_hidden() and p.locator(".sbar .byline .bylab").is_visible() and "A product of" in p.inner_text(".sbar") and p.locator("#side-open").is_visible())
+    p.click("#side-close"); p.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'hidden'", timeout=5000); check("shell: the sidebar closes, the top bar still says it is a product of Sahil Lab, and it opens again", p.locator("#side").is_hidden() and p.locator(".sbar .byline .bylab").is_visible() and p.get_by_role("link", name="A product of Sahil Lab, home").is_visible() and p.locator("#side-open").is_visible())
     p.click("#side-open"); p.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'visible'", timeout=5000); check("shell: the sidebar opens again", p.locator("#side").is_visible())
     # ---- the app: two views, research without a file ----
     opn(p, CSV); brain(p, "builtin")
@@ -230,7 +230,7 @@ with sync_playwright() as pw:
     check("smooth: the answer appears gradually, a few words at a time, with a caret while it types", len(grow) >= 6 and typed and "typing" not in (t.locator(".aitext").get_attribute("class") or ""), (len(grow), typed))
     for i in range(6): fask(p, "When do I need a mixed-effects model?")
     p.fill("#fc-q", "When do I need a mixed-effects model?"); p.click("#fc-go"); p.wait_for_timeout(250)
-    p.mouse.move(700, 400); p.mouse.wheel(0, -900); p.wait_for_timeout(400)
+    p.locator("#fc-thread").hover(); p.mouse.wheel(0, -900); p.wait_for_timeout(400)
     at = p.evaluate("() => { const t = document.querySelector('#fc-thread'); return t.scrollHeight - t.scrollTop - t.clientHeight; }")
     p.wait_for_function("() => document.querySelector('#fc-go').dataset.state === 'send'", timeout=30000); p.wait_for_timeout(300)
     after = p.evaluate("() => { const t = document.querySelector('#fc-thread'); return t.scrollHeight - t.scrollTop - t.clientHeight; }")

@@ -808,11 +808,14 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   function scrollDown(force) { const t = thread(); if (!t) return; if (force) follow = true; if (follow) t.scrollTop = t.scrollHeight; latestBtn(); }
   function watchScroll() {
     const t = thread(); if (!t || t.dataset.watch) return; t.dataset.watch = "1";
+    // A queued scroll event from rendering can arrive before the wheel movement.
+    // Resume only once the reader has actually moved away and returned.
+    let away = false;
     const up = () => { if (gap(t) > 8) { follow = false; latestBtn(); } };
-    t.addEventListener("wheel", e => { if (e.deltaY < 0) follow = false; setTimeout(latestBtn, 60); }, { passive: true });
+    t.addEventListener("wheel", e => { if (e.deltaY < 0 && t.scrollHeight > t.clientHeight) { follow = false; away = gap(t) >= 40; } else if (e.deltaY > 0 && gap(t) < 40) follow = true; setTimeout(latestBtn, 60); }, { passive: true });
     t.addEventListener("touchmove", () => setTimeout(up, 30), { passive: true });
     t.addEventListener("keydown", e => { if (["ArrowUp", "PageUp", "Home"].includes(e.key)) follow = false; });
-    t.addEventListener("scroll", () => { if (gap(t) < 40) follow = true; latestBtn(); }, { passive: true });
+    t.addEventListener("scroll", () => { if (gap(t) >= 40) away = true; else if (away) { follow = true; away = false; } latestBtn(); }, { passive: true });
     const bar = $(".askbar"); if (bar && !$("#to-latest")) {
       const b = el("button", "tolatest"); b.id = "to-latest"; b.type = "button"; b.setAttribute("aria-label", "Go to the latest message"); b.title = "Go to the latest message";
       b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
