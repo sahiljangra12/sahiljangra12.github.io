@@ -24,6 +24,19 @@ const Everyday = (() => {
   fact("largest ocean|largest ocean on earth","The Pacific Ocean is the largest ocean on Earth.");
   fact("albert einstein|einstein","Albert Einstein was a physicist who developed the theories of special and general relativity.");
   fact("water","Water is a compound made of hydrogen and oxygen. Its chemical formula is H₂O.");
+  fact("dataset|data set","A dataset is a collection of related observations. In a typical table, each row is one observation and each column describes a variable.");
+  fact("csv|csv file","A CSV file stores a table as text. Commas separate the fields in a row, and the first row often contains column names.","Attach a CSV here and ask how many rows it has.");
+  fact("mode","The mode is the value that occurs most often.","In 2, 3, 3, 5 the mode is 3.");
+  fact("outlier|outliers","An outlier is an observation far from the pattern of the other values. Check how it was recorded before deciding whether to exclude it.");
+  fact("probability","Probability describes how likely an event is, from 0 to 1.","A fair coin has a probability of 0.5 of landing heads.");
+  fact("variance","Variance measures spread using squared distances from the mean. Population variance averages those squared distances. The usual sample variance divides their sum by the sample size minus one.");
+  fact("confidence interval","A confidence interval gives a range of plausible values for a population quantity. Under the model assumptions, a 95% procedure captures the true value in about 95% of repeated samples.");
+  fact("lasso|lasso regression","Lasso fits a regression with a penalty on the sum of absolute coefficient values. It can set some coefficients exactly to zero.");
+  fact("cross validation|cross-validation","Cross-validation estimates performance on unseen data by fitting a model on part of the data and testing it on held-out observations across several splits.");
+  fact("neural network|neural networks","A neural network uses connected layers of computations. Training adjusts the weights of those connections to reduce prediction errors.");
+  fact("dna","DNA stores genetic information using a sequence of four chemical bases, abbreviated A, C, G and T.");
+  fact("why do we have seasons|why are there seasons","Earth’s axis is tilted. As Earth orbits the Sun, the tilt changes the angle of sunlight and the length of daylight in each hemisphere.");
+  fact("light year|light-year","A light-year is the distance light travels through a vacuum in one year, about 9.46 trillion kilometres.");
   const capitals = new Map(Object.entries({india:"New Delhi",france:"Paris",japan:"Tokyo",canada:"Ottawa",china:"Beijing",australia:"Canberra",italy:"Rome",germany:"Berlin",spain:"Madrid",brazil:"Brasília",nepal:"Kathmandu",pakistan:"Islamabad",bangladesh:"Dhaka",usa:"Washington, D.C.",us:"Washington, D.C.","united states":"Washington, D.C.","united states of america":"Washington, D.C.",uk:"London","united kingdom":"London",england:"London",maryland:"Annapolis",haryana:"Chandigarh",punjab:"Chandigarh"}));
   const format = n => Number.isFinite(n) ? Number(n.toPrecision(12)).toString() : null;
   function calculate(s) {
@@ -59,12 +72,14 @@ const Everyday = (() => {
     if (/^(what time is it|time|current time|what is the time|what's the time)( now)?$/.test(q)) return new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
     if (/^(today|date|what day is it|what is the date|what's the date|today's date|what is today's date|what day is today)( today)?$/.test(q)) return new Date().toLocaleDateString(undefined,{dateStyle:"full"});
     const s = q.replace(/^(?:what is|what's|whats|who is|who was|explain|define|tell me about|calculate|how much is|which is|what are) /,"").replace(/^(the|an|a) /,"").replace(/ (in simple (words|terms)|please)$/,"").replace(/=$/,"").trim();
-    const pair = facts.get(s);
+    const pair = facts.get(s.replace(/\.$/,""));
     if (pair) return pair[0]+(pair[1] && (deep || pair[0].length<155) ? "\n\n"+pair[1] : "");
     const place = /^capital (?:city )?of (?:the )?(.+)$/.exec(s);
     if (place && capitals.has(place[1])) return "The capital is **"+capitals.get(place[1])+"**.";
     let m = /^(-?\d+(?:\.\d+)?)\s*(?:%|percent) (?:of )?(-?\d+(?:\.\d+)?)$/.exec(s);
     if (m) return format(+m[1]*+m[2]/100);
+    m = /^(-?\d+(?:\.\d+)?) (?:is )?what (?:percent|percentage) of (-?\d+(?:\.\d+)?)$/.exec(s);
+    if (m && +m[2] !== 0) return format(100 * +m[1] / +m[2]) + "%";
     m = /^(?:sqrt|square root of) ?(\d+(?:\.\d+)?)$/.exec(s);
     if (m) return format(Math.sqrt(+m[1]));
     m = /^(mean|average|sum|median) (?:of )?(-?\d+(?:\.\d+)?(?:[ ,]+-?\d+(?:\.\d+)?)+)$/.exec(s.replace(/ and /g," "));
@@ -74,7 +89,8 @@ const Everyday = (() => {
     }
     m = /^(?:convert )?(-?\d+(?:\.\d+)?)\s*°?([a-z]+) (?:to|in) °?([a-z]+)$/.exec(s);
     if (m) {
-      const [,v,a,b]=m;
+      const alias = new Map(Object.entries({meter:"m",meters:"m",metres:"m",kilometers:"km",kilometres:"km",centimeters:"cm",centimetres:"cm",inch:"inches",foot:"ft",mile:"mi",kilograms:"kg",kilogram:"kg",grams:"g",pound:"lb",day:"days",hour:"hours",minute:"minutes",second:"seconds",celsius:"c",fahrenheit:"f"}));
+      const v=m[1],a=alias.get(m[2])||m[2],b=alias.get(m[3])||m[3];
       const units=[{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,miles:1609.344,ft:.3048,feet:.3048,inches:.0254},{kg:1,g:.001,lb:.45359237,lbs:.45359237,pounds:.45359237},{hours:3600,minutes:60,seconds:1,days:86400}];
       const u=units.find(t=>Object.hasOwn(t,a)&&Object.hasOwn(t,b));
       const n=u?+v*u[a]/u[b]:a==="c"&&b==="f"?+v*1.8+32:a==="f"&&b==="c"?(+v-32)/1.8:NaN;

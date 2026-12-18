@@ -253,6 +253,11 @@ body{overflow:hidden}
 .ns-foot p{flex:1 1 100%;margin:0 0 4px;font-size:11.5px;line-height:1.5;color:var(--ink3)}
 .ns-foot a{font:500 12.5px/1.8 var(--body);color:var(--ink2);text-decoration:none}
 .ns-foot a:hover{color:var(--ink)}
+#privacy-open{font:500 12.5px/1.8 var(--body);color:var(--ink2);padding:0}
+#privacy-dialog{overflow:auto;overscroll-behavior:contain}
+#privacy-dialog label{min-height:44px}
+#keep-history{width:18px;height:18px;flex:none}
+@media(max-height:540px){.navside{overflow:auto}.navside .ns-list{min-height:88px}}
 .ns-foot .ns-copy{margin:6px 0 0;font-size:11px}
 .ns-install{flex:1 1 100%;display:flex;align-items:center;gap:10px;min-height:0;margin:0 0 6px;padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:none;color:var(--ink);font:500 13.5px/1.2 var(--body);cursor:pointer}
 .ns-install[hidden],.ns-install-hint[hidden]{display:none}

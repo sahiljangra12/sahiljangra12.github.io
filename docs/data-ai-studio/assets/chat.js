@@ -915,6 +915,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
   function persist() {
     if (!S.chat || !S.log.length || typeof Chats === "undefined") return;
+    if (!Chats.shouldSave(S.chat)) return;
     Chats.save({ id: S.chat.id, created: S.chat.created, updated: Date.now(), title: S.log[0].q.slice(0, 90), name: S.chat.name, kind: S.chat.kind, source: S.chat.source, turns: S.log });
   }
   /* Copy and Regenerate under an answer, as chat apps have them */
@@ -975,12 +976,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
   function fresh() { view("chat"); const vt = $("#viewtabs"); if (vt) vt.hidden = true; if (S.busy && AI.stop) AI.stop.abort(); reset(); T = null; $("#work").hidden = true; $("#docwork").hidden = true; const st = $("#status"); if (st) { st.hidden = true; st.textContent = ""; } const py = $("#fc-py"); if (py) py.hidden = true; }
 
-  function reset() { $("#m-research").disabled = false; S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
+  function reset() { $("#m-research").disabled = false; if (!DATA_AI_URL && S.research) $("#m-research").click(); S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
   // No configured service: no health probes, paid inference or automatic online fallback.
   async function freeChat(question, used, say, live) {
     const ctrl = AI.stop = new AbortController(), signal = ctrl.signal;
     const lookup = /^(?:wikipedia|wiki)\s*:\s*(.+)/i.exec(question);
-    if (S.research || lookup) {
+    if (S.research) {
       const topic = (lookup ? lookup[1] : question).replace(/^(?:what is|who is|who was|tell me about|explain)\s+/i,"").replace(/\?+$/,"").trim();
       if (S.research) $("#m-research").click(); // opt in for just one request
       try {
@@ -1032,6 +1033,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
     if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
+    const answering = S.chat;
     S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
     S.lastQ = question; watchScroll(); const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown(true);
     const ai = bubble("ai"), wait = typing(), viz = el("div", "vizzes"), text = el("div", "aitext"); ai.b.classList.add("roomy"); ai.b.append(wait, viz, text); scrollDown();
@@ -1046,6 +1048,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (!DATA_AI_URL && S.kind === "none") {
         res = await freeChat(question,used,say,live);
         how = res.how;
+        if (answering !== S.chat) throw stopped();
         if (how !== "none") S.memory = [...S.memory,{role:"user",content:question},{role:"assistant",content:res.text}].slice(-6);
       } else if (!DATA_AI_URL && S.kind === "image") {
         res = {text:"I can preview this image locally. For analysis, paste the text or attach a CSV or text-based PDF."}; how = "none";
@@ -1076,6 +1079,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : HOW_NOTE[how] || HOW_NOTE.builtin));
       evidence(ai.col, used); chips(ai.b, res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 4) : []);
       const turn = { q: question, a: res.text, provider: used.provider, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
+      if (answering !== S.chat) return;
       S.log.push(turn); actions(ai, turn, used); persist();
     } catch (e) {
       ty.stop(); text.classList.remove("typing"); wait.stop(); wait.remove();

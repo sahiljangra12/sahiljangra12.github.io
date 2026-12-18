@@ -1,7 +1,7 @@
 {
   "name": "Data AI Studio by Sahil Lab",
   "short_name": "Data AI",
-  "description": "Analyse data, read documents and research any question. Python runs in your browser, and every answer shows its work.",
+  "description": "Explore spreadsheets, read documents and ask everyday questions locally. Online research is optional.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
