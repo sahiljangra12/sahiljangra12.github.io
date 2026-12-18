@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('.pane').inert")
     page.keyboard.press("Escape")
     page.wait_for_function("!document.querySelector('.pane').inert")
-    page.select_option("#fc-brain", "builtin")
+    assert not page.is_visible("#fc-brain")
     page.set_input_files("#file", {"name":"table.csv","mimeType":"text/csv","buffer":b"city,units,price\nAustin,22,44\nDallas,33,55\nDenver,43,45\nMiami,33,83\n"})
     page.wait_for_selector("#viewtabs")
     for width in (320, 390, 768, 820, 1024, 1440, 390):

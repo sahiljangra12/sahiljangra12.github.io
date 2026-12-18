@@ -67,7 +67,7 @@ const Everyday = (() => {
     if (/^(hi|hello|hey|hey there|namaste|good (morning|evening|afternoon)|hola)( studio| there| ai)?$/.test(q)) return "Hi! Ask me a question, try a calculation, or attach a spreadsheet or document.";
     if (/^(how are you|how's it going)$/.test(q)) return "I'm ready to help. What would you like to know?";
     if (/^(thanks|thank you|thank you so much)$/.test(q)) return "You're welcome!";
-    if (/^(who are you|what is your name|what's your name|who (made|created|built) you|what can you do|help)$/.test(q)) return "I'm Data AI Studio by Sahil Lab. I can calculate, explain common topics and analyse files locally. Choose **On this device** to download a language model for broader conversations.";
+    if (/^(who are you|what is your name|what's your name|who (made|created|built) you|what can you do|help)$/.test(q)) return "I'm Data AI Studio by Sahil Lab. I can calculate, explain common topics and analyse files locally. Upload a table to audit its quality, compare predictions or interpret results.";
     if (/^(tell me a joke|joke|make me laugh)$/.test(q)) return "Why did the spreadsheet go to therapy? It had too many unresolved issues with its cells.";
     if (/^(what time is it|time|current time|what is the time|what's the time)( now)?$/.test(q)) return new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
     if (/^(today|date|what day is it|what is the date|what's the date|today's date|what is today's date|what day is today)( today)?$/.test(q)) return new Date().toLocaleDateString(undefined,{dateStyle:"full"});

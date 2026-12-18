@@ -24,7 +24,7 @@ const FileChat = (() => {
   const isImage = f => !!f && (IMG_EXT.test(f.name || "") || /^image\//.test(f.type || ""));
   const isDocument = f => !!f && DOC_EXT.test(f.name || "") && !/\.(txt|text)$/i.test(f.name || "");    // .txt is tried as a table first
   const S = { kind: null, doc: null, img: null, memory: [], log: [], busy: false, brain: "auto", can: null, caps: {}, turns: 0, chat: null, restoring: null };   // chat: { id, created, name, kind, source } of the conversation on screen
-  try { const b = localStorage.getItem("filechat-brain"); if (["auto", "builtin", "local"].includes(b)) S.brain = b; } catch (e) { /* storage blocked: keep the default */ }
+  if (DATA_AI_URL) try { const b = localStorage.getItem("filechat-brain"); if (["auto", "builtin", "local"].includes(b)) S.brain = b; } catch (e) { /* storage blocked: keep the default */ }
 
   /* ================= reading documents ================= */
   const pause = () => new Promise(r => setTimeout(r, 0)), OCR_PAGES = 40;           // a scan longer than this is read in part
@@ -1022,6 +1022,71 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   function reset() { $("#m-research").disabled = false; if (!DATA_AI_URL && S.research) $("#m-research").click(); S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
   // No configured service: no health probes, paid inference or automatic online fallback.
+  // Select by capability. Never prompt for a model or silently fetch large weights.
+  function bounded(job,ms,signal,expire){
+    return new Promise((resolve,reject)=>{
+      let done=false;
+      const finish=(fn,value)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener("abort",cancel);fn(value)};
+      const cancel=()=>finish(reject,stopped());
+      const timer=setTimeout(()=>{finish(reject,new Error("Timed out."));expire?.()},ms);
+      if(signal?.aborted)cancel();
+      else signal?.addEventListener("abort",cancel,{once:true});
+      Promise.resolve(job).then(v=>finish(resolve,v),e=>finish(reject,e));
+    });
+  }
+  addEventListener("DOMContentLoaded",async()=>{
+    if(DATA_AI_URL)return;
+    const L=AI.local,button=$("#writing-enable"),status=$("#writing-status");
+    if(!L || !button || (!L.supported() && !window.WEBLLM_STAND_IN))return;
+    const models=L.MODELS.filter(m=>!m.own);
+    const compact=matchMedia("(max-width:740px)").matches || navigator.deviceMemory<=4;
+    const recommended=models[compact?0:1]||models[0];
+    if(!recommended)return;
+    button.hidden=false;
+    button.textContent="Enable offline writing · "+recommended.size;
+    async function enable(model){
+      button.disabled=true;
+      status.textContent="Preparing offline writing. You can keep using Studio.";
+      try{
+        const ok=await bounded(L.load(model.id),180000);
+        if(!ok)throw Error();
+        status.textContent="Offline writing is available. Studio will use it automatically.";
+        button.hidden=true;
+        try{localStorage.setItem("studio-writing","enabled")}catch{}
+      }catch{
+        status.textContent="Offline writing is unavailable. Local analysis and basic answers still work.";
+      }finally{button.disabled=false}
+    }
+    button.onclick=()=>enable(recommended);
+    try{
+      const enabled=localStorage.getItem("studio-writing")==="enabled";
+      if(enabled||localStorage.getItem("filechat-brain")==="local"){
+        for(const model of [recommended,...models.filter(m=>m!==recommended)]){
+          if(await bounded(L.cached(model.id),3000)){if(!button.disabled)enable(model);break}
+        }
+      }
+    }catch{}
+  });
+  async function nativeReply(question,signal){
+    const api=globalThis.LanguageModel;
+    if(!api?.availability || await bounded(api.availability(),1200,signal)!=="available")return null;
+    let session;
+    const ctrl=new AbortController(),abort=()=>ctrl.abort();
+    signal.addEventListener("abort",abort,{once:true});
+    try{
+      session=await bounded(api.create({signal:ctrl.signal}),4000,signal,abort);
+      const reply=await bounded(session.prompt(question,{signal:ctrl.signal}),18000,signal,abort);
+      return typeof reply==="string"?reply.trim():null;
+    }finally{signal.removeEventListener("abort",abort);session?.destroy?.()}
+  }
+  async function guardedFileTurn(question,used,say,live){
+    if(DATA_AI_URL)return localTurn(question,used,say,live);
+    let active=true;
+    const task=localTurn(question,used,s=>active&&say(s),s=>active&&live(s));
+    const ctrl=AI.stop;
+    try{return await bounded(task,30000,ctrl.signal,()=>ctrl.abort())}
+    finally{active=false}
+  }
   async function freeChat(question, used, say, live) {
     const ctrl = AI.stop = new AbortController(), signal = ctrl.signal;
     const lookup = /^(?:wikipedia|wiki)\s*:\s*(.+)/i.exec(question);
@@ -1042,10 +1107,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           const summary = hit.summary.split(/(?<=\.)\s+/).slice(0,S.deep?6:2).join(" ");
           return {how:"sources",text:summary+"\n\n[Read on Wikipedia](https://en.wikipedia.org/wiki/"+encodeURIComponent(hit.title.replace(/ /g,"_"))+")"};
         }
-        return {how:"none",text:"I found no matching article. Try another topic."};
+        say("No matching article. Checking locally.");
       } catch {
         if (signal.aborted) throw stopped();
-        return {how:"none",text:"I couldn't reach the online source. You can still ask a local question."};
+        say("Research unavailable. Checking locally.");
       }
     }
     const basic = Everyday.answer(question,S.deep);
@@ -1062,7 +1127,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const messages = [{role:"system",content:prompt+(notes?"\nUser preferences:\n"+notes:"")},
         ...S.memory.slice(-4).map(m=>({role:m.role,content:m.content.slice(0,600)})),{role:"user",content:question}];
       try {
-        const text = await L.generate(messages,signal,live);
+        let streaming=true;
+        const text = await bounded(L.generate(messages,signal,s=>streaming&&live(s)),30000,signal,()=>{try{engine.interruptGenerate?.()}catch{}}).finally(()=>{streaming=false});
         if (signal.aborted) throw stopped();
         if (text) return {how:"general",text};
       } catch {
@@ -1070,7 +1136,11 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         live("");
       }
     }
-    return {how:"none",text:"I don't have a reliable built-in answer for that. Turn on **Research** to search online for your next question, or choose **On this device** to load a general chat model in a compatible browser.",
+    try{
+      const answer=await nativeReply(question,signal);
+      if(answer)return {how:"general",text:answer};
+    }catch{if(signal.aborted)throw stopped()}
+    return {how:"none",text:"I couldn’t verify an answer locally. For a factual question, tap **Research** and ask again. For an analysis, attach your table and tell me what you want to predict or compare.",
       next:["What is machine learning?","15% of 240","Why is the sky blue?"]};
   }
 
@@ -1096,7 +1166,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const ownSkill = (S.brain === "auto" || (!DATA_AI_URL && S.brain === "local")) && S.kind === "table" && !S.research && (!S.deep || !DATA_AI_URL) && AI.local && AI.local.ready() && typeof OWN !== "undefined" ? OWN.covers(AI.local.S.model, question) : null;
       const limited = !DATA_AI_URL && AI.local?.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
       const brain = ownSkill ? "own" : limited ? "builtin" : S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
-      if (auditOnly) {
+      const exact=!DATA_AI_URL && S.kind==="table" && !study && !auditOnly ? builtinTable(question,viz) : null;
+      if(exact && exact.text) { res=exact;how="builtin"; }
+      else if (auditOnly) {
         res={text:Analyst.audit(T), next:T.n>=40?["Run a full analysis"]:["Summarise this data"]};how="study";
       } else if (study) {
         const ctrl=AI.stop=new AbortController();
@@ -1117,20 +1189,21 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       else if (S.kind === "image" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Reading a picture needs the hosted AI. Set **Who answers** to Data AI and ask again." : "The AI is resting just now, and a picture can only be read by it. Please try again a little later.", next: [] }; how = "none"; }
       else if (brain === "hosted") { try { res = await hostedTurn(question, used, say, live); how = "hosted"; } catch (e) { if (e.reason === "stopped") throw e; if (e.reason === "budget" || e.reason === "off") S.can = Promise.resolve(false);
           if (S.kind === "image" || S.kind === "none") { viz.replaceChildren(); text.replaceChildren(); const what = S.kind === "image" ? "a picture can only be read by it" : "questions without a file need it"; res = { text: e.reason === "budget" ? `The AI's allowance for today is used up, and ${what}. Please try again tomorrow.` : "The AI could not answer just now. Please try again in a moment.", next: [] }; how = "none"; }
-          else { note = e.reason === "budget" ? "The AI's allowance for today is used up, so this was read straight from your file." : "The AI could not answer just now, so this was read straight from your file."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); if (AI.local && AI.local.ready()) { try { res = await localTurn(question, used, say, live); how = "local"; note = ""; } catch (x) { if (x.reason === "stopped") throw x; } } } }
-      } else if (brain === "own") { try { res = await localTurn(question, used, say, live); how = "own"; } catch (e) { if (e.reason === "stopped") throw e;
+          else { note = e.reason === "budget" ? "The AI's allowance for today is used up, so this was read straight from your file." : "The AI could not answer just now, so this was read straight from your file."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); if (AI.local && AI.local.ready()) { try { res = await guardedFileTurn(question, used, say, live); how = "local"; note = ""; } catch (x) { if (x.reason === "stopped") throw x; } } } }
+      } else if (brain === "own") { try { res = await guardedFileTurn(question, used, say, live); how = "own"; } catch (e) { if (e.reason === "stopped") throw e;
           viz.replaceChildren(); used.reads = []; text.replaceChildren();               // it could not back every figure: the hosted AI answers instead
           if (await serviceCan()) { try { say("Asking the hosted AI instead."); res = await hostedTurn(question, used, say, live); how = "hosted"; note = "Sahil Lab Data AI could not back every figure with your file, so the hosted AI answered this one."; } catch (x) { if (x.reason === "stopped") throw x; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } } }
-      } else if (brain === "local") { try { res = await localTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
+      } else if (brain === "local") { try { res = await guardedFileTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
       if (!res) {
         if (S.brain === "local" && !(AI.local && AI.local.ready())) note = "The on-device model is not turned on yet, so this was read straight from your file.";
-        const b = S.kind === "table" ? builtinTable(question, viz) : builtinDoc(question);
+        const b = S.kind === "table" ? (!DATA_AI_URL?exact:builtinTable(question, viz)) : builtinDoc(question);
         const basic = !DATA_AI_URL && (!b || b.passages?.length === 0) ? Everyday.answer(question,S.deep) : null;
         how = "builtin";
         if (basic !== null) { res = {text:basic}; how = "instant"; note = ""; }
         else if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
-        else res = { text: `I could not match that to the columns without the AI. Name a column and what you want, for example: ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
+        else res = { text: `I couldn’t match that request to a column. Name a column and what you want, for example: ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
       }
+      if (!res?.text?.trim()) res={text:"I couldn’t verify that result. Try a shorter question or name one column to analyse."};
       if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add
       wait.hidden = true; if (study || auditOnly) ty.stop(); else await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
@@ -1172,6 +1245,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
   function deviceBox() {
     const box = $("#fc-device"), L = AI.local; if (!box) return;
+    if (!DATA_AI_URL) { box.hidden=true; return; }
     const own = typeof OWN !== "undefined" ? OWN.models() : [], vers = own.map(m => m.version).join(",");
     let dismissed = false; try { dismissed = localStorage.getItem("own-model-later") === vers; } catch (e) { /* show it */ }
     const ownMode = S.brain === "auto" && S.kind === "table" && own.length > 0 && !dismissed && !!L;
@@ -1351,6 +1425,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         return;
       }
       privacy.textContent = S.brain === "auto" ? cloudNotice : "Local answers · Your file and questions stay on this device."; };
+    if (!DATA_AI_URL) sel.closest("label").remove();
+    else sel.closest("label").hidden=false;
     sel.value = S.brain; disclosure(); sel.onchange = () => { S.brain = sel.value; disclosure(); try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
     $("#fc-clear").onclick = () => { if (S.kind) start(S.kind); };
     $("#fc-attach").onclick = () => $("#file").click();

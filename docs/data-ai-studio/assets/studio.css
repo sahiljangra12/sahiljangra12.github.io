@@ -577,3 +577,5 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
   .studio.has-file .msgs{min-height:0;flex:1 1 0%;overflow-y:auto}
   .typing-mobile .studio.has-file .fc-device.own{display:none}
 }
+
+.studio .brainpill[hidden],#writing-enable[hidden]{display:none!important}
