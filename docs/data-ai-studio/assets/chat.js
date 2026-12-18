@@ -1239,13 +1239,14 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
       : `I have read **${name}**: ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. Ask in plain words or with the microphone. Ask for a total, a comparison, a trend or a chart. Use Explore to inspect the table and save results.`;
     const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);
+    if (!DATA_AI_URL && kind==="table") chips(w.b,T.n>=40?["Run a full analysis","Audit this dataset"]:["Audit this dataset"]);
     if (kind === "table" && T.worth && T.worth.length) { const box = el("div", "noticed"); box.append(el("b", "", "What I noticed")); const ul = el("ul"); T.worth.slice(0, 3).forEach(x => ul.append(el("li", "", x.length > 230 ? x.slice(0, 228) + "…" : x))); box.append(ul); w.b.append(box); }
     if (DATA_AI_URL && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
     header(); badge(); deviceBox();
     if (kind === "document" && S.doc.picture) pictureTools(w.b);
     if (kind === "document") chips(w.b, suggestions(false));
     else serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; const prompts=suggestions(smart);
-      if (!DATA_AI_URL && kind==="table") prompts.unshift(...(T.n>=40?["Run a full analysis","Audit this dataset"]:["Audit this dataset"]));
+
       chips(w.b, prompts); if (smart && kind === "table") warmPython(); });
   }
   async function openImage(file) {
