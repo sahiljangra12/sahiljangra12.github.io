@@ -1,3 +1,4 @@
+import os
 """Responsive workspace regression checks with a local CSV and no external requests."""
 from playwright.sync_api import sync_playwright
 from lib import BASE
@@ -23,19 +24,17 @@ with sync_playwright() as pw:
     page.click("#profile-clear")
     page.reload()
     assert not page.is_visible("#profile") and "Mira" not in page.inner_text(".greet")
-    # The preview charts work locally before a file is opened.
-    assert page.locator("#samples .preview").count() == 2
-    page.press("#s-sales", "ArrowLeft")
-    assert "Nov 2025" in page.inner_text("#s-sales .finding")
-    page.press("#s-sales", "Escape")
-    assert "Dec 2025" in page.inner_text("#s-sales .finding")
+    # The home screen: four tool tiles, example questions, and waves that move behind the logo.
+    assert page.locator("#quick .tool").count() == 4 and page.locator("#quick .askchip").count() == 3 and page.locator("#samples").count() == 0
+    d0 = page.get_attribute(".studio-signature svg path", "d"); page.wait_for_timeout(400)
+    assert page.get_attribute(".studio-signature svg path", "d") != d0, "the waves behind the logo should move"
     page.click("#analysis-settings")
     assert page.is_visible("#privacy-dialog") and not page.is_checked("#cloud-help")
     page.keyboard.press("Escape")
     page.click("#paste-btn")
-    assert page.is_visible("#paste") and not page.is_visible("#samples")
+    assert page.is_visible("#paste") and not page.is_visible("#quick")
     page.press("#paste", "Escape")
-    assert page.is_visible("#samples") and not page.is_visible("#pastebox")
+    assert page.is_visible("#quick") and not page.is_visible("#pastebox")
     page.click("#side-open")
     page.wait_for_function("document.querySelector('.pane').inert")
     page.keyboard.press("Escape")
@@ -43,7 +42,7 @@ with sync_playwright() as pw:
     assert not page.is_visible("#fc-brain")
     page.set_input_files("#file", {"name":"table.csv","mimeType":"text/csv","buffer":b"city,units,price\nAustin,22,44\nDallas,33,55\nDenver,43,45\nMiami,33,83\n"})
     page.wait_for_selector("#viewtabs")
-    assert not page.is_visible("#samples") and not page.is_visible("#paste-btn")
+    assert not page.is_visible("#quick") and not page.is_visible("#paste-btn")
     page.select_option(".preview-heading select", label="units")
     assert page.locator(".bins span").count() == 18
     page.click(".preview-foot button")
@@ -99,7 +98,11 @@ with sync_playwright() as pw:
     assert "4" in page.locator("#fc-thread .aitext").last.inner_text()
     page.click("#side-open")
     page.click("#side-new")
-    page.click("#s-sales")
+    # a tool tile: choose a file and land straight in that tool
+    with page.expect_file_chooser() as fc: page.click('#quick .tool[data-pane="pane-sheet"]')
+    fc.value.set_files(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "data-ai-studio", "data", "sample-shop-sales.csv"))
+    page.wait_for_selector("#pane-sheet .sh-c")
+    assert page.get_attribute('#ptabs button[data-t="pane-sheet"]', "aria-pressed") == "true"
     page.click("#v-explore")
     page.click('[data-t="pane-rows"]')
     page.click("#rows-next")

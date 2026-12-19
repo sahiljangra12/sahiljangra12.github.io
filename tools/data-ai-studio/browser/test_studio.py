@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
     c, p, errs = make(b); p.goto(BASE)
     # ---- the page is a Data AI chat before any file ----
-    check("before a file: the chat and its drop zone are the page", p.locator("#filechat").is_visible() and p.locator("#drop").is_visible() and p.locator("#fc-attach").is_visible() and p.evaluate("document.querySelector('#work').hidden") and p.locator(".starter").count() == 4 and p.locator(".greet").is_visible())
+    check("before a file: the chat and its drop zone are the page", p.locator("#filechat").is_visible() and p.locator("#drop").is_visible() and p.locator("#fc-attach").is_visible() and p.evaluate("document.querySelector('#work').hidden") and p.locator(".starter").count() == 2 and p.locator("#quick .tool").count() == 4 and p.locator(".greet").is_visible())
     p.fill("#fc-q", "what is a p-value?"); p.click("#fc-go")
     p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg.ai').length === 1 && !document.querySelector('#fc-thread .thinking') && document.querySelector('#fc-go').dataset.state === 'send'", timeout=30000)
     check("a question with no file is answered, as a research chat", p.inner_text("#fc-file") == "Research chat" and len(p.locator("#fc-thread .msg.ai .aitext").last.inner_text()) > 20 and p.locator("#fc-chip").get_attribute("data-kind") == "none")

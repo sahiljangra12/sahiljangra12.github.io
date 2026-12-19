@@ -171,6 +171,7 @@ function render(keepChat) {
   Desk.show(T, keepChat);
   $("#results").replaceChildren(); buildTools();
   if (typeof FileChat !== "undefined") FileChat.onTable(keepChat);
+  if (!keepChat) document.dispatchEvent(new CustomEvent("studio-table"));                               // a table was opened (home.js sends it to the tool that was asked for)
   if (!keepChat) $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
@@ -452,9 +453,6 @@ function runTool() {
   ["dragenter", "dragover"].forEach(k => addEventListener(k, e => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach(k => addEventListener(k, e => { e.preventDefault(); if (k === "drop" || e.relatedTarget === null) drop.classList.remove("over"); }));
   addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) open(f); });
-  const sample = async (url, name) => { status(`Fetching ${name}.`); try { const response = await fetch(url); if (!response.ok) throw Error(); open(new File([await response.blob()], name)); } catch (e) { status("The sample could not be loaded. Check the connection and try again.", true); } };
-  $("#s-countries").onclick = () => sample("data/sample-countries.csv", "countries-one-year.csv");
-  $("#s-sales").onclick = () => sample("data/sample-shop-sales.csv", "shop-sales-sample.csv");
   const paste = $("#paste"), box = $("#pastebox"), toggle = $("#paste-btn");
   function showPaste(visible) {
     box.hidden = !visible;

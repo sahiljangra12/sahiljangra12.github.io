@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/site.css?v=7e9bee61"><link rel="stylesheet" href="assets/studio.css?v=d80f94fb">
 <script>(function(){var t="dark",s="on",r=document.documentElement;try{t=localStorage.getItem("studio-theme")||"dark";s=localStorage.getItem("studio-side")||"on"}catch(e){}r.dataset.theme=t==="light"?"light":"dark";r.classList.add(s==="off"||!matchMedia("(min-width: 901px)").matches?"ns-off":"ns-on")})()</script>
 <link rel="stylesheet" href="assets/workspace.css?v=9007bfa5"><link rel="stylesheet" href="assets/projects.css?v=6f162b25">
-<link rel="stylesheet" href="assets/home.css?v=412fb6e7"><link rel="stylesheet" href="assets/desk.css?v=f601199e"><link rel="stylesheet" href="assets/vl.css?v=ea536123"><link rel="stylesheet" href="assets/report.css?v=bfa8713d"><link rel="stylesheet" href="assets/sql.css?v=99683430"><link rel="stylesheet" href="assets/sheet.css?v=f884ae12"><link rel="stylesheet" href="assets/code.css?v=4149be1f"><link rel="stylesheet" href="assets/dash.css?v=acacdd57"></head><body>
+<link rel="stylesheet" href="assets/home.css?v=9546014d"><link rel="stylesheet" href="assets/desk.css?v=f601199e"><link rel="stylesheet" href="assets/vl.css?v=ea536123"><link rel="stylesheet" href="assets/report.css?v=bfa8713d"><link rel="stylesheet" href="assets/sql.css?v=99683430"><link rel="stylesheet" href="assets/sheet.css?v=f884ae12"><link rel="stylesheet" href="assets/code.css?v=4149be1f"><link rel="stylesheet" href="assets/dash.css?v=acacdd57"></head><body>
 <a class="skip" href="#fc-q">Skip to the question box</a>
 <aside class="navside" id="side" aria-label="Chats">
 <div class="ns-top"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><button class="iconbtn" id="side-close" type="button" aria-label="Close the sidebar" title="Close the sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13M15.5 10l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -93,7 +93,7 @@
   <span class="dmark big"></span>
 </div>
 <h1 class="greet">What’s in your data?</h1>
-<p class="sub">Drop any data file here: spreadsheets, Stata, SPSS, SAS, R, databases, Parquet, science, map and model files, archives or documents. Or start with a question.</p>
+<p class="sub">Drop any file here, or ask a question. Everything runs on your device.</p>
 </div>
 <p class="note" id="status" hidden aria-live="polite"></p>
 <div class="msgs" id="fc-thread" role="log" aria-live="polite" aria-label="Conversation about your file" tabindex="0"></div>
@@ -111,20 +111,13 @@
   <button type="button" aria-haspopup="dialog" aria-controls="privacy-dialog" id="analysis-settings">Privacy &amp; cloud settings</button>
 </div>
 </div>
-<div class="starters" id="samples" role="group" aria-labelledby="sample-label">
-  <div id="sample-label">Try a sample dataset</div>
-  <button type="button" id="s-sales" class="starter sample">
-    <span class="sample-title">Shop sales <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></span>
-    <span class="dimensions">3,092 rows · 10 columns</span>
-    <svg class="preview" viewBox="0 0 134 52" aria-hidden="true"></svg>
-    <span class="finding" aria-live="polite" aria-atomic="true">Monthly revenue peaked in <b>Dec 2025</b></span>
-  </button>
-  <button type="button" id="s-countries" class="starter sample">
-    <span class="sample-title">World indicators <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></span>
-    <span class="dimensions">217 countries · 2024</span>
-    <svg class="preview" viewBox="0 0 134 52" aria-hidden="true"></svg>
-    <span class="finding" aria-live="polite" aria-atomic="true">Median life expectancy was <b>74.7 years</b></span>
-  </button>
+<div id="quick" role="group" aria-labelledby="quick-label">
+  <div id="quick-label">Open a file straight into</div>
+  <button type="button" class="tool" data-pane="pane-sheet"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5.5h16v13H4zM4 10h16M4 14.5h16M9.5 5.5v13M15 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Spreadsheet</b><span>Edit cells, write formulas, make pivot tables</span></button>
+  <button type="button" class="tool" data-pane="pane-dash"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 19.5h15M7 16.5v-5M12 16.5V6.5M17 16.5v-8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Dashboard</b><span>Charts that filter each other when you click</span></button>
+  <button type="button" class="tool" data-pane="pane-code"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Stata · R · Python</b><span>Run commands and scripts on your data</span></button>
+  <button type="button" class="tool" data-pane="pane-sql"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5c0-1.4 3.1-2.5 7-2.5s7 1.1 7 2.5-3.1 2.5-7 2.5-7-1.1-7-2.5zM5 6.5v11c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-11M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><b>SQL</b><span>Query and join tables with DuckDB</span></button>
+  <div id="quick-ask"><span>Or just ask</span><button type="button" class="askchip">What is 15% of 240?</button><button type="button" class="askchip">Convert 5 km to miles</button><button type="button" class="askchip">What is a p-value?</button></div>
 </div>
 
 
@@ -224,6 +217,6 @@
 </main>
 
 </div>
-<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=e3910c12"></script><script src="assets/vl.js?v=199d7809"></script><script src="assets/readers.js?v=55fe33af"></script><script src="assets/formats.js?v=1537e631"></script><script src="assets/pyengine.js?v=d9e1ca74"></script><script src="assets/analyse.js?v=fd84432b"></script><script src="assets/embed.js?v=2da32ec0"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=8e9c11d6"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=532a000b"></script><script src="assets/own-model.js?v=db210ecd"></script><script src="assets/ocr.js?v=c996ca7e"></script>
+<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=e3910c12"></script><script src="assets/vl.js?v=199d7809"></script><script src="assets/readers.js?v=55fe33af"></script><script src="assets/formats.js?v=1537e631"></script><script src="assets/pyengine.js?v=d9e1ca74"></script><script src="assets/analyse.js?v=48ef020d"></script><script src="assets/embed.js?v=2da32ec0"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=8e9c11d6"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=532a000b"></script><script src="assets/own-model.js?v=db210ecd"></script><script src="assets/ocr.js?v=c996ca7e"></script>
 <script src="assets/workspace.js?v=d4272e60"></script><script src="assets/projects.js?v=b4343642"></script>
-<script src="assets/home.js?v=6a5415a1"></script><script src="assets/desk.js?v=68c849aa"></script><script src="assets/sql.js?v=761d2e77"></script><script src="assets/formula.js?v=edfefea7"></script><script src="assets/sheet.js?v=bceb3db7"></script><script src="assets/code.js?v=9d459bff"></script><script src="assets/dash.js?v=d5a3cabb"></script><script src="assets/report.js?v=bec51213"></script><script src="assets/profile.js?v=cc72e44c"></script></body></html>
+<script src="assets/home.js?v=09c482d3"></script><script src="assets/desk.js?v=68c849aa"></script><script src="assets/sql.js?v=761d2e77"></script><script src="assets/formula.js?v=edfefea7"></script><script src="assets/sheet.js?v=bceb3db7"></script><script src="assets/code.js?v=9d459bff"></script><script src="assets/dash.js?v=d5a3cabb"></script><script src="assets/report.js?v=bec51213"></script><script src="assets/profile.js?v=cc72e44c"></script></body></html>

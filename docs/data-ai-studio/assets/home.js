@@ -1,85 +1,40 @@
-/* The dotted field is decorative. Only the two preview plots encode data.
-   Draw them locally, leaving the full CSVs unloaded until a sample is opened. */
+/* The home screen: the moving dotted waves behind the logo (decorative), the "open a file straight into" tiles and the
+   example questions. Needs core.js ($, $$, svgEl). */
 (() => {
-  const field = $(".studio-signature svg");
-  for (let i = 0; i < 18; i++) {
-    const t = i / 17;
-    const d = `M0 ${31 + 53*t} C85 ${124 - 92*t} 148 ${-54 + 143*t} 236 ${43 + 29*t}
-      S329 ${80 - 84*t} 380 54 S475 ${132 - 97*t} 550 ${51 - 32*t}
-      S678 ${24 + 108*t} 760 ${54 - 36*t}`;
-    field.append(svgEl("path", {d, "stroke-dasharray":"0.1 5", "stroke-width":1.65,
-      opacity:0.15 + 0.55 * (1-t)}));
+  /* ---- the waves: 18 dotted lines that roll slowly; still when hidden, off screen, or when motion is not wanted ---- */
+  const field = $(".studio-signature svg"), N = 18, paths = [];
+  for (let i = 0; i < N; i++) { const t = i / (N - 1); paths.push(field.appendChild(svgEl("path", { "stroke-dasharray": "0.1 5", "stroke-width": 1.65, opacity: 0.15 + 0.55 * (1 - t) }))); }
+  const f = v => v.toFixed(1);
+  function draw(time) {
+    for (let i = 0; i < N; i++) {
+      const t = i / (N - 1), a = time * 0.55 + t * 1.6, w = (k, amp) => amp * Math.sin(a + k);       // each line a little behind the one above
+      paths[i].setAttribute("d", `M0 ${f(31 + 53 * t + w(0, 7))} C85 ${f(124 - 92 * t + w(0.9, 11))} 148 ${f(-54 + 143 * t + w(1.7, 11))} 236 ${f(43 + 29 * t + w(2.5, 8))}` +
+        ` S329 ${f(80 - 84 * t + w(3.3, 10))} 380 ${f(54 + w(4.0, 5))} S475 ${f(132 - 97 * t + w(4.8, 10))} 550 ${f(51 - 32 * t + w(5.6, 8))}` +
+        ` S678 ${f(24 + 108 * t + w(6.4, 11))} 760 ${f(54 - 36 * t + w(7.2, 7))}`);
+      paths[i].setAttribute("stroke-dashoffset", f(-time * 4.2 * (0.6 + 0.4 * (1 - t))));             // the dots drift along the line too
+    }
   }
+  draw(0);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let raf = 0, seen = true, t0 = performance.now(), last = 0;
+  const visible = () => seen && !document.hidden && field.getClientRects().length > 0 && !calm.matches;
+  function tick(now) { raf = 0; if (!visible()) return; if (now - last > 32) { last = now; draw((now - t0) / 1000); } raf = requestAnimationFrame(tick); }
+  const wake = () => { if (!raf && visible()) raf = requestAnimationFrame(tick); };
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { seen = es[0].isIntersecting; wake(); }).observe(field);
+  document.addEventListener("visibilitychange", wake); calm.addEventListener?.("change", wake);
+  new MutationObserver(wake).observe($(".studio") || document.body, { attributes: true, attributeFilter: ["class"] });   // back from a file to the home screen
+  wake();
 
-  // Monthly sum of revenue, January 2025 through November 2026, sample-shop-sales.csv.
-  const revenue = [2024.27,2274.72,2748.98,2274.44,2662.47,2653.29,2444.82,2671.02,
-    3001.07,3203.50,4840.50,5460.73,2741,2919.68,3647.09,3366.63,3347.6,3746.36,
-    3478.18,2849.68,4054.73,3781.14,4686.79];
-  const line = $("#s-sales .preview");
-  const fill = svgEl("linearGradient", {id:"revenue-fill",x1:0,y1:0,x2:0,y2:1});
-  for (const [offset, opacity] of [[0,0.32],[1,0]]) {
-    fill.append(svgEl("stop", {offset, "stop-color":"currentColor", "stop-opacity":opacity}));
-  }
-  const points = revenue.map((v, i) => [4 + 126*i/(revenue.length-1), 47 - (v-1800)/90]);
-  const d = "M" + points.join(" L");
-  const peak = revenue.indexOf(Math.max(...revenue));
-  const marker = svgEl("g", {"pointer-events":"none"});
-  marker.append(svgEl("circle", {r:5.7,opacity:0.16}),svgEl("circle", {r:2.7}));
-  line.append(fill, svgEl("path", {d:d+" V52 H4 Z",fill:"url(#revenue-fill)"}),
-    svgEl("path", {d,stroke:"currentColor","stroke-width":1.9,"stroke-linejoin":"round",fill:"none"}),
-    marker);
-
-  // Counts by whole year of life expectancy, from 54 to 86, sample-countries.csv.
-  const counts = [1,1,0,3,1,0,3,3,5,7,3,2,9,12,7,7,6,10,12,11,8,7,15,14,14,4,6,11,12,13,7,2,1];
-  const histogram = $("#s-countries .preview");
-  counts.forEach((n, i) => histogram.append(svgEl("rect", {
-    x:2+i*4,y:48-n*2.8,width:2.8,height:n*2.8,rx:1,opacity:0.45+0.035*n
-  })));
-
-  // Scrub the small plots without changing the one-click action or sending a query.
-  function preview(plot, length, initial, xIndex, draw) {
-    const button = plot.closest("button"), caption = $(".finding", button);
-    const original = Array.from(caption.childNodes);
-    let at = null;
-    draw(initial, false);
-    const inspect = i => {
-      const next = Math.max(0, Math.min(i, length - 1));
-      if (at === next) return;
-      at = next;
-      caption.replaceChildren(...draw(at));
-    };
-    const reset = () => {
-      if (at === null) return;
-      at = null;
-      draw(initial, false);
-      caption.replaceChildren(...original);
-    };
-    plot.addEventListener("pointermove", e => {
-      if (e.pointerType === "touch") return;
-      const box = plot.getBoundingClientRect();
-      inspect(xIndex(134 * (e.clientX - box.left) / box.width));
-    });
-    plot.addEventListener("pointerleave", reset);
-    button.addEventListener("blur", reset);
-    button.addEventListener("click", reset);
-    button.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
-    button.addEventListener("keydown", e => {
-      if (e.key === "Escape") return reset();
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      e.preventDefault();
-      inspect((at ?? initial) + (e.key === "ArrowRight" ? 1 : -1));
-    });
-  }
-
-  const month = new Intl.DateTimeFormat("en-US", {month:"short", year:"numeric"});
-  const amount = new Intl.NumberFormat("en-US", {minimumFractionDigits:2,maximumFractionDigits:2});
-  preview(line, points.length, peak, x => Math.round((x-4)*(points.length-1)/126), i => {
-    marker.setAttribute("transform", `translate(${points[i]})`);
-    return [`${month.format(new Date(2025, i, 1))} revenue `, el("b", "", amount.format(revenue[i]))];
+  /* ---- open a file straight into a tool: pick the file, then land on that tab ---- */
+  let want = null, wantAt = 0;
+  $$("#quick .tool").forEach(b => { b.onclick = () => { want = b.dataset.pane; wantAt = Date.now(); $("#file").click(); }; });
+  $("#file").addEventListener("cancel", () => { want = null; });
+  document.addEventListener("studio-table", () => {
+    const pane = want; want = null; if (!pane || Date.now() - wantAt > 180000) return;      // only for the file chosen from that tile
+    const ex = $("#v-explore"), tab = $(`#ptabs button[data-t="${pane}"]`);
+    if (ex && tab) { ex.click(); tab.click(); }
   });
-  preview(histogram, counts.length, 20, x => Math.floor((x-1.4)/4), (i, active = true) => {
-    histogram.querySelector(".selected-bin")?.classList.remove("selected-bin");
-    if (active) histogram.children[i].classList.add("selected-bin");
-    return [`Life expectancy ${54+i} to under ${55+i} · `, el("b", "", counts[i] === 1 ? "1 country" : counts[i]+" countries")];
-  });
+  document.addEventListener("studio-document", () => { want = null; });
+  /* ---- example questions: asked as if typed ---- */
+  $$("#quick .askchip").forEach(b => { b.onclick = () => { const q = $("#fc-q"); q.value = b.textContent; $("#fc-form").requestSubmit(); }; });
 })();

@@ -41,7 +41,7 @@
 .has-file #pastebox { display:none }
 #pastebox>div { justify-self:end }
 #pastebox button { letter-spacing:0; text-transform:none }
-.studio:not(.has-file):has(#pastebox:not([hidden])) #samples { display:none }
+.studio:not(.has-file):has(#pastebox:not([hidden])) #quick { display:none }
 #pastebox textarea { resize:vertical; min-height:94px; max-height:26dvh }
 #pastebox button { border-radius:12px; padding:9px 15px; font:500 14px/1.4 var(--body) }
 .analysis-info {
@@ -55,34 +55,16 @@
 .analysis-info:not(.online) #analysis-settings::before { content:""; display:inline-block; width:3px; height:3px; margin:0 8px 3px 0; border-radius:50%; background:currentColor }
 #analysis-settings:hover { color:var(--ink); text-decoration:underline; text-underline-offset:3px }
 .studio.has-file .analysis-info { margin-top:4px }
-.studio:not(.has-file) #samples {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:var(--home-width); max-width:none;
-  margin:32px auto 0; padding:0; gap:14px; animation:none; overflow:visible;
-}
-#sample-label {
-  grid-column:1/-1; display:flex; align-items:center; gap:14px;
-  font:500 13px/1.4 var(--body); letter-spacing:.005em; color:var(--ink2);
-}
-#sample-label::after { content:""; flex:1; height:1px; background:var(--line2) }
-#samples .sample {
   display:grid; grid-template-columns:1fr 36%; gap:5px 8px; align-items:center;
   padding:19px 20px 17px; min-width:0; border-radius:17px; text-align:left;
   background:color-mix(in srgb, var(--panel) 60%, var(--bg)); border-color:var(--line2);
   transition:background .18s, border-color .18s;
 }
-#samples .sample:hover { background:var(--panel); border-color:color-mix(in srgb, var(--plot) 50%, var(--line)) }
-#samples .sample-title {
   color:var(--ink); display:inline-flex; align-items:center; gap:7px; align-self:end;
   font:590 16px/1.3 var(--body); letter-spacing:-.02em;
 }
-#samples .sample-title svg { stroke:var(--ink3); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; fill:none }
-#samples .dimensions { font:400 12.5px/1.4 var(--body); color:var(--ink3); align-self:start; font-variant-numeric:tabular-nums }
 #s-sales { --plot:var(--s3) }
 #s-countries { --plot:var(--s1) }
-#samples .preview { grid-column:2; grid-row:1/3; width:100%; height:auto; color:var(--plot); fill:currentColor; overflow:visible }
-#samples .finding { grid-column:1/-1; font:400 13px/1.5 var(--body); color:var(--ink2); margin-top:12px }
-#samples .finding b { font:540 1em/1.5 var(--body); color:var(--ink) }
-#samples button:focus-visible, #analysis-settings:focus-visible, #paste-btn:focus-visible, .table-formats summary:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
 
 /* Keep all formats available without filling the Explore panel with buttons. */
 .table-formats { margin-left:auto; min-width:0 }
@@ -101,13 +83,8 @@
 @media (max-width:1000px) {
   .studio:not(.has-file) .mode span { display:none }
   .studio:not(.has-file) .mode { min-width:38px; justify-content:center }
-  #samples .sample { padding:16px }
 }
 @media (min-width:901px) and (max-width:1010px) {
-  #samples .sample { padding:14px; grid-template-columns:minmax(0,1fr) 30%; gap:5px }
-  #samples .sample-title { font-size:15px }
-  #samples .dimensions, #samples .finding { font-size:11.5px }
-  #samples .finding { align-self:start }
 }
 @media (max-width:740px) {
   .studio:not(.has-file) { --home-width:min(540px,100% - 32px); padding:18px 0 max(38px,env(safe-area-inset-bottom)) }
@@ -123,12 +100,6 @@
   .studio:not(.has-file) #fc-attach { min-height:42px; padding:0 11px }
   #paste-btn { min-width:40px; min-height:42px; padding:0 10px; justify-content:center }
   #paste-btn b span { display:none }
-  .studio:not(.has-file) #samples { grid-template-columns:1fr; gap:10px; margin-top:22px }
-  #samples .sample { padding:14px 16px; grid-template-columns:minmax(0,1fr) 33%; gap:3px 6px }
-  #samples .sample-title { font-size:15px }
-  #samples .dimensions { font-size:12px }
-  #samples .finding { font-size:12px; margin-top:5px }
-  #samples .preview { max-height:46px; justify-self:end }
   .analysis-info { font-size:11.5px; gap:3px; margin-top:5px }
 }
 @media (max-width:465px) {
@@ -154,16 +125,12 @@
   .sbar:has(#viewtabs[hidden]) .brand>span:not(.dmark) { display:inline }
   .sbar:has(#viewtabs[hidden]) .byline { display:none }
   .studio:not(.has-file) .cleft { gap:2px }
-  #samples .sample-title { font-size:14px }
-  #samples .finding, #samples .dimensions { font-size:11.5px }
   #pick svg { display:none }
   .studio:not(.has-file) #fc-attach { padding-inline:7px }
-  #samples .sample { padding:12px; grid-template-columns:1fr 29% }
 }
 @media (max-height:720px) {
   .studio-signature { height:62px; margin-bottom:6px }
   .studio-signature .dmark.big { width:44px; height:44px }
-  .studio:not(.has-file) #samples { margin-top:15px }
   .studio .welcome.drop { padding-bottom:16px }
   .studio:not(.has-file) { padding-top:12px; padding-bottom:max(14px, env(safe-area-inset-bottom)) }
 }
@@ -172,21 +139,34 @@
   .studio-signature { height:45px }
   .studio .welcome .greet { margin-bottom:6px }
   .studio:not(.has-file) .composer textarea { height:34px }
-  .studio:not(.has-file) #samples { gap:7px; margin-top:12px }
-  #samples .sample { padding:10px 12px }
-  #samples .finding { margin-top:2px }
 }
 @media (pointer:coarse) {
   .typing-mobile .studio:not(.has-file):has(#pastebox:not([hidden])) #fc-form { display:none }
   .typing-mobile .studio:not(.has-file) { padding:8px 0; justify-content:flex-end }
-  .typing-mobile .studio:not(.has-file) .welcome.drop, .typing-mobile .studio:not(.has-file) #samples,
+  .typing-mobile .studio:not(.has-file) .welcome.drop, .typing-mobile .studio:not(.has-file) #quick,
   .typing-mobile .studio .analysis-info { display:none }
 }
-#samples .preview .selected-bin { opacity:1; fill:var(--ink) }
-#samples .preview:has(.selected-bin) rect:not(.selected-bin) { opacity:.4 }
 @media (prefers-reduced-motion:no-preference) {
   .studio-signature svg { animation:field-in .6s ease-out }
   @keyframes field-in { from { opacity:0; transform:scaleX(.94) } }
-  #samples .sample-title svg { transition:transform .16s }
-  #samples .sample:hover .sample-title svg { transform:translate(2px,-2px); stroke:var(--ink) }
 }
+
+/* the home screen's quick starts: open a file straight into a tool, or ask an example question */
+#quick { display:none }
+.studio:not(.has-file) #quick { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; width:var(--home-width); max-width:none; margin:30px auto 0; padding:0 }
+#quick-label { grid-column:1/-1; display:flex; align-items:center; gap:14px; font:500 13px/1.4 var(--body); color:var(--ink2) }
+#quick-label::after { content:""; flex:1; height:1px; background:var(--line2) }
+#quick .tool { display:grid; gap:4px; justify-items:start; align-content:start; min-width:0; padding:16px 16px 15px; text-align:left; border:1px solid var(--line2); border-radius:16px; background:color-mix(in srgb, var(--panel) 60%, var(--bg)); color:var(--ink); cursor:pointer; transition:background .15s, border-color .15s, transform .15s }
+#quick .tool:hover { background:var(--panel); border-color:var(--ink3); transform:translateY(-1px) }
+#quick .tool svg { color:var(--ink2); margin-bottom:6px }
+#quick .tool b { font:600 15px/1.3 var(--body); letter-spacing:-.01em }
+#quick .tool span { font:400 12.5px/1.45 var(--body); color:var(--ink3) }
+#quick-ask { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-top:6px }
+#quick-ask>span { font:400 12.5px var(--body); color:var(--ink3); margin-right:2px }
+#quick .askchip { border:1px solid var(--line2); background:none; color:var(--ink2); border-radius:999px; padding:6px 13px; font:500 13px var(--body); cursor:pointer }
+#quick .askchip:hover { background:var(--wash); color:var(--ink) }
+#quick button:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
+@media (max-width:900px) { .studio:not(.has-file) #quick { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:22px } #quick .tool { padding:13px 14px } }
+@media (max-width:740px) { #quick .tool b { font-size:14px } #quick .tool span { font-size:12px } #quick .tool svg { width:20px; height:20px; margin-bottom:3px } }
+@media (max-height:720px) { .studio:not(.has-file) #quick { margin-top:14px; gap:8px } #quick .tool { padding:10px 12px } #quick .tool span { display:none } #quick-ask { margin-top:2px } }
+@media (max-height:640px) and (max-width:740px) { #quick-ask { display:none } }
