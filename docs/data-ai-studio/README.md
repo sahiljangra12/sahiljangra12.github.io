@@ -14,6 +14,8 @@ The shared Data AI endpoint accepts file-mode requests. The browser permits only
 
 ## Local tools
 
+Explore → **SQL** runs SQL on the open table (called `data`) with DuckDB inside the browser, and can join it to other CSV, TSV, Parquet or JSON files added beside it. SQL can also be typed straight into the chat (`sql: SELECT …`). Nothing is uploaded.
+
 Tables can be exported as CSV, Excel and other formats. Text documents and optical character recognition use the local reader. For an external literature search, use Research without a file. The optional on-device model uses a separate download.
 
 ## Layout
@@ -27,6 +29,7 @@ Tables can be exported as CSV, Excel and other formats. Text documents and optic
 | `assets/history.js` | The sidebar and saved chats. A chat is kept in the browser's IndexedDB with its file (up to 60 MB) once its first question is answered; the 40 most recent are kept. Opening one reads the file again and replays each answer's steps (the same tools and Python code), so charts, tables and table changes come back without any AI call |
 | `assets/pyengine.js`, `assets/py-worker.js`, `assets/engine.py` | The Python analysis engine: the page's side, the worker, and the Python that checks and runs the code |
 | `assets/analyse.js` | Reading a table, the column profile and the nine analysis tools |
+| `assets/sql.js`, `assets/sql.css`, `vendor/duckdb/` | SQL on the device with DuckDB (WebAssembly): Explore → SQL (an editor, example queries made from the table's columns, results to CSV or Excel or opened as a new table) and SQL typed in the chat (`sql: …` or a bare `SELECT …`). The open table is `data`, with its columns typed as the studio read them; **+ Add a table** puts a CSV, TSV, Parquet or JSON file beside it, read by DuckDB itself, to join with `data`. Reading statements only, one at a time; never files on the internet. The engine (about 36 MB) downloads the first time SQL is used and is then kept by the browser |
 | `assets/ocr.js`, `vendor/tesseract/` | Text in pictures and scanned PDFs, read on the device with Tesseract (OCR): a photo or screenshot becomes a document you can ask about, see in full or save; a picture of a table becomes data; a scanned PDF is read page by page (up to 40 pages). English and the browser's own languages are read by default; 15 languages in all (Hindi, Marathi, Bengali, Gujarati, Punjabi, Tamil, Telugu, Urdu, Spanish, French, German, Portuguese, Arabic, Chinese, Japanese), each loaded only when needed. Used when there is no hosted AI to look at the picture |
 | `assets/own-model.js`, `model/scorecard.json` | Sahil Lab Data AI, the studio's own model: reads its exam results, adds published versions to the on-device models, and says which questions it may answer. The scorecard is written by the training pipeline (`tools/sahil-lab-data-ai/`) |
 | `assets/readers.js`, `stats.js`, `charts.js`, `brain-local.js`, `core.js` | File readers, statistics, charts, the on-device model, small helpers (from Open Data Company) |
