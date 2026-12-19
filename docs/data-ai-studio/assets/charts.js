@@ -195,5 +195,6 @@ const Charts = (() => {
     const wrap = el("div", "tablewrap"); wrap.append(t); host.replaceChildren(wrap, key);
   }
 
-  return { line, bars, hist, scatter, strip, heat, short, scale };
+  const forget = host => live.delete(host);                            // vl.js took the chart over: stop redrawing it here
+  return { line, bars, hist, scatter, strip, heat, short, scale, forget };
 })();

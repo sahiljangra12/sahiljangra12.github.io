@@ -42,6 +42,10 @@ def fask(p, q):
     p.wait_for_function("n => document.querySelectorAll('#fc-thread .msg.ai').length > n && !document.querySelector('#fc-thread .thinking') && document.querySelector('#fc-go').dataset.state === 'send'", arg=n, timeout=30000)
     return p.locator("#fc-thread .msg.ai").last
 def brain(p, b): p.select_option("#fc-brain", b)
+def bars_in(t):                                   # a bar chart: the quick HTML bars, or the Vega-Lite chart that replaces them once it has loaded
+    try: t.page.wait_for_function("el => !el.querySelector('.viz .barrow') || el.querySelector('.viz .vl')", arg=t.element_handle(), timeout=8000)
+    except Exception: pass
+    return t.locator(".viz .barrow").count() or t.locator(".viz .vl svg g.mark-rect path").count()
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
@@ -59,7 +63,7 @@ with sync_playwright() as pw:
     brain(p, "builtin")
     t = fask(p, "how many rows are there?"); check("built-in: row count", "120" in t.inner_text(), t.inner_text())
     t = fask(p, "average sales by region"); txt = t.inner_text()
-    check("built-in: average by group, with a bar chart", "North" in txt and t.locator(".viz .barrow").count() == 4, txt[:200])
+    check("built-in: average by group, with a bar chart", "North" in txt and bars_in(t) == 4, txt[:200])
     check("built-in: says nothing left the device", "Nothing left this device" in txt)
     t = fask(p, "is sales related to units?"); check("built-in: correlation and scatter", "correlation" in t.inner_text() and t.locator(".viz svg").count() >= 1, t.inner_text()[:200])
     t = fask(p, "top 3 sales"); check("built-in: top rows", t.inner_text().count("Shop") == 3, t.inner_text()[:200])
@@ -306,7 +310,7 @@ with sync_playwright() as pw:
     p2.click("#side-open"); p2.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'visible'", timeout=5000); check("phone: the drawer shows, with a scrim that closes it", p2.locator("#side").is_visible() and p2.locator("#scrim").is_visible()); p2.mouse.click(370, 500); p2.wait_for_function("() => getComputedStyle(document.querySelector('#side')).visibility === 'hidden'", timeout=5000); check("phone: tapping outside closes the drawer", p2.locator("#side").is_hidden())
     p2.wait_for_timeout(800); check("phone: the opening page fits without sideways scrolling", p2.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")); shot(p2, "home-phone.png")
     opn(p2, CSV); p2.select_option("#fc-brain", "builtin")
-    t = fask(p2, "average units by region"); check("phone: works and fits", t.locator(".barrow").count() == 4 and p2.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+    t = fask(p2, "average units by region"); check("phone: works and fits", bars_in(t) == 4 and p2.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
     shot(p, "filechat.png"); shot(p2, "filechat-phone.png")
     check("no errors on the page", not errs and not e2, errs + e2)
     b.close()

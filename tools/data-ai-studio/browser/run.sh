@@ -16,4 +16,5 @@ python3 tools/data-ai-studio/browser/test_analyst.py || exit 1
 python3 tools/data-ai-studio/browser/test_ocr.py; e=$?       # text in pictures and scans, read on the device
 python3 tools/data-ai-studio/browser/test_sql.py; f=$?       # SQL with DuckDB, on the device
 python3 tools/data-ai-studio/browser/test_cpu_model.py; g=$?  # the on-device model without WebGPU (wllama)
-exit $(( a || b || c || d || e || f || g ))
+python3 tools/data-ai-studio/browser/test_charts.py; h=$?    # charts drawn with Vega-Lite
+exit $(( a || b || c || d || e || f || g || h ))
