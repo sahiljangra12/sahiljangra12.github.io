@@ -69,7 +69,7 @@ with sync_playwright() as pw:
             body = r.request.post_data_json
             assert set(body)=={"mode","site","about","question"} and body["mode"]=="site"
             assert body["question"]=="Write a sonnet" and "private note" not in str(body)
-            payload = dict(ok=True, text="A cloud reply.")
+            payload = dict(ok=True, text="The site does not cover this topic. In general: a cloud reply.")
         r.fulfill(json=payload, headers={"access-control-allow-origin":"*"})
     page.route("https://open-data-ai.netlify.app/api/data-ai", cloud)
     def enable_cloud():
@@ -82,7 +82,7 @@ with sync_playwright() as pw:
     enable_cloud()
     ask("what is a bayes rule", "posterior")
     assert not calls
-    ask("Write a sonnet", "A cloud reply")
+    ask("Write a sonnet", "In general, a cloud reply")
     ask("Write a sonnet", "unavailable")
     assert calls == ["GET","POST","GET"], calls
     page.reload()

@@ -1109,7 +1109,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         body:JSON.stringify({mode:"site",site:"Data AI Studio",about:"General questions and statistical concepts. No file or previous messages are available.",question})});
       if (!reply.ok) return null;
       const result = await reply.json();
-      return result.ok && typeof result.text === "string" ? result.text.trim() : null;
+      if (!result.ok || typeof result.text !== "string") return null;
+      // The site-search template adds this English preface when no passages are supplied.
+      return result.text.trim().replace(/^The site does not cover this topic\.\s+In general:\s+(?=\S)/i,"In general, ");
     } catch { return null; }
     finally { clearTimeout(timer); signal.removeEventListener("abort",cancel); }
   }
