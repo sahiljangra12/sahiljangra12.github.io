@@ -64,5 +64,4 @@
   .paired #fc-q{font-size:16px}
   .paired .studio .ctools{flex-wrap:wrap}
   .paired .cright{margin-left:auto}
-  .typing-mobile .studio:not(.has-file):has(#paste:focus) .askbar{display:none}
 }

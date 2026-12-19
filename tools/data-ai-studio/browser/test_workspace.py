@@ -7,6 +7,19 @@ with sync_playwright() as pw:
     page = browser.new_page(has_touch=True, viewport={"width":390, "height":844}, service_workers="block")
     page.route("https://**/*", lambda r: r.abort())
     page.goto(BASE)
+    # The preview charts work locally before a file is opened.
+    assert page.locator("#samples .preview").count() == 2
+    page.press("#s-sales", "ArrowLeft")
+    assert "Nov 2025" in page.inner_text("#s-sales .finding")
+    page.press("#s-sales", "Escape")
+    assert "Dec 2025" in page.inner_text("#s-sales .finding")
+    page.click("#analysis-settings")
+    assert page.is_visible("#privacy-dialog") and not page.is_checked("#cloud-help")
+    page.keyboard.press("Escape")
+    page.click("#paste-btn")
+    assert page.is_visible("#paste") and not page.is_visible("#samples")
+    page.press("#paste", "Escape")
+    assert page.is_visible("#samples") and not page.is_visible("#pastebox")
     page.click("#side-open")
     page.wait_for_function("document.querySelector('.pane').inert")
     page.keyboard.press("Escape")
@@ -14,6 +27,13 @@ with sync_playwright() as pw:
     assert not page.is_visible("#fc-brain")
     page.set_input_files("#file", {"name":"table.csv","mimeType":"text/csv","buffer":b"city,units,price\nAustin,22,44\nDallas,33,55\nDenver,43,45\nMiami,33,83\n"})
     page.wait_for_selector("#viewtabs")
+    assert not page.is_visible("#samples") and not page.is_visible("#paste-btn")
+    page.click("#v-explore")
+    assert not page.is_visible("#filebar .exports")
+    page.click("#filebar summary")
+    assert page.locator("#filebar .exports button:visible").count() == 6
+    page.click("#filebar summary")
+    page.click("#v-chat")
     for width in (320, 390, 768, 820, 1024, 1440, 390):
         page.set_viewport_size({"width":width,"height":850})
         page.wait_for_timeout(450)  # sidebar transition

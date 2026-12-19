@@ -1,0 +1,192 @@
+/* One lab signature, in the sidebar when open and in the header otherwise. */
+.ns-on .sbar .byline, .studio:not(.has-file) .fc-device.own { display:none }
+.ns-foot a svg { vertical-align:-1px }
+.studio:not(.has-file) {
+  --home-width:min(820px, 100% - clamp(28px, 7vw, 80px));
+  justify-content:center;
+  padding:18px 0 max(56px,env(safe-area-inset-bottom));
+}
+.studio:not(.has-file) .stage { margin:0 }
+.studio .welcome.drop { width:100%; max-width:830px; padding:0 16px 26px; animation:none }
+.studio-signature { position:relative; display:grid; place-items:center; height:108px; margin-bottom:14px }
+.studio-signature svg {
+  position:absolute; width:100%; height:100%; inset:0;
+  --fade:linear-gradient(90deg,transparent,black 21%,black 34%,transparent 45%,transparent 55%,black 66%,black 79%,transparent);
+  -webkit-mask-image:var(--fade);
+  mask-image:var(--fade);
+}
+.studio-signature .dmark.big { margin:0; width:60px; height:60px }
+.studio .welcome .greet { font-size:clamp(32px,3.3vw,44px); font-weight:600; letter-spacing:-.045em; line-height:1.14; margin-bottom:12px }
+.studio .welcome .sub { font-size:16px; line-height:1.5 }
+.studio:not(.has-file) .askbar {
+  width:var(--home-width); padding:0; position:relative; order:0;
+}
+.studio:not(.has-file) .composer { padding:15px 15px 14px; border-radius:24px }
+.studio:not(.has-file) .composer textarea { margin:0 0 14px; padding:4px 5px 0 }
+.studio:not(.has-file) .composer:focus-within { border-color:var(--ink3); box-shadow:0 0 0 3px var(--wash), var(--shadow) }
+#pick, .has-file #paste-btn, .studio:not(.has-file) #fc-attach>svg { display:none }
+.studio:not(.has-file) #fc-attach {
+  width:auto; height:37px; padding:0 15px; color:var(--on-accent); background:var(--ink);
+  border:0; cursor:pointer; border-radius:12px;
+}
+.studio:not(.has-file) #fc-attach:hover { background:var(--accent-2) }
+.studio:not(.has-file) #pick { display:flex; align-items:center; gap:7px; font:560 13.5px/1 var(--body); white-space:nowrap }
+#fc-attach>svg { width:22px; height:22px }
+#pick svg, #paste-btn svg { width:18px; height:18px }
+#paste-btn { padding:0 13px; height:37px; border-radius:12px; color:var(--ink); white-space:nowrap }
+#paste-btn[aria-expanded=true] { background:var(--wash); border-color:var(--ink3) }
+.studio:not(.has-file) .cleft { gap:8px }
+.studio:not(.has-file) .mode { padding:0 9px; border-color:transparent; border-radius:10px }
+#pastebox { width:100%; margin-top:10px; border-radius:18px }
+.has-file #pastebox { display:none }
+#pastebox>div { justify-self:end }
+#pastebox button { letter-spacing:0; text-transform:none }
+.studio:not(.has-file):has(#pastebox:not([hidden])) #samples { display:none }
+#pastebox textarea { resize:vertical; min-height:94px; max-height:26dvh }
+#pastebox button { border-radius:12px; padding:9px 15px; font:500 14px/1.4 var(--body) }
+.analysis-info {
+  display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap;
+  color:var(--ink3); font:400 12px/1.5 var(--body); text-align:center; margin:9px auto 0;
+}
+.studio .analysis-info .composer-note { margin:0; width:auto; font:inherit; color:inherit; white-space:normal; overflow:visible }
+#analysis-settings { padding:3px 2px; color:inherit; border:0; background:none; font:inherit; cursor:pointer; border-radius:3px }
+.analysis-info.online>svg { display:none }
+.analysis-info.online #analysis-settings { text-decoration:underline; text-underline-offset:3px }
+.analysis-info:not(.online) #analysis-settings::before { content:""; display:inline-block; width:3px; height:3px; margin:0 8px 3px 0; border-radius:50%; background:currentColor }
+#analysis-settings:hover { color:var(--ink); text-decoration:underline; text-underline-offset:3px }
+.studio.has-file .analysis-info { margin-top:4px }
+.studio:not(.has-file) #samples {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:var(--home-width); max-width:none;
+  margin:32px auto 0; padding:0; gap:14px; animation:none; overflow:visible;
+}
+#sample-label {
+  grid-column:1/-1; display:flex; align-items:center; gap:14px;
+  font:500 13px/1.4 var(--body); letter-spacing:.005em; color:var(--ink2);
+}
+#sample-label::after { content:""; flex:1; height:1px; background:var(--line2) }
+#samples .sample {
+  display:grid; grid-template-columns:1fr 36%; gap:5px 8px; align-items:center;
+  padding:19px 20px 17px; min-width:0; border-radius:17px; text-align:left;
+  background:color-mix(in srgb, var(--panel) 60%, var(--bg)); border-color:var(--line2);
+  transition:background .18s, border-color .18s;
+}
+#samples .sample:hover { background:var(--panel); border-color:color-mix(in srgb, var(--plot) 50%, var(--line)) }
+#samples .sample-title {
+  color:var(--ink); display:inline-flex; align-items:center; gap:7px; align-self:end;
+  font:590 16px/1.3 var(--body); letter-spacing:-.02em;
+}
+#samples .sample-title svg { stroke:var(--ink3); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; fill:none }
+#samples .dimensions { font:400 12.5px/1.4 var(--body); color:var(--ink3); align-self:start; font-variant-numeric:tabular-nums }
+#s-sales { --plot:var(--s3) }
+#s-countries { --plot:var(--s1) }
+#samples .preview { grid-column:2; grid-row:1/3; width:100%; height:auto; color:var(--plot); fill:currentColor; overflow:visible }
+#samples .finding { grid-column:1/-1; font:400 13px/1.5 var(--body); color:var(--ink2); margin-top:12px }
+#samples .finding b { font:540 1em/1.5 var(--body); color:var(--ink) }
+#samples button:focus-visible, #analysis-settings:focus-visible, #paste-btn:focus-visible, .table-formats summary:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
+
+/* Keep all formats available without filling the Explore panel with buttons. */
+.table-formats { margin-left:auto; min-width:0 }
+.table-formats summary {
+  width:max-content; margin-left:auto; list-style:none; cursor:pointer; padding:8px 12px;
+  font:500 13px/1.3 var(--body); border:1px solid var(--line2); border-radius:10px; color:var(--ink);
+}
+.table-formats summary::-webkit-details-marker { display:none }
+.table-formats summary:hover { background:var(--wash) }
+.table-formats summary::after {
+  content:""; display:inline-block; margin:0 2px 3px 12px; width:6px; height:6px;
+  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+.table-formats[open] summary::after { transform:rotate(225deg); margin-bottom:0 }
+.explore .table-formats .exports { margin-top:12px; justify-content:flex-end }
+@media (max-width:1000px) {
+  .studio:not(.has-file) .mode span { display:none }
+  .studio:not(.has-file) .mode { min-width:38px; justify-content:center }
+  #samples .sample { padding:16px }
+}
+@media (min-width:901px) and (max-width:1010px) {
+  #samples .sample { padding:14px; grid-template-columns:minmax(0,1fr) 30%; gap:5px }
+  #samples .sample-title { font-size:15px }
+  #samples .dimensions, #samples .finding { font-size:11.5px }
+  #samples .finding { align-self:start }
+}
+@media (max-width:740px) {
+  .studio:not(.has-file) { --home-width:min(540px,100% - 32px); padding:18px 0 max(38px,env(safe-area-inset-bottom)) }
+  .studio-signature { height:78px; margin-bottom:12px }
+  .studio-signature .dmark.big { width:46px; height:46px }
+  .studio .welcome.drop { padding:0 8px 22px }
+  .studio .welcome .greet { font-size:clamp(27px,7.7vw,34px); margin-bottom:9px }
+  .studio .welcome .sub { font-size:14px; max-width:35ch; text-wrap:balance }
+  .studio:not(.has-file) .composer { padding:11px; border-radius:20px }
+  .studio:not(.has-file) .composer textarea { margin-bottom:6px }
+  .studio:not(.has-file) .cleft { gap:3px }
+  .studio:not(.has-file) .mode { min-width:40px; padding:0; justify-content:center }
+  .studio:not(.has-file) #fc-attach { min-height:42px; padding:0 11px }
+  #paste-btn { min-width:40px; min-height:42px; padding:0 10px; justify-content:center }
+  #paste-btn b span { display:none }
+  .studio:not(.has-file) #samples { grid-template-columns:1fr; gap:10px; margin-top:22px }
+  #samples .sample { padding:14px 16px; grid-template-columns:minmax(0,1fr) 33%; gap:3px 6px }
+  #samples .sample-title { font-size:15px }
+  #samples .dimensions { font-size:12px }
+  #samples .finding { font-size:12px; margin-top:5px }
+  #samples .preview { max-height:46px; justify-self:end }
+  .analysis-info { font-size:11.5px; gap:3px; margin-top:5px }
+}
+@media (max-width:465px) {
+  #paste-btn b { display:none }
+  .studio-signature svg { --fade:linear-gradient(90deg,transparent,black 20%,black 32%,transparent 42%,transparent 58%,black 68%,black 80%,transparent) }
+}
+@media (max-width:390px) {
+  .studio:not(.has-file) #pick { gap:4px; font-size:12.5px }
+  .studio:not(.has-file) .composer { padding-inline:8px }
+  .studio:not(.has-file) #fc-attach { padding-inline:9px }
+  .studio:not(.has-file) .mode, #paste-btn { min-width:36px; padding:0 }
+  .studio:not(.has-file) .cleft { gap:4px }
+}
+@media (min-width:375px) and (max-width:465px) {
+  #paste-btn svg { display:none }
+  #paste-btn b { display:inline; font-size:12.5px }
+  #paste-btn { padding:0 9px }
+  .studio:not(.has-file) .mode { min-width:36px }
+  .studio:not(.has-file) #fc-attach { padding:0 8px }
+  .studio:not(.has-file) #pick { gap:4px; font-size:12.5px }
+}
+@media (max-width:359px) {
+  .sbar:has(#viewtabs[hidden]) .brand>span:not(.dmark) { display:inline }
+  .sbar:has(#viewtabs[hidden]) .byline { display:none }
+  .studio:not(.has-file) .cleft { gap:2px }
+  #samples .sample-title { font-size:14px }
+  #samples .finding, #samples .dimensions { font-size:11.5px }
+  #pick svg { display:none }
+  .studio:not(.has-file) #fc-attach { padding-inline:7px }
+  #samples .sample { padding:12px; grid-template-columns:1fr 29% }
+}
+@media (max-height:720px) {
+  .studio-signature { height:62px; margin-bottom:6px }
+  .studio-signature .dmark.big { width:44px; height:44px }
+  .studio:not(.has-file) #samples { margin-top:15px }
+  .studio .welcome.drop { padding-bottom:16px }
+  .studio:not(.has-file) { padding-top:12px; padding-bottom:max(14px, env(safe-area-inset-bottom)) }
+}
+@media (max-height:640px) and (max-width:740px) {
+  .studio .welcome .sub { font-size:13px }
+  .studio-signature { height:45px }
+  .studio .welcome .greet { margin-bottom:6px }
+  .studio:not(.has-file) .composer textarea { height:34px }
+  .studio:not(.has-file) #samples { gap:7px; margin-top:12px }
+  #samples .sample { padding:10px 12px }
+  #samples .finding { margin-top:2px }
+}
+@media (pointer:coarse) {
+  .typing-mobile .studio:not(.has-file):has(#pastebox:not([hidden])) #fc-form { display:none }
+  .typing-mobile .studio:not(.has-file) { padding:8px 0; justify-content:flex-end }
+  .typing-mobile .studio:not(.has-file) .welcome.drop, .typing-mobile .studio:not(.has-file) #samples,
+  .typing-mobile .studio .analysis-info { display:none }
+}
+#samples .preview .selected-bin { opacity:1; fill:var(--ink) }
+#samples .preview:has(.selected-bin) rect:not(.selected-bin) { opacity:.4 }
+@media (prefers-reduced-motion:no-preference) {
+  .studio-signature svg { animation:field-in .6s ease-out }
+  @keyframes field-in { from { opacity:0; transform:scaleX(.94) } }
+  #samples .sample-title svg { transition:transform .16s }
+  #samples .sample:hover .sample-title svg { transform:translate(2px,-2px); stroke:var(--ink) }
+}

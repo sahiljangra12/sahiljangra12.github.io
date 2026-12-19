@@ -1,28 +1,29 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Data AI Studio by Sahil Lab: chat with your data</title>
-<meta name="description" content="Ask everyday questions, analyse spreadsheets and read documents locally with Data AI Studio by Sahil Lab. No subscription or API key needed.">
+<title>Data AI Studio by Sahil Lab | Explore your data</title>
+<meta name="description" content="Explore spreadsheets and documents in your browser. Check data quality, plot trends and run statistical tests with Data AI Studio by Sahil Lab.">
 <meta name="referrer" content="no-referrer">
 <meta property="og:image" content="https://sahiljangra12.github.io/data-ai-studio/img/app-512.png">
 <meta property="og:image:alt" content="Data AI Studio by Sahil Lab">
 <link rel="canonical" href="https://sahiljangra12.github.io/data-ai-studio/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Sahil Lab"><meta name="author" content="Sahil Lab"><meta property="og:title" content="Data AI Studio by Sahil Lab: chat with your data"><meta property="og:description" content="Explore tables, read documents and ask questions in your browser."><meta property="og:url" content="https://sahiljangra12.github.io/data-ai-studio/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sahil Lab"><meta name="author" content="Sahil Lab"><meta property="og:title" content="Data AI Studio by Sahil Lab | Explore your data"><meta property="og:description" content="Explore tables, read documents and ask questions in your browser."><meta property="og:url" content="https://sahiljangra12.github.io/data-ai-studio/">
 <meta name="theme-color" content="#0b0b0c" id="themecolor">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/app-180.png?v=7">
 <meta name="apple-mobile-web-app-title" content="Data AI">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="favicon.ico?v=7" sizes="48x48"><link rel="icon" href="img/tab-32.png?v=7" type="image/png" sizes="32x32"><link rel="icon" href="img/tab-icon.svg?v=7" type="image/svg+xml">
-<link rel="preload" href="fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css?v=7e9bee61"><link rel="stylesheet" href="assets/studio.css?v=6fcfe53d">
 <script>(function(){var t="dark",s="on",r=document.documentElement;try{t=localStorage.getItem("studio-theme")||"dark";s=localStorage.getItem("studio-side")||"on"}catch(e){}r.dataset.theme=t==="light"?"light":"dark";r.classList.add(s==="off"||!matchMedia("(min-width: 901px)").matches?"ns-off":"ns-on")})()</script>
-<link rel="stylesheet" href="assets/workspace.css?v=e1f315e0"><link rel="stylesheet" href="assets/projects.css?v=6f162b25"></head><body>
+<link rel="stylesheet" href="assets/workspace.css?v=9007bfa5"><link rel="stylesheet" href="assets/projects.css?v=6f162b25">
+<link rel="stylesheet" href="assets/home.css?v=412fb6e7"></head><body>
 <a class="skip" href="#fc-q">Skip to the question box</a>
 <aside class="navside" id="side" aria-label="Chats">
 <div class="ns-top"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><button class="iconbtn" id="side-close" type="button" aria-label="Close the sidebar" title="Close the sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13M15.5 10l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <button class="ns-new" id="side-new" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>New chat</span></button>
 <label class="ns-search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="side-q" type="search" placeholder="Search chats" aria-label="Search your chats" autocomplete="off"></label>
 <nav class="ns-list" id="side-list" aria-label="Your chats"></nav>
-<div class="ns-foot"><button class="ns-install ns-mem" id="mem-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5L12 16.5l-6.5 4V5A1.5 1.5 0 0 1 7 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Memory</span><small id="mem-count"></small></button><button class="ns-install" id="install" type="button" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 17.5v2h14v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Install the app</span></button><p class="ns-install-hint" id="install-hint" hidden>In Safari, tap Share, then Add to Home Screen.</p><p><span id="history-state" role="status">Chats and files are saved in this browser.</span></p><button class="linkish" id="privacy-open" type="button" aria-haspopup="dialog">Privacy &amp; help</button><a href="https://sahiljangra12.github.io/open-data-company/">Open Data Company<span aria-hidden="true"> ↗</span></a><a href="/">Sahil Lab<span aria-hidden="true"> ↗</span></a><a href="https://github.com/sahiljangra12/sahiljangra12.github.io/tree/main/docs/data-ai-studio">Source<span aria-hidden="true"> ↗</span></a><p class="ns-copy">© 2026 Sahil Lab</p></div>
+<div class="ns-foot"><button class="ns-install ns-mem" id="mem-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5L12 16.5l-6.5 4V5A1.5 1.5 0 0 1 7 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Memory</span><small id="mem-count"></small></button><button class="ns-install" id="install" type="button" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 17.5v2h14v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Install the app</span></button><p class="ns-install-hint" id="install-hint" hidden>In Safari, tap Share, then Add to Home Screen.</p><p><span id="history-state" role="status">Chats and files are saved in this browser.</span></p><button class="linkish" id="privacy-open" type="button" aria-haspopup="dialog">Privacy &amp; help</button><a href="https://sahiljangra12.github.io/open-data-company/">Open Data Company <svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a><a href="/">Sahil Lab <svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a><a href="https://github.com/sahiljangra12/sahiljangra12.github.io/tree/main/docs/data-ai-studio">Source <svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a><p class="ns-copy">© 2026 Sahil Lab</p></div>
 </aside>
 <dialog class="memdlg" id="privacy-dialog" aria-labelledby="privacy-title">
 <form method="dialog" class="memhead"><h2 id="privacy-title">Privacy &amp; help</h2><button class="ghost" aria-label="Close privacy and help">✕</button></form>
@@ -50,7 +51,7 @@
 <main>
 <section class="studio" id="filechat" aria-labelledby="fc-h" role="tabpanel">
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-<h2 id="fc-h" class="sr">Chat with your data</h2>
+<h2 id="fc-h" class="sr">Data AI Studio</h2>
 <header class="studio-bar">
 <div class="filechip" id="fc-chip"><span class="ficon" id="fc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 <div class="fmeta"><h3 id="fc-file">No file yet</h3><p><span id="fc-meta"></span><span class="ai-state" id="fc-state" role="status">Free · On this device</span><span class="ai-state py-state" id="fc-py" role="status" hidden></span></p></div></div>
@@ -61,22 +62,46 @@
 <div class="fc-device" id="fc-device" hidden><p class="hint" id="fc-device-note"></p><label class="pick">Model <select id="fc-model"></select></label><div class="bar" id="fc-bar" hidden><i></i></div><button class="btn" id="fc-device-go" type="button">Download and turn on</button><button class="linkish" id="fc-device-later" type="button" hidden>Not now</button><div class="ownscore" id="fc-own" hidden></div></div>
 <div class="stage">
 <div class="welcome drop" id="drop" aria-label="Drop a file anywhere on this page">
-<span class="dmark big" aria-hidden="true"></span>
-<h1 class="greet">Data AI Studio</h1>
-<p class="sub">Ask everyday questions, explore data and read documents. Get answers directly in your browser.</p>
+<div class="studio-signature" aria-hidden="true">
+  <svg viewBox="0 0 760 108" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linecap="round"></svg>
+  <span class="dmark big"></span>
+</div>
+<h1 class="greet">What’s in your data?</h1>
+<p class="sub">Drop a spreadsheet or document here, or start with a question.</p>
 </div>
 <p class="note" id="status" hidden aria-live="polite"></p>
 <div class="msgs" id="fc-thread" role="log" aria-live="polite" aria-label="Conversation about your file" tabindex="0"></div>
 </div>
 <div class="askbar">
 <p class="voice-note" id="fc-voice" role="alert" hidden></p>
-<form class="composer" id="fc-form"><textarea id="fc-q" rows="1" autocomplete="off" enterkeyhint="send" maxlength="1100" placeholder="Ask anything, or attach a file" aria-label="Your question about the file"></textarea>
-<div class="ctools"><div class="cleft"><button class="attach" id="fc-attach" type="button" aria-label="Attach a file" title="Attach a file"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="mode" id="m-research" type="button" aria-pressed="false" title="Search online for the next question without a file"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 5.5c2.5-1 5-1 7.5.6 2.5-1.6 5-1.6 7.5-.6v13c-2.5-1-5-1-7.5.6-2.5-1.6-5-1.6-7.5-.6zM12 6.1v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Research</span></button><button class="mode" id="m-deep" type="button" aria-pressed="false" title="Request a deeper explanation. With Cloud help enabled, table analysis uses the cloud."><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9.5 18.5h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2V16h5v-.1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Deep</span></button></div><div class="cright"><label class="brainpill" hidden title="Who answers"><span class="sr">Who answers</span><select id="fc-brain"><option value="auto">Data AI</option><option value="local">On this device</option><option value="builtin">Built-in, no AI</option></select></label><button class="mic" id="fc-mic" type="button" aria-label="Ask by voice" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="send" id="fc-go" type="submit" data-state="send" aria-label="Send"><span class="i-send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="i-stop" aria-hidden="true"></span></button></div></div></form>
-<p class="composer-note">Local answers · Enable Cloud help in Privacy &amp; help for deeper analysis.</p>
+<form class="composer" id="fc-form"><textarea id="fc-q" rows="1" autocomplete="off" enterkeyhint="send" maxlength="1100" placeholder="Ask a question or plot a trend…" aria-label="Ask a question"></textarea>
+<div class="ctools"><div class="cleft"><button class="attach starter" id="fc-attach" type="button" aria-label="Upload file" title="Upload file"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pick"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Upload file</span></button>
+<button type="button" id="paste-btn" title="Paste table" aria-label="Paste table" aria-controls="pastebox" aria-expanded="false" class="starter"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4.5h6M9 3.5h6v3H9zM7 5H5.5v15h13V5H17M8.5 11h7M8.5 14.5h7M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Paste<span> table</span></b></button>
+<button class="mode" id="m-research" type="button" aria-pressed="false" aria-label="Research" title="Search online for the next question without a file"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 5.5c2.5-1 5-1 7.5.6 2.5-1.6 5-1.6 7.5-.6v13c-2.5-1-5-1-7.5.6-2.5-1.6-5-1.6-7.5-.6zM12 6.1v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Research</span></button><button class="mode" id="m-deep" type="button" aria-pressed="false" aria-label="Deep" title="Request a deeper explanation. With Cloud help enabled, table analysis uses the cloud."><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9.5 18.5h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2V16h5v-.1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Deep</span></button></div><div class="cright"><label class="brainpill" hidden title="Who answers"><span class="sr">Who answers</span><select id="fc-brain"><option value="auto">Data AI</option><option value="local">On this device</option><option value="builtin">Built-in, no AI</option></select></label><button class="mic" id="fc-mic" type="button" aria-label="Ask by voice" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="send" id="fc-go" type="submit" data-state="send" aria-label="Send"><span class="i-send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="i-stop" aria-hidden="true"></span></button></div></div></form>
+<div id="pastebox" class="pastebox glass" hidden><textarea id="paste" rows="6" aria-label="Table to read" placeholder="Paste rows copied from a spreadsheet, or CSV or JSON text"></textarea><div><button class="ghost" id="paste-cancel" type="button">Cancel</button> <button class="btn solid" id="paste-go" type="button">Open table</button></div></div>
+<div class="analysis-info">
+  <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"><rect x="5.5" y="10" width="13" height="10.5" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+  <span class="composer-note" role="status">Local analysis</span>
+  <button type="button" aria-haspopup="dialog" aria-controls="privacy-dialog" id="analysis-settings">Privacy &amp; cloud settings</button>
 </div>
-<div class="starters" id="samples" role="group" aria-label="Ways to start"><button type="button" id="pick" class="starter"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Upload a file</b></button><button type="button" id="s-sales" class="starter"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8M15 6h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Try a shop's sales</b></button><button type="button" id="s-countries" class="starter"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5S9.4 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Try 217 countries</b></button><button type="button" id="paste-btn" class="starter"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4.5h6M9 3.5h6v3H9zM7 5H5.5v15h13V5H17M8.5 11h7M8.5 14.5h7M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Paste a table</b></button></div>
+</div>
+<div class="starters" id="samples" role="group" aria-labelledby="sample-label">
+  <div id="sample-label">Try a sample dataset</div>
+  <button type="button" id="s-sales" class="starter sample">
+    <span class="sample-title">Shop sales <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></span>
+    <span class="dimensions">3,092 rows · 10 columns</span>
+    <svg class="preview" viewBox="0 0 134 52" aria-hidden="true"></svg>
+    <span class="finding" aria-live="polite" aria-atomic="true">Monthly revenue peaked in <b>Dec 2025</b></span>
+  </button>
+  <button type="button" id="s-countries" class="starter sample">
+    <span class="sample-title">World indicators <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></span>
+    <span class="dimensions">217 countries · 2024</span>
+    <svg class="preview" viewBox="0 0 134 52" aria-hidden="true"></svg>
+    <span class="finding" aria-live="polite" aria-atomic="true">Median life expectancy was <b>74.7 years</b></span>
+  </button>
+</div>
 
-<div id="pastebox" class="pastebox glass" hidden><textarea id="paste" rows="6" aria-label="Table to read" placeholder="Paste rows copied from a spreadsheet, or CSV or JSON text"></textarea><button class="btn solid" id="paste-go" type="button">Read it</button></div>
+
 <input type="file" id="file" hidden>
 <div class="dropveil" aria-hidden="true"><div><span class="dmark big" aria-hidden="true"></span><b>Drop to read it</b><span>File analysis runs on this device</span></div></div>
 </section>
@@ -92,7 +117,7 @@
 </div>
 
 <div id="work" hidden>
-<div class="deeper" id="deeper"><h2>Explore this table</h2><p class="lead">Everything in this table, laid out without the chat: a profile of every column and nine analysis tools that pick the right test for you.</p></div>
+<div class="deeper" id="deeper"><h2>Explore this table</h2><p class="lead">Inspect columns, check data quality or run a statistical test.</p></div>
 <div class="filebar" id="filebar"></div>
 <details id="projects">
 <summary>Research projects · Save and rerun analyses</summary>
@@ -120,7 +145,7 @@
 <div id="pr-output"></div>
 </details>
 <section id="picture">
-<h2>The picture</h2>
+<h2>Table overview</h2>
 <div class="tiles" id="tiles"></div>
 <div id="worth"></div>
 <div class="tabs" id="ptabs"><button type="button" class="on" data-t="cols">Column by column</button><button type="button" data-t="rows">The rows</button></div>
@@ -140,5 +165,6 @@
 </main>
 
 </div>
-<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=fdefbc62"></script><script src="assets/readers.js?v=98fbb958"></script><script src="assets/pyengine.js?v=4d4a2736"></script><script src="assets/analyse.js?v=48a7f069"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=e461cee3"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=083f0f05"></script><script src="assets/own-model.js?v=5741680c"></script><script src="assets/ocr.js?v=c996ca7e"></script>
-<script src="assets/workspace.js?v=690924cd"></script><script src="assets/projects.js?v=b4343642"></script></body></html>
+<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=fdefbc62"></script><script src="assets/readers.js?v=98fbb958"></script><script src="assets/pyengine.js?v=4d4a2736"></script><script src="assets/analyse.js?v=0ea5aee3"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=6ccb51f8"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=083f0f05"></script><script src="assets/own-model.js?v=5741680c"></script><script src="assets/ocr.js?v=c996ca7e"></script>
+<script src="assets/workspace.js?v=690924cd"></script><script src="assets/projects.js?v=b4343642"></script>
+<script src="assets/home.js?v=6a5415a1"></script></body></html>

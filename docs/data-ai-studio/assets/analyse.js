@@ -134,7 +134,16 @@ function render(keepChat) {
   const K = { num: "Number", date: "Date", cat: "Category", text: "Text" }, cells = T.n * T.cols.length, miss = T.cols.reduce((s, c) => s + c.missing, 0), count = k => T.cols.filter(c => c.kind === k).length;
   const bar = $("#filebar"); bar.replaceChildren(el("strong", "", T.name), el("span", "", [T.format, T.bytes ? size(T.bytes) : "", T.edited ? "changed in the chat" : "", `read in ${T.ms < 1000 ? Math.round(T.ms) + " ms" : (T.ms / 1000).toFixed(1) + " s"}`].filter(Boolean).join(", ")));
   if (T.sheets && T.sheets.length > 1) { const s = el("select"); s.setAttribute("aria-label", "Sheet"); T.sheets.forEach(n => s.append(new Option(`Sheet: ${n}`, n, false, n === T.sheet))); s.onchange = () => open(T.file, { sheet: s.value }); bar.append(s); }
-  const exp = el("span", "exports"); EXPORTS.forEach(([k, t]) => { const b = el("button", "link", `Save as ${t}`); b.type = "button"; b.onclick = () => exportAs(k); exp.append(b); }); bar.append(exp);
+  const formats = el("details", "table-formats"), toggle = el("summary", "", "Export table"), exp = el("div", "exports");
+  EXPORTS.forEach(([k, t]) => {
+    const b = el("button", "link", t);
+    b.type = "button";
+    b.setAttribute("aria-label", `Save as ${t}`);
+    b.onclick = () => { formats.open = false; toggle.focus(); exportAs(k); };
+    exp.append(b);
+  });
+  formats.append(toggle, exp);
+  bar.append(formats);
   $("#tiles").replaceChildren(...[[T.n.toLocaleString("en-US"), "rows"], [T.cols.length, "columns"], [[count("num") && `${count("num")} number`, count("cat") && `${count("cat")} category`, count("date") && `${count("date")} date`, count("text") && `${count("text")} text`].filter(Boolean).join(", "), "what the columns hold"],
     [cells ? (miss / cells * 100).toFixed(miss / cells < 0.01 && miss ? 2 : 1) + "%" : "0%", "of cells are empty"], ...(T.dup === undefined ? [] : [[T.dup.toLocaleString("en-US"), "repeated rows"]])].map(([a, b]) => { const d = el("div"); d.append(el("strong", String(a).length > 9 ? "long" : "", String(a)), el("span", "", b)); return d; }));
   /* worth a look */
@@ -445,15 +454,22 @@ function runTool() {
 /* ---------- start ---------- */
 (function () {
   const drop = $("#drop"), input = $("#file");
-  $("#pick").onclick = e => { e.stopPropagation(); input.click(); };
   input.onchange = () => { if (input.files[0]) open(input.files[0]); input.value = ""; };
   ["dragenter", "dragover"].forEach(k => addEventListener(k, e => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach(k => addEventListener(k, e => { e.preventDefault(); if (k === "drop" || e.relatedTarget === null) drop.classList.remove("over"); }));
   addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) open(f); });
-  const sample = async (url, name) => { status(`Fetching ${name}.`); try { const b = await (await fetch(url)).blob(); open(new File([b], name)); } catch (e) { status("The sample could not be loaded. Check the connection and try again.", true); } };
+  const sample = async (url, name) => { status(`Fetching ${name}.`); try { const response = await fetch(url); if (!response.ok) throw Error(); open(new File([await response.blob()], name)); } catch (e) { status("The sample could not be loaded. Check the connection and try again.", true); } };
   $("#s-countries").onclick = () => sample("data/sample-countries.csv", "countries-one-year.csv");
   $("#s-sales").onclick = () => sample("data/sample-shop-sales.csv", "shop-sales-sample.csv");
-  $("#paste-btn").onclick = () => { $("#pastebox").hidden = !$("#pastebox").hidden; if (!$("#pastebox").hidden) $("#paste").focus(); };
+  const paste = $("#paste"), box = $("#pastebox"), toggle = $("#paste-btn");
+  function showPaste(visible) {
+    box.hidden = !visible;
+    toggle.setAttribute("aria-expanded", String(visible));
+    (visible ? paste : toggle).focus();
+  }
+  toggle.onclick = () => showPaste(box.hidden);
+  $("#paste-cancel").onclick = () => showPaste(false);
+  box.addEventListener("keydown", e => { if (e.key === "Escape") showPaste(false); });
   $("#paste-go").onclick = () => { const t = $("#paste").value; if (!t.trim()) return status("Paste some rows first.", true); try { const table = Readers.text(t); open({ name: "pasted table", size: t.length }, { table }); } catch (e) { status(e.message || "That text could not be read as a table.", true); } };
   $("#ptabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; $$("#ptabs button").forEach(x => x.classList.toggle("on", x === b)); $("#pane-cols").hidden = b.dataset.t !== "cols"; $("#pane-rows").hidden = b.dataset.t !== "rows"; };
 })();

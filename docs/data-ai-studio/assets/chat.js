@@ -1048,9 +1048,17 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     [["#v-chat", "chat"], ["#v-explore", "explore"]].forEach(([id, k]) => { const b = $(id); if (b) { b.setAttribute("aria-selected", String(v === k)); b.tabIndex = v === k ? 0 : -1; } });
     const m = document.querySelector(".pane > main"); if (m && v === "explore") m.scrollTop = 0;
   }
-  function fresh() { view("chat"); const vt = $("#viewtabs"); if (vt) vt.hidden = true; if (S.busy && AI.stop) AI.stop.abort(); reset(); T = null; $("#work").hidden = true; $("#docwork").hidden = true; const st = $("#status"); if (st) { st.hidden = true; st.textContent = ""; } const py = $("#fc-py"); if (py) py.hidden = true; }
+  function clearPaste() {
+    $("#pastebox").hidden = true;
+    $("#paste-btn").setAttribute("aria-expanded", "false");
+    $("#paste").value = "";
+  }
+  function fresh() {
+    clearPaste();
+    view("chat"); const vt = $("#viewtabs"); if (vt) vt.hidden = true; if (S.busy && AI.stop) AI.stop.abort(); reset(); T = null; $("#work").hidden = true; $("#docwork").hidden = true; const st = $("#status"); if (st) { st.hidden = true; st.textContent = ""; } const py = $("#fc-py"); if (py) py.hidden = true; }
 
-  function reset() { $("#m-research").disabled = false; if (!DATA_AI_URL && S.research) $("#m-research").click(); S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = "Attach a file, then ask anything about it"; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
+  const homePrompt = $("#fc-q").placeholder;
+  function reset() { $("#m-research").disabled = false; if (!DATA_AI_URL && S.research) $("#m-research").click(); S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = homePrompt; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
   // No configured service: no health probes, paid inference or automatic online fallback.
   // Select by capability. Never prompt for a model or silently fetch large weights.
   function bounded(job,ms,signal,expire){
@@ -1346,7 +1354,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const exact=!concept && !DATA_AI_URL && S.kind==="table" && !study && !auditOnly && !ownSkill && !(tableCloudOn() && /\b(where|only|excluding|among|when|if|between|above|below|except|greater than|less than|under|over \d+)\b/i.test(question)) ? builtinTable(question,viz) : null;
       const interpret = /\b(why|explain|interpret|compare|insights?|recommend|drivers?|outliers?|anomal\w*|implications?|patterns?|suggest|actionable|conclusions?|where|among|only|excluding|when|if|between|above|below|than|but|except|and then)\b/i.test(question);
       const useCloud=tableCloudOn() && !study && (full || (!auditOnly && (S.deep || interpret || (!exact && !basicReply && !ownSkill))));
-      if (useCloud && (!concept || !basicReply || full)) {
+      // A general definition does not require the attached table's profile.
+      if (useCloud && (!concept || full)) {
         const local = full ? Analyst.audit(T) : null;
         const reply = await tableTurn(question,used,say,local);
         if (reply) {
@@ -1528,6 +1537,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (kind !== "none" && S.research) button.click();
       button.disabled = kind !== "none";
     }
+    clearPaste();
     S.kind = kind; S.memory = []; S.log = []; S.brief = null; S.turns = 0; AI.memory = []; saveMenu(false);
     const name0 = kind === "none" ? "Research chat" : kind === "document" ? S.doc.name : kind === "image" ? S.img.name : T.name;
     S.chat = S.restoring ? { id: S.restoring.id, created: S.restoring.created, name: S.restoring.name, kind: S.restoring.kind, source: S.restoring.source } : { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), created: Date.now(), name: name0, kind, source: source(kind) };
@@ -1638,13 +1648,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(168, q.scrollHeight + 4) + "px"; });
     Notes.wire();
     if (typeof voiceInput === "function") voiceInput($("#fc-mic"), q, $("#fc-voice"), t => ask(t));
+    $("#analysis-settings").onclick = () => $("#privacy-dialog").showModal();
     const sel = $("#fc-brain"), privacy = $(".composer-note"), cloudNotice = privacy.textContent;
     const disclosure = () => {
+      privacy.parentElement.classList.toggle("online", S.research || !!$("#cloud-help")?.checked || !!DATA_AI_URL && S.brain === "auto");
       if (!DATA_AI_URL) {
         privacy.textContent = S.research ? "Next question goes online to Wikipedia or OpenAlex. File analysis stays local." : $("#cloud-help")?.checked ? "Cloud help on · Questions, column summaries and analysis results may go online." : cloudNotice;
         return;
       }
-      privacy.textContent = S.brain === "auto" ? cloudNotice : "Local answers · Your file and questions stay on this device."; };
+      privacy.textContent = S.brain === "auto" ? "Cloud answers may use your data." : "Local answers · Your file and questions stay on this device."; };
     const cloud = $("#cloud-help");
     if (cloud && !DATA_AI_URL) {
       cloud.checked = false;
