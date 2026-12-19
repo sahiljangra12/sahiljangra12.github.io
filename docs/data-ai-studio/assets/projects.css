@@ -1,0 +1,15 @@
+#projects{margin:18px 0;padding:16px;border:1px solid var(--line2);border-radius:14px;color:var(--ink);background:var(--panel);font:15px/1.5 var(--body);overflow-wrap:anywhere}
+#projects summary{font-weight:600;cursor:pointer}
+#projects p{margin:12px 0;color:var(--ink2)}
+#projects .pr-row{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin:12px 0}
+#projects label{flex:1 1 160px;min-width:0;font-size:14px}
+#projects input,#projects select{display:block;width:100%;min-height:40px;padding:8px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--body)}
+#projects button{margin:3px;white-space:normal;height:auto;min-height:36px}
+#projects button:disabled{opacity:.5}
+#projects #pr-run,#projects #pr-output>button:first-child{background:var(--accent);color:var(--on-accent)}
+#projects h3{margin:24px 0 8px}
+#projects td{font-variant-numeric:tabular-nums;text-align:right;padding:7px 12px}
+#projects td:first-child{text-align:left}
+#projects tr:first-child{background:var(--wash);font-weight:bold}
+#projects canvas{display:block;margin:10px 0}
+#projects #pr-message{font-weight:600}
