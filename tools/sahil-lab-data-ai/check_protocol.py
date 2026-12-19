@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import protocol as P  # noqa: E402
 from tables import DOMAINS, make_table  # noqa: E402
+import real_tables as R  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SITE = os.path.join(ROOT, "docs", "data-ai-studio")
@@ -161,12 +162,7 @@ def main():
         p.on("pageerror", lambda e: errs.append(str(e)))
         p.goto(f"http://127.0.0.1:{PORT}/")
         p.wait_for_function("() => !!document.querySelector('#file')")
-        for k, domain in enumerate(list(DOMAINS) * 2):
-            T = make_table(domain, np.random.default_rng(int(rng.integers(1 << 31))))
-            T.name = f"check_{k}_{domain}.csv"
-            T.format = "CSV"
-            path = os.path.join(tmp, T.name)
-            open(path, "w").write(csv_text(T))
+        def compare(T, path, domain, k):
             p.set_input_files("#file", path)
             p.wait_for_function("n => document.querySelector('#fc-file') && document.querySelector('#fc-file').textContent === n && document.querySelector('#filechat').classList.contains('has-file')", arg=T.name, timeout=30000)
             plan["calls"] = calls_for(T)
@@ -189,6 +185,17 @@ def main():
                 if d:
                     bad.append(f"{name} {json.dumps(args)}{d}")
             check(f"{domain} #{k}: {len(plan['calls'])} tool results", len(seen["results"]) == len(plan["calls"]) and not bad, "; ".join(bad[:3]))
+        for k, domain in enumerate(list(DOMAINS) * 2):
+            T = make_table(domain, np.random.default_rng(int(rng.integers(1 << 31))))
+            T.name = f"check_{k}_{domain}.csv"
+            T.format = "CSV"
+            path = os.path.join(tmp, T.name)
+            open(path, "w").write(csv_text(T))
+            compare(T, path, domain, k)
+        # real public tables (real_tables.py): messier than made-up ones, so the likeliest place for the two to differ
+        for k, key in enumerate(R.keys("train") + R.keys("test")):
+            T = R.load(key)
+            compare(T, str(R.OUT / key / T.name), "real " + key, k)
         check("no page errors", not errs, errs[:3])
         b.close()
     srv.shutdown()

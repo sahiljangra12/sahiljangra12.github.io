@@ -233,7 +233,7 @@ def brief(T: Table) -> str:
     for c in T.cols:
         o = col_profile(c)
         if c.kind == "num":
-            extra = f"min {js_num(o.get('min'))}, median {js_num(o.get('median'))}, mean {js_num(o.get('mean'))}, max {js_num(o.get('max'))}" + (f", looks like {o['looks_like']}" if o.get("looks_like") else "")
+            extra = f"min {_tpl(o.get('min'))}, median {_tpl(o.get('median'))}, mean {_tpl(o.get('mean'))}, max {_tpl(o.get('max'))}" + (f", looks like {o['looks_like']}" if o.get("looks_like") else "")
         elif c.kind == "date":
             extra = f"{o.get('from')} to {o.get('to')}"
         elif o.get("most_common"):
@@ -248,6 +248,11 @@ def brief(T: Table) -> str:
     if len(s) > 8800:
         s = s[:8700] + "\n(more columns: use describe_columns)"
     return s
+
+
+def _tpl(v):
+    """A number put into a JavaScript template string: ${v}."""
+    return "undefined" if v is None else _js_str(v)
 
 
 def _js_str(v):

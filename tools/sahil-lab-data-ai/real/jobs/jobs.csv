@@ -1,0 +1,3001 @@
+job,sex,year,count,perc
+Accountant / Auditor,men,1850,708,0.000130960700321
+Accountant / Auditor,men,1900,11753,0.00039586024425700004
+Accountant / Auditor,men,1920,111209,0.002648560867779
+Accountant / Auditor,men,1940,0,0.0
+Accountant / Auditor,men,1990,814842,0.005464129280321001
+Accountant / Auditor,women,1900,807,2.7181078628e-05
+Accountant / Auditor,women,1950,56117,0.0009238747580970001
+Accountant / Auditor,women,1970,248441,0.0022738137373670003
+Accountant / Auditor,women,1990,949683,0.006368339736198001
+Actor,men,1910,15867,0.00040758919940700006
+Actor,men,1930,28815,0.000591317380015
+Actor,men,1950,10678,0.00017579583133300002
+Actor,men,1970,11726,0.00010732020835600001
+Actor,women,1860,100,1.1856160116e-05
+Actor,women,1880,1994,0.00010891840149000001
+Actor,women,1920,11001,0.00026200054048100004
+Actor,women,1930,19210,0.00039421158667600004
+Actor,women,1940,8750,0.000168168080902
+Actor,women,1950,7067,0.00011634661360100001
+Actor,women,1970,11127,0.000101837963362
+Actor,women,1980,0,0.0
+Actor,women,2000,25931,0.00015423885960000002
+Advertising Agent,men,1850,0,0.0
+Advertising Agent,men,1870,703,5.354542704900001e-05
+Advertising Agent,men,1880,499,2.7256911907000003e-05
+Advertising Agent,men,1930,37913,0.000778018942513
+Advertising Agent,men,1990,94797,0.000635685278111
+Advertising Agent,women,1880,0,0.0
+Advertising Agent,women,1900,0,0.0
+Advertising Agent,women,1910,0,0.0
+Advertising Agent,women,1940,4883,9.3847398748e-05
+Advertising Agent,women,1960,8669,9.9749729321e-05
+Advertising Agent,women,1980,58594,0.00045597436532800005
+Advertising Agent,women,2000,132581,0.000788598289485
+Agent,men,1900,19299,0.000650021854328
+Agent,men,1910,52647,0.0013523885158640001
+Agent,men,1960,146745,0.0016885193250970002
+Agent,men,1970,23236,0.000212663513677
+Agent,men,1980,0,0.0
+Agent,women,1880,498,2.7202288837e-05
+Agent,women,1900,906,3.0515560392e-05
+Agent,women,1920,3632,8.6499951188e-05
+Agent,women,1960,46524,0.000535327766403
+Agent,women,1970,1102,1.0085866417000002e-05
+Agent,women,1980,0,0.0
+Agent,women,1990,0,0.0
+Apprentice,men,1850,3134,0.0005797045689370001
+Apprentice,men,1860,22765,0.002699054850627
+Apprentice,men,1920,17761,0.00042299714566800006
+Apprentice,men,1950,30590,0.0005036143922550001
+Apprentice,men,1960,21110,0.00024290192478600001
+Apprentice,men,1970,16425,0.000150327001727
+Apprentice,men,1980,4442,3.4567329944e-05
+Apprentice,men,2000,0,0.0
+Apprentice,women,1850,101,1.8682246797e-05
+Apprentice,women,1880,5585,0.00030506984570000004
+Apprentice,women,1910,8568,0.00022009354386600001
+Apprentice,women,1960,2492,2.8674163740000003e-05
+Apprentice,women,1980,1622,1.2622289322000001e-05
+Apprentice,women,2000,0,0.0
+Apprentice - Auto Mechanic,men,1870,0,0.0
+Apprentice - Auto Mechanic,men,1940,0,0.0
+Apprentice - Auto Mechanic,men,1960,2093,2.4083075726e-05
+Apprentice - Auto Mechanic,men,1970,4106,3.7579462349e-05
+Apprentice - Auto Mechanic,men,1980,3961,3.0824221952e-05
+Apprentice - Auto Mechanic,men,1990,1800,1.2070355608000001e-05
+Apprentice - Auto Mechanic,women,1870,0,0.0
+Apprentice - Auto Mechanic,women,1920,0,0.0
+Apprentice - Auto Mechanic,women,1930,506,1.0383709675000002e-05
+Apprentice - Auto Mechanic,women,1940,0,0.0
+Apprentice - Auto Mechanic,women,2000,0,0.0
+Apprentice - Bricklayer,men,1850,0,0.0
+Apprentice - Bricklayer,men,1860,1204,0.00014274816780800002
+Apprentice - Bricklayer,men,1880,699,3.8181525898000006e-05
+Apprentice - Bricklayer,men,1900,1004,3.3816360523e-05
+Apprentice - Bricklayer,men,1920,101,2.405422651e-06
+Apprentice - Bricklayer,men,1930,2021,4.1473275204000004e-05
+Apprentice - Bricklayer,men,1940,0,0.0
+Apprentice - Bricklayer,men,1980,3562,2.7719232162000003e-05
+Apprentice - Bricklayer,men,1990,976,6.544815040000001e-06
+Apprentice - Bricklayer,men,2000,0,0.0
+Apprentice - Bricklayer,women,1850,0,0.0
+Apprentice - Bricklayer,women,1980,140,1.0894701010000002e-06
+Apprentice - Carpenter,men,1850,404,7.4728987189e-05
+Apprentice - Carpenter,men,1870,8443,0.0006430782938490001
+Apprentice - Carpenter,men,1880,5589,0.00030528833798
+Apprentice - Carpenter,men,1900,3113,0.000104850926603
+Apprentice - Carpenter,men,1970,9616,8.8008794436e-05
+Apprentice - Carpenter,women,1870,101,7.692870742000001e-06
+Apprentice - Carpenter,women,1880,0,0.0
+Apprentice - Carpenter,women,1900,0,0.0
+Apprentice - Carpenter,women,1920,0,0.0
+Apprentice - Carpenter,women,1930,0,0.0
+Apprentice - Construction,men,1880,1995,0.00010897302456
+Apprentice - Construction,men,1900,2012,6.7767447583e-05
+Apprentice - Construction,men,1910,21412,0.000550028356823
+Apprentice - Construction,men,1920,705,1.6790326428e-05
+Apprentice - Construction,men,1930,1515,3.1089565529e-05
+Apprentice - Construction,men,1960,3489,4.0146130534e-05
+Apprentice - Construction,women,1850,0,0.0
+Apprentice - Construction,women,1950,0,0.0
+Apprentice - Construction,women,1970,302,2.7640033190000004e-06
+Apprentice - Construction,women,1980,0,0.0
+Apprentice - Electrician,men,1910,0,0.0
+Apprentice - Electrician,men,1920,4439,0.000105719516334
+Apprentice - Electrician,men,1940,7102,0.00013649482406500002
+Apprentice - Electrician,men,1950,12387,0.00020393172529800001
+Apprentice - Electrician,men,1960,9156,0.00010535338812600001
+Apprentice - Electrician,men,1970,22140,0.00020263256123300002
+Apprentice - Electrician,women,1850,0,0.0
+Apprentice - Electrician,women,1900,0,0.0
+Apprentice - Electrician,women,1960,99,1.139142138e-06
+Apprentice - Machinist,men,1850,0,0.0
+Apprentice - Machinist,men,1910,0,0.0
+Apprentice - Machinist,men,1930,7077,0.000145228287293
+Apprentice - Machinist,men,1990,4030,2.7024185056e-05
+Apprentice - Machinist,men,2000,0,0.0
+Apprentice - Machinist,women,1850,0,0.0
+Apprentice - Machinist,women,1880,200,1.0924613991000001e-05
+Apprentice - Machinist,women,1960,497,5.718723667e-06
+Apprentice - Machinist,women,1990,356,2.387248109e-06
+Apprentice - Mechanic,men,1870,1710,0.000130245633362
+Apprentice - Mechanic,men,1880,0,0.0
+Apprentice - Mechanic,men,1900,504,1.6975543529000002e-05
+Apprentice - Mechanic,men,1920,1313,3.1270494468e-05
+Apprentice - Mechanic,men,1980,0,0.0
+Apprentice - Mechanic,men,2000,0,0.0
+Apprentice - Mechanic,women,1850,0,0.0
+Apprentice - Mechanic,women,1910,0,0.0
+Apprentice - Mechanic,women,1920,0,0.0
+Apprentice - Mechanic,women,1960,200,2.3012972500000003e-06
+Apprentice - Mechanic,women,1970,201,1.839618103e-06
+Apprentice - Mechanic,women,1990,0,0.0
+Apprentice - Mechanic,women,2000,0,0.0
+Apprentice - Metal Working,men,1860,13251,0.001571059777099
+Apprentice - Metal Working,men,1940,0,0.0
+Apprentice - Metal Working,men,1950,8716,0.00014349470555400002
+Apprentice - Metal Working,men,1960,4984,5.734832748100001e-05
+Apprentice - Metal Working,men,1970,6807,6.229990263300001e-05
+Apprentice - Metal Working,men,1980,720,5.602989095e-06
+Apprentice - Metal Working,men,2000,0,0.0
+Apprentice - Metal Working,women,1870,0,0.0
+Apprentice - Metal Working,women,1880,0,0.0
+Apprentice - Metal Working,women,1940,0,0.0
+Apprentice - Metal Working,women,1980,160,1.245108687e-06
+Apprentice - Metal Working,women,2000,0,0.0
+Apprentice - Plumber,men,1870,2011,0.000153171911516
+Apprentice - Plumber,men,1920,5749,0.00013691856260600002
+Apprentice - Plumber,men,1930,6571,0.00013484457761800002
+Apprentice - Plumber,men,1940,8921,0.000171454565683
+Apprentice - Plumber,men,1950,17684,0.00029113817955600004
+Apprentice - Plumber,men,1980,12270,9.5484272495e-05
+Apprentice - Plumber,men,2000,0,0.0
+Apprentice - Plumber,women,1850,0,0.0
+Apprentice - Plumber,women,1870,0,0.0
+Apprentice - Plumber,women,1910,0,0.0
+Apprentice - Plumber,women,1930,0,0.0
+Apprentice - Plumber,women,1960,0,0.0
+Apprentice - Plumber,women,2000,0,0.0
+Apprentice - Printing,men,1860,2005,0.00023771601034500002
+Apprentice - Printing,men,1870,4522,0.000344427341559
+Apprentice - Printing,men,1920,5150,0.000122652739158
+Apprentice - Printing,men,1930,9605,0.00019710579333800002
+Apprentice - Printing,men,1970,10015,9.166057365600001e-05
+Apprentice - Printing,men,1980,0,0.0
+Apprentice - Printing,men,1990,0,0.0
+Apprentice - Printing,women,1920,303,7.216267954e-06
+Apprentice - Printing,women,1950,1967,3.2383442614e-05
+Apprentice - Printing,women,1960,299,3.440439389e-06
+Apprentice - Printing,women,1970,1100,1.0067561759000002e-05
+Apprentice - Printing,women,1990,0,0.0
+Apprentice - Printing,women,2000,0,0.0
+Architect,men,1860,1707,0.000202384653196
+Architect,men,1870,1914,0.00014578370892100002
+Architect,men,1880,3892,0.00021259298826500003
+Architect,men,1950,24820,0.000408620765471
+Architect,men,1960,30179,0.00034725424860800004
+Architect,men,1990,143413,0.0009616921715850001
+Architect,women,1910,0,0.0
+Architect,women,1940,303,5.823420401000001e-06
+Architect,women,1950,519,8.5444874e-06
+Architect,women,2000,45789,0.00027235521739300004
+Artist / Art Teacher,men,1900,15074,0.00050771695073
+Artist / Art Teacher,men,1920,20083,0.00047829805058500005
+Artist / Art Teacher,men,1940,43200,0.000830269839427
+Artist / Art Teacher,men,1970,70208,0.000642566705467
+Artist / Art Teacher,men,1980,88510,0.000688778562229
+Artist / Art Teacher,men,1990,113275,0.0007595941841830001
+Artist / Art Teacher,women,1910,15617,0.000401167235592
+Artist / Art Teacher,women,1930,20220,0.00041493796369600005
+Artist / Art Teacher,women,1950,30171,0.000496716241541
+Artist / Art Teacher,women,1980,91749,0.0007139842312270001
+Artist / Art Teacher,women,1990,136297,0.000913974032413
+Athlete,men,1850,204,3.7734439075000006e-05
+Athlete,men,1860,100,1.1856160116e-05
+Athlete,men,1870,201,1.5309574447e-05
+Athlete,men,1880,498,2.7202288837e-05
+Athlete,men,1910,0,0.0
+Athlete,men,1930,7579,0.000155529912307
+Athlete,men,1970,0,0.0
+Athlete,men,1980,0,0.0
+Athlete,women,1850,0,0.0
+Athlete,women,1900,0,0.0
+Athlete,women,1920,0,0.0
+Athlete,women,1970,0,0.0
+Auctioneer,men,1860,1908,0.00022621553503100002
+Auctioneer,men,1870,2108,0.00016056011411
+Auctioneer,men,1970,5415,4.9559860843e-05
+Auctioneer,women,1920,0,0.0
+Auctioneer,women,1930,0,0.0
+Auctioneer,women,1940,2744,5.2737510171e-05
+Auctioneer,women,1960,99,1.139142138e-06
+Auctioneer,women,1980,1282,9.97643336e-06
+Auctioneer,women,2000,0,0.0
+Author,men,1860,301,3.5687041952000005e-05
+Author,men,1870,303,2.3078612227e-05
+Author,men,1920,3836,9.135842862300001e-05
+Author,men,1940,11522,0.000221443728932
+Author,men,1960,20930,0.000240830757261
+Author,men,1980,28608,0.000222625433377
+Author,women,1870,201,1.5309574447e-05
+Author,women,1880,99,5.407683925000001e-06
+Author,women,1950,5669,9.333082673000001e-05
+Author,women,1960,11349,0.000130587112477
+Author,women,1970,12021,0.00011002014537400001
+Baggageman,men,1880,5186,0.00028327524078800004
+Baggageman,men,1930,7582,0.000155591475803
+Baggageman,men,1950,7482,0.00012317891084800002
+Baggageman,men,1960,6868,7.902654758e-05
+Baggageman,men,1980,0,0.0
+Baggageman,women,1850,0,0.0
+Baggageman,women,1860,0,0.0
+Baggageman,women,1920,101,2.405422651e-06
+Baggageman,women,1930,0,0.0
+Baggageman,women,1940,0,0.0
+Baggageman,women,1960,498,5.730230153e-06
+Baker,men,1860,17661,0.002093916438257
+Baker,men,1870,24323,0.001852610842271
+Baker,men,1910,69276,0.0017795518609790002
+Baker,men,1940,139541,0.002681867677397
+Baker,men,1950,110668,0.0018219678836910002
+Baker,men,1960,108960,0.001253746742053
+Baker,men,2000,109810,0.000653155264844
+Baker,women,1900,4121,0.000138802013663
+Baker,women,1910,5036,0.000129364039088
+Baker,women,1920,4643,0.00011057799376900001
+Baker,women,1990,100474,0.000673753838549
+Bank Teller,men,1860,1004,0.00011903584757400001
+Bank Teller,men,1880,1396,7.6253805657e-05
+Bank Teller,men,1900,5029,0.000169384937324
+Bank Teller,men,1910,0,0.0
+Bank Teller,men,1970,41973,0.00038415069975700005
+Bank Teller,men,1980,55680,0.00043329782335200005
+Bank Teller,men,2000,53683,0.00031930911649800004
+Bank Teller,women,1860,0,0.0
+Bank Teller,women,1880,0,0.0
+Bank Teller,women,1910,0,0.0
+Bank Teller,women,1920,2222,5.2919298332000006e-05
+Bank Teller,women,1940,0,0.0
+Bank Teller,women,1950,32017,0.000527107616765
+Bank Teller,women,1980,583967,0.004544389906781
+Barber / Beautician,men,1860,8928,0.0010585179752420001
+Barber / Beautician,men,1910,177585,0.0045617777763160006
+Barber / Beautician,men,1940,218924,0.004207546164973
+Barber / Beautician,men,1950,199062,0.003277230733938
+Barber / Beautician,men,1960,232886,0.0026796995573590003
+Barber / Beautician,men,1970,227274,0.0020800863921270002
+Barber / Beautician,women,1860,100,1.1856160116e-05
+Barber / Beautician,women,1880,2990,0.00016332297916600002
+Barber / Beautician,women,1930,118798,0.002437873403124
+Barber / Beautician,women,1940,222479,0.004275870453842001
+Barber / Beautician,women,1970,640008,0.005857563696914
+Barber / Beautician,women,1980,636306,0.004951688304347
+Barber / Beautician,women,1990,806487,0.005408102713039001
+Bartender,men,1860,9528,0.0011296549359440002
+Bartender,men,1870,16476,0.0012549281025060002
+Bartender,men,1880,25639,0.001400480890583
+Bartender,men,1940,129349,0.0024859854967610004
+Bartender,men,1950,207898,0.0034227010435150004
+Bartender,men,1960,192736,0.002217714134328
+Bartender,men,1970,189712,0.001736306615025
+Bartender,men,1980,211294,0.001644274969242
+Bartender,women,1850,0,0.0
+Bartender,women,1870,0,0.0
+Bartender,women,1880,100,5.462306995e-06
+Bartender,women,1900,503,1.6941861895e-05
+Bartender,women,1910,252,6.4733395250000005e-06
+Bartender,women,1920,101,2.405422651e-06
+Bartender,women,1930,0,0.0
+Bartender,women,1970,61604,0.0005638200678500001
+Bartender,women,1980,192798,0.001500340404933
+Bartender,women,1990,215718,0.001446551650617
+Bill Collector,men,1850,1212,0.000224186961567
+Bill Collector,men,1900,21211,0.0007144211385120001
+Bill Collector,men,1910,31238,0.0008024372226060001
+Bill Collector,men,1920,29573,0.000704312515559
+Bill Collector,men,1930,36399,0.0007469498981490001
+Bill Collector,men,1960,31184,0.000358818267292
+Bill Collector,men,1980,40434,0.000314654529264
+Bill Collector,women,1860,0,0.0
+Bill Collector,women,1910,2016,5.1786716203000005e-05
+Bill Collector,women,1940,3309,6.359636339500001e-05
+Blacksmith,men,1850,96744,0.017895002813435
+Blacksmith,men,1910,239044,0.006140527672730001
+Blacksmith,men,1920,202217,0.0048160133892010005
+Blacksmith,men,1940,90238,0.001734303003941
+Blacksmith,men,1980,0,0.0
+Blacksmith,women,1870,201,1.5309574447e-05
+Blacksmith,women,1880,0,0.0
+Blacksmith,women,1900,200,6.736326797000001e-06
+Blacksmith,women,1910,504,1.2946679050000001e-05
+Blacksmith,women,1960,99,1.139142138e-06
+Blacksmith,women,1980,0,0.0
+Blaster,women,1850,0,0.0
+Blaster,women,1910,0,0.0
+Blaster,women,1920,0,0.0
+Blaster,women,1960,100,1.1506486250000001e-06
+Blaster,women,1990,537,3.600989423e-06
+Boarding House Keeper,men,1850,2124,0.000392882100964
+Boarding House Keeper,men,1860,4819,0.000571348356036
+Boarding House Keeper,men,1870,4924,0.00037504649045500005
+Boarding House Keeper,men,1980,0,0.0
+Boarding House Keeper,women,1850,910,0.00016832519391600002
+Boarding House Keeper,women,1910,141058,0.0036234774872400005
+Boarding House Keeper,women,1940,55217,0.001061227076936
+Boarding House Keeper,women,1990,0,0.0
+Boatman,men,1910,5291,0.000135914442179
+Boatman,men,1920,5850,0.00013932398525700002
+Boatman,men,1970,6510,5.9581660958000006e-05
+Boatman,men,1980,0,0.0
+Boatman,women,1850,304,5.6231713132e-05
+Boatman,women,1870,202,1.5385741484000003e-05
+Boatman,women,1900,0,0.0
+Boatman,women,1930,0,0.0
+Boatman,women,1940,1355,2.6042028528000003e-05
+Boatman,women,1970,100,9.152328872317398e-07
+Boatman,women,2000,0,0.0
+Boilermaker,men,1860,3917,0.000464405791781
+Boilermaker,men,1900,28436,0.000957770944073
+Boilermaker,men,1910,39803,0.001022453702906
+Boilermaker,men,1950,38374,0.0006317652398950001
+Boilermaker,men,1980,42092,0.000327556968041
+Boilermaker,men,1990,28061,0.00018817013818
+Boilermaker,women,1850,0,0.0
+Boilermaker,women,1860,0,0.0
+Boilermaker,women,1870,0,0.0
+Boilermaker,women,1910,252,6.4733395250000005e-06
+Boilermaker,women,1920,202,4.810845302e-06
+Boilermaker,women,2000,810,4.8179197200000005e-06
+Bookbinder,men,1870,5127,0.000390508398977
+Bookbinder,men,1880,6884,0.00037602521357200003
+Bookbinder,men,1900,13265,0.000446786874846
+Bookbinder,women,1850,0,0.0
+Bookbinder,women,1860,201,2.3830881835e-05
+Bookbinder,women,1870,702,5.3469260012e-05
+Bookbinder,women,1880,3490,0.000190634514143
+Bookbinder,women,1900,12966,0.000436716066284
+Bookbinder,women,1910,0,0.0
+Bookbinder,women,1940,0,0.0
+Bookbinder,women,1970,35459,0.00032453242948300004
+Bookbinder,women,2000,34600,0.00020580249670900001
+Bookkeeper,men,1850,2225,0.00041156434776200003
+Bookkeeper,men,1860,16847,0.0019974072949050002
+Bookkeeper,men,1870,30849,0.0023496769260870002
+Bookkeeper,men,1910,294208,0.007557572520283001
+Bookkeeper,men,1940,454109,0.008727615891495
+Bookkeeper,men,1970,337040,0.003084700923125
+Bookkeeper,men,2000,220113,0.001309242917864
+Bookkeeper,women,1870,1204,9.170511261300001e-05
+Bookkeeper,women,1880,2889,0.0001578060491
+Bookkeeper,women,1900,57988,0.0019531305916770003
+Bookkeeper,women,1920,283872,0.006760714246672001
+Bookkeeper,women,1960,1262258,0.014524154323888
+Bookkeeper,women,1980,2139251,0.016647500034201002
+Bootblack,men,1860,202,2.3949443436e-05
+Bootblack,men,1900,9535,0.000321154380072
+Bootblack,men,1920,15242,0.00036300447577700004
+Bootblack,men,1960,13752,0.00015823719894100002
+Bootblack,men,1980,0,0.0
+Bootblack,men,1990,0,0.0
+Bootblack,women,1880,0,0.0
+Bootblack,women,1910,0,0.0
+Bootblack,women,1960,399,4.591088014000001e-06
+Bootblack,women,1980,0,0.0
+Building Manager,men,1880,1696,9.264072664400001e-05
+Building Manager,men,1970,62713,0.0005739700005690001
+Building Manager,men,1980,133459,0.001038568502276
+Building Manager,men,2000,244612,0.0014549641712420002
+Building Manager,women,1880,0,0.0
+Building Manager,women,1910,0,0.0
+Building Manager,women,1920,6156,0.00014661170140900002
+Building Manager,women,1930,25781,0.000529056164295
+Bus Driver,men,1860,4514,0.000535187067679
+Bus Driver,men,1920,11098,0.000264310698869
+Bus Driver,men,1930,39423,0.0008090059022150001
+Bus Driver,men,1940,0,0.0
+Bus Driver,men,1950,155103,0.002553517590127
+Bus Driver,men,1960,181709,0.002090832110423
+Bus Driver,men,1970,196639,0.001799704797123
+Bus Driver,men,2000,317367,0.0018877144789900002
+Bus Driver,women,1870,0,0.0
+Bus Driver,women,1910,0,0.0
+Bus Driver,women,1920,201,4.787029237e-06
+Bus Driver,women,1950,5339,8.7897915666e-05
+Bus Driver,women,1970,83046,0.00076006430353
+Bus Driver,women,1980,216409,0.0016840795376050002
+Bus Driver,women,1990,251743,0.0016881264066110002
+Buyer - Farm,men,1870,12366,0.000941881580213
+Buyer - Farm,men,1880,23831,0.001301722380104
+Buyer - Farm,men,1910,0,0.0
+Buyer - Farm,men,1920,60344,0.0014371566780140002
+Buyer - Farm,men,1960,21507,0.000247469999828
+Buyer - Farm,men,2000,12935,7.6938014304e-05
+Buyer - Farm,women,1850,0,0.0
+Buyer - Farm,women,1860,0,0.0
+Buyer - Farm,women,1930,506,1.0383709675000002e-05
+Buyer - Farm,women,1950,166,2.7329188980000003e-06
+Buyer - Farm,women,1970,1103,1.0095018746e-05
+Buyer - Farm,women,1980,2223,1.7299228831e-05
+Buyer - Farm,women,2000,3870,2.3018949776e-05
+Buyer - Store,men,1880,99,5.407683925000001e-06
+Buyer - Store,men,1900,5429,0.000182857590919
+Buyer - Store,men,1910,0,0.0
+Buyer - Store,men,1940,53514,0.00102849676359
+Buyer - Store,men,1970,544178,0.004980496021079001
+Buyer - Store,men,1980,700449,0.005450844595354
+Buyer - Store,women,1850,0,0.0
+Buyer - Store,women,1860,0,0.0
+Buyer - Store,women,1870,0,0.0
+Buyer - Store,women,1880,0,0.0
+Buyer - Store,women,1900,604,2.0343706928000003e-05
+Buyer - Store,women,1910,0,0.0
+Buyer - Store,women,1930,10614,0.000217811649192
+Buyer - Store,women,1970,150434,0.0013768214415780002
+Buyer - Store,women,1980,232898,0.0018123957698110002
+Cabinet Maker,men,1860,35416,0.004198977667025
+Cabinet Maker,men,1880,36108,0.001972329809945
+Cabinet Maker,men,1900,36590,0.0012324109876090002
+Cabinet Maker,men,1920,53790,0.0012810661823930002
+Cabinet Maker,men,1980,78786,0.000613107081728
+Cabinet Maker,men,1990,75521,0.000506425181052
+Cabinet Maker,women,1870,100,7.6167037050000005e-06
+Cabinet Maker,women,1940,4667,8.969604955100001e-05
+Cabinet Maker,women,1970,6113,5.5948186396e-05
+Cabinet Maker,women,1980,8669,6.746154509e-05
+Cabinet Maker,women,2000,7648,4.5490679041000004e-05
+Car Washer,men,1850,0,0.0
+Car Washer,men,1870,0,0.0
+Car Washer,men,1910,0,0.0
+Car Washer,men,1940,54742,0.0010520979525440002
+Car Washer,men,1950,90099,0.0014833328907430002
+Car Washer,men,1970,0,0.0
+Car Washer,men,1980,0,0.0
+Car Washer,women,1880,0,0.0
+Car Washer,women,1900,0,0.0
+Car Washer,women,1930,506,1.0383709675000002e-05
+Car Washer,women,1940,482,9.263658856000001e-06
+Car Washer,women,1960,5875,6.7600606732e-05
+Car Washer,women,1980,0,0.0
+Carpenter,men,1870,352340,0.026836693835702002
+Carpenter,men,1940,741073,0.014242837053566002
+Carpenter,men,1950,973660,0.016029721777167
+Carpenter,men,1990,1604105,0.010756732101696
+Carpenter,women,1860,804,9.532352734e-05
+Carpenter,women,1880,798,4.3589209824000004e-05
+Carpenter,women,1930,506,1.0383709675000002e-05
+Carpenter,women,1950,5723,9.421984854100001e-05
+Carpenter,women,1960,3792,4.3632595868e-05
+Carpenter,women,1980,28434,0.00022127137767900002
+Carpenter,women,1990,31003,0.00020789846384600003
+Carpenter,women,2000,35826,0.000213094804829
+Cashier,men,1870,604,4.6004890380000003e-05
+Cashier,men,1910,0,0.0
+Cashier,men,1940,0,0.0
+Cashier,men,1960,131521,0.0015133445783920001
+Cashier,men,1970,185135,0.001694416405776
+Cashier,men,1980,390848,0.0030415515025430002
+Cashier,men,2000,976286,0.005806997002950001
+Cashier,women,1860,0,0.0
+Cashier,women,1930,79874,0.001639107562427
+Cashier,women,1950,197824,0.003256849085765
+Cashier,women,1980,2318015,0.018038628843356
+Cement / Concrete Finisher,men,1850,102,1.8867219537000003e-05
+Cement / Concrete Finisher,men,1860,101,1.1974721718e-05
+Cement / Concrete Finisher,men,1880,499,2.7256911907000003e-05
+Cement / Concrete Finisher,men,1940,30773,0.000591432726127
+Cement / Concrete Finisher,men,1950,36637,0.0006031683716590001
+Cement / Concrete Finisher,men,1980,85759,0.0006673704747280001
+Cement / Concrete Finisher,women,1860,0,0.0
+Cement / Concrete Finisher,women,1900,0,0.0
+Cement / Concrete Finisher,women,1920,0,0.0
+Cement / Concrete Finisher,women,1930,0,0.0
+Cement / Concrete Finisher,women,1940,101,1.941140133e-06
+Cement / Concrete Finisher,women,1950,175,2.8810892e-06
+Cement / Concrete Finisher,women,1960,299,3.440439389e-06
+Cement / Concrete Finisher,women,2000,1620,9.635839441000001e-06
+Chainman,men,1860,0,0.0
+Chainman,men,1880,0,0.0
+Chainman,men,1900,302,1.0171853464000001e-05
+Chainman,men,1930,3536,7.256284073300001e-05
+Chainman,men,1940,13526,0.00025995902426100004
+Chainman,women,1860,0,0.0
+Chainman,women,1880,0,0.0
+Chainman,women,1900,0,0.0
+Chainman,women,1910,0,0.0
+Chainman,women,1940,0,0.0
+Charwoman,men,1850,0,0.0
+Charwoman,men,1880,600,3.2773841973e-05
+Charwoman,men,1900,3520,0.00011855935163600001
+Charwoman,men,1920,16448,0.000391726651199
+Charwoman,men,1940,37062,0.000712302333075
+Charwoman,men,1950,50778,0.0008359768424300001
+Charwoman,men,2000,198452,0.001180402227656
+Charwoman,women,1850,0,0.0
+Charwoman,women,1870,100,7.6167037050000005e-06
+Charwoman,women,1880,100,5.462306995e-06
+Charwoman,women,1920,18771,0.000447051372182
+Charwoman,women,1930,29825,0.0006120437570340001
+Charwoman,women,1940,43528,0.0008365737400600001
+Charwoman,women,1950,76814,0.001264617062004
+Chemist,men,1850,809,0.000149642947118
+Chemist,men,1870,1104,8.4088408907e-05
+Chemist,men,1900,8036,0.00027066561072400003
+Chemist,men,1910,15115,0.000388271932252
+Chemist,men,1980,88543,0.000689035365895
+Chemist,men,1990,114710,0.0007692169399040001
+Chemist,women,1850,0,0.0
+Chemist,women,1940,1908,3.6670251241e-05
+Chemist,women,1950,7798,0.000128381334776
+Chemist,women,1960,13145,0.00015125276178600003
+Chemist,women,1970,19839,0.00018157305249700002
+Chemist,women,2000,39726,0.000236292196076
+Chiropractor,men,1850,0,0.0
+Chiropractor,men,1860,0,0.0
+Chiropractor,men,1900,100,3.368163398e-06
+Chiropractor,men,1920,3837,9.1382244689e-05
+Chiropractor,men,1940,9091,0.00017472183125500002
+Chiropractor,men,1950,12017,0.00019784027955900002
+Chiropractor,men,1960,13641,0.00015695997896700002
+Chiropractor,men,1970,14624,0.000133843657428
+Chiropractor,men,2000,46698,0.00027776199396800004
+Chiropractor,women,1870,0,0.0
+Chiropractor,women,1930,1011,2.0746898184000002e-05
+Chiropractor,women,1950,1932,3.1807224774e-05
+Chiropractor,women,1970,2205,2.0180885163000002e-05
+Chiropractor,women,1980,3324,2.5867132988e-05
+Chiropractor,women,2000,19954,0.00011868737050000001
+Clergyman,men,1870,45907,0.0034966001700500004
+Clergyman,men,1930,136996,0.002811317570451
+Clergyman,men,1950,168400,0.0027724309792680002
+Clergyman,men,1960,212391,0.0024438741216170003
+Clergyman,men,1970,230171,0.0021066006888700002
+Clergyman,men,1980,291038,0.002264837139238
+Clergyman,women,1850,101,1.8682246797e-05
+Clergyman,women,1880,898,4.9051516819000006e-05
+Clergyman,women,1900,1207,4.0653732223000005e-05
+Clergyman,women,1910,2267,5.8234367874000005e-05
+Clergyman,women,1950,8045,0.00013244778639000002
+Clergyman,women,1960,7764,8.9336359263e-05
+Clergyman,women,1970,8308,7.6037548271e-05
+Clerical Worker,men,1850,2929,0.000541785157121
+Clerical Worker,men,1860,8431,0.000999592859461
+Clerical Worker,men,1870,62494,0.0047599828136690005
+Clerical Worker,men,1900,245106,0.008255570580183001
+Clerical Worker,men,1930,1078763,0.022137473913494
+Clerical Worker,men,1950,1584096,0.02607955358988
+Clerical Worker,men,1960,2030615,0.023365243581267
+Clerical Worker,men,1990,2983145,0.020004233878402
+Clerical Worker,women,1850,0,0.0
+Clerical Worker,women,1870,2308,0.000175793521521
+Clerical Worker,women,1900,38400,0.001293374745126
+Clerical Worker,women,1910,121157,0.0031122634797140004
+Clerical Worker,women,1940,745669,0.014331168539261
+Clerical Worker,women,1950,1539068,0.025338241106896003
+Clerical Worker,women,2000,9244984,0.05498961818598801
+College President / Dean,men,1900,201,6.770008431e-06
+College President / Dean,men,1990,0,0.0
+College President / Dean,women,1850,0,0.0
+College President / Dean,women,1870,100,7.6167037050000005e-06
+College President / Dean,women,1900,0,0.0
+College President / Dean,women,1910,0,0.0
+College President / Dean,women,1970,15025,0.000137513741306
+College President / Dean,women,1980,0,0.0
+College President / Dean,women,1990,0,0.0
+College President / Dean,women,2000,0,0.0
+Constable,men,1920,5449,0.000129773742849
+Constable,men,1970,5110,4.6768400537e-05
+Constable,men,2000,0,0.0
+Constable,women,1850,0,0.0
+Constable,women,1920,202,4.810845302e-06
+Constable,women,1940,0,0.0
+Constable,women,1950,164,2.6999921650000003e-06
+Constable,women,1970,200,1.8304657740000002e-06
+Constable,women,1990,0,0.0
+Cook,men,1910,0,0.0
+Cook,men,1920,107994,0.002571992216052
+Cook,men,1930,170873,0.0035065130895480003
+Cook,men,1940,205345,0.003946568522621
+Cook,men,1980,906926,0.007057634011164
+Cook,men,1990,1481390,0.009933835608100001
+Cook,men,2000,2100285,0.012492598173426002
+Cook,women,1850,0,0.0
+Cook,women,1860,8032,0.000952286780594
+Cook,women,1870,37994,0.00289389040584
+Cook,women,1900,204394,0.0068843238972770004
+Cook,women,1950,254588,0.004191375642221
+Cook,women,1960,600691,0.006911842733396001
+Counter Worker,men,1860,0,0.0
+Counter Worker,men,1900,502,1.6908180261000003e-05
+Counter Worker,men,1940,0,0.0
+Counter Worker,women,1860,0,0.0
+Counter Worker,women,1910,0,0.0
+Counter Worker,women,1940,0,0.0
+Counter Worker,women,1950,49079,0.000808005582135
+Counter Worker,women,1960,210897,0.002426683431156
+Counter Worker,women,1970,217777,0.001993166724826
+Counter Worker,women,1980,270330,0.002103688947321
+Counter Worker,women,2000,208388,0.001239502042896
+Craftsman,men,1860,78049,0.009253614409692001
+Craftsman,men,1870,91556,0.006973549244541
+Craftsman,men,1940,0,0.0
+Craftsman,men,1970,904916,0.008282088833821
+Craftsman,men,1980,0,0.0
+Craftsman,men,2000,0,0.0
+Craftsman,women,1850,202,3.7364493594e-05
+Craftsman,women,1910,756,1.9420018576000002e-05
+Craftsman,women,1950,619,1.0190824086e-05
+Craftsman,women,1980,0,0.0
+Cranemen / Hoistmen,men,1860,0,0.0
+Cranemen / Hoistmen,men,1910,0,0.0
+Cranemen / Hoistmen,men,1930,51565,0.001058173892086
+Cranemen / Hoistmen,men,1950,109222,0.0017981618552120001
+Cranemen / Hoistmen,men,2000,97514,0.000580018053875
+Cranemen / Hoistmen,women,1870,0,0.0
+Cranemen / Hoistmen,women,1910,0,0.0
+Cranemen / Hoistmen,women,1920,202,4.810845302e-06
+Cranemen / Hoistmen,women,1930,0,0.0
+Cranemen / Hoistmen,women,1950,1405,2.3131030438000003e-05
+Cranemen / Hoistmen,women,1970,2404,2.2002198609e-05
+Cranemen / Hoistmen,women,1980,4400,3.4240488914e-05
+Cranemen / Hoistmen,women,1990,3169,2.1250531623e-05
+Cranemen / Hoistmen,women,2000,3609,2.1466508977000003e-05
+Creditor,men,1860,0,0.0
+Creditor,men,1930,18198,0.000373444167326
+Creditor,men,1970,46190,0.000422746070612
+Creditor,women,1850,0,0.0
+Creditor,women,1860,0,0.0
+Creditor,women,1870,0,0.0
+Creditor,women,1880,0,0.0
+Creditor,women,1910,0,0.0
+Creditor,women,1940,4308,8.2796353431e-05
+Creditor,women,1950,8548,0.000140728859921
+Creditor,women,1960,17638,0.000202951404518
+Creditor,women,1980,0,0.0
+Crossing Guard / Toll Collector,men,1850,1818,0.000336280442351
+Crossing Guard / Toll Collector,men,1870,2313,0.00017617435670600002
+Crossing Guard / Toll Collector,men,1880,4192,0.00022897990925200003
+Crossing Guard / Toll Collector,men,1900,4725,0.000159145720591
+Crossing Guard / Toll Collector,men,1960,20520,0.00023611309789700003
+Crossing Guard / Toll Collector,women,1860,402,4.766176367e-05
+Crossing Guard / Toll Collector,women,1880,697,3.8072279758e-05
+Crossing Guard / Toll Collector,women,1900,202,6.8036900650000005e-06
+Crossing Guard / Toll Collector,women,1910,0,0.0
+Crossing Guard / Toll Collector,women,1920,202,4.810845302e-06
+Crossing Guard / Toll Collector,women,1930,0,0.0
+Crossing Guard / Toll Collector,women,1950,229,3.7701110110000004e-06
+Crossing Guard / Toll Collector,women,1970,31948,0.000292398602812
+Crossing Guard / Toll Collector,women,1980,42251,0.00032879429479900003
+Crossing Guard / Toll Collector,women,1990,42603,0.000285685199989
+Dancer / Dance Teacher,men,1900,401,1.3506335229000001e-05
+Dancer / Dance Teacher,men,1910,0,0.0
+Dancer / Dance Teacher,men,1940,3362,6.4614981485e-05
+Dancer / Dance Teacher,men,1950,3270,5.383520963300001e-05
+Dancer / Dance Teacher,men,1970,1901,1.7398577186000002e-05
+Dancer / Dance Teacher,men,1990,6107,4.0952034277000004e-05
+Dancer / Dance Teacher,men,2000,4794,2.8514947087000003e-05
+Dancer / Dance Teacher,women,1860,100,1.1856160116e-05
+Dancer / Dance Teacher,women,1900,501,1.6874498627000002e-05
+Dancer / Dance Teacher,women,1910,0,0.0
+Dancer / Dance Teacher,women,1920,2825,6.728038604300001e-05
+Dancer / Dance Teacher,women,2000,29546,0.00017574105687100003
+Decorator,men,1850,0,0.0
+Decorator,men,1860,0,0.0
+Decorator,men,1920,7571,0.00018031143459500002
+Decorator,men,1930,20224,0.00041502004835700004
+Decorator,men,1940,27711,0.000532583507416
+Decorator,men,1950,30892,0.000508586329047
+Decorator,men,1990,0,0.0
+Decorator,men,2000,0,0.0
+Decorator,women,1850,0,0.0
+Decorator,women,1870,0,0.0
+Decorator,women,1900,100,3.368163398e-06
+Decorator,women,1940,6321,0.000121484621644
+Decorator,women,1950,11781,0.00019395492498000002
+Decorator,women,1960,40449,0.00046542586242000005
+Decorator,women,1970,66709,0.000610542706743
+Decorator,women,1980,0,0.0
+Decorator,women,2000,0,0.0
+Delivery Man,men,1850,1316,0.00024342412658600002
+Delivery Man,men,1860,2109,0.000250046416866
+Delivery Man,men,1870,3812,0.00029034874525
+Delivery Man,men,1930,236570,0.004854692090584
+Delivery Man,men,1940,409059,0.007861790514962
+Delivery Man,men,1980,769142,0.005985408664670001
+Delivery Man,men,1990,143502,0.0009622889836120001
+Delivery Man,women,1850,0,0.0
+Delivery Man,women,1870,101,7.692870742000001e-06
+Delivery Man,women,1880,398,2.1739981842000003e-05
+Delivery Man,women,1900,100,3.368163398e-06
+Delivery Man,women,1910,2520,6.4733395254e-05
+Delivery Man,women,1920,1211,2.8841255751000002e-05
+Delivery Man,women,1960,24218,0.000278664084058
+Delivery Man,women,1970,35857,0.000328175056374
+Delivery Man,women,1980,71026,0.00055271931037
+Demonstrator,men,1860,0,0.0
+Demonstrator,men,1870,0,0.0
+Demonstrator,men,1970,4512,4.1295307871000005e-05
+Demonstrator,men,1980,3161,2.4598678513e-05
+Demonstrator,men,2000,18049,0.00010735633708300002
+Demonstrator,women,1850,0,0.0
+Demonstrator,women,1870,0,0.0
+Demonstrator,women,1880,0,0.0
+Demonstrator,women,1910,2771,7.1181046924e-05
+Demonstrator,women,1960,52985,0.000609671174079
+Dentist,men,1850,2023,0.000374199854167
+Dentist,men,1860,5720,0.00067817235869
+Dentist,men,1870,7136,0.000543527976419
+Dentist,men,1920,56401,0.001343249930343
+Dentist,men,1930,69763,0.001431618059413
+Dentist,men,1970,90658,0.000829731830906
+Dentist,women,1850,0,0.0
+Dentist,women,1870,0,0.0
+Dentist,women,1920,807,1.9219565145e-05
+Dentist,women,1950,2037,3.3535878294000005e-05
+Dentist,women,1980,10409,8.100210207e-05
+Dentist,women,1990,22823,0.00015304540336
+Designer,men,1880,798,4.3589209824000004e-05
+Designer,men,1950,34062,0.0005607752019940001
+Designer,men,1970,94265,0.0008627442811480001
+Designer,men,1980,183331,0.001426668880262
+Designer,men,1990,294288,0.0019734226729190003
+Designer,men,2000,373242,0.002220061718979
+Designer,women,1850,0,0.0
+Designer,women,1940,8941,0.00017183894986800001
+Designer,women,1950,11044,0.000181821423604
+Disabled,men,1910,0,0.0
+Disabled,men,1950,0,0.0
+Disabled,men,1960,0,0.0
+Disabled,men,1970,0,0.0
+Disabled,men,1990,0,0.0
+Disabled,women,1860,1305,0.00015472288952600002
+Disabled,women,1910,0,0.0
+Disabled,women,1960,0,0.0
+Dispatcher,men,1860,0,0.0
+Dispatcher,men,1910,0,0.0
+Dispatcher,men,1940,0,0.0
+Dispatcher,men,1960,54589,0.0006281275780280001
+Dispatcher,women,1850,0,0.0
+Dispatcher,women,1910,0,0.0
+Dispatcher,women,1960,10561,0.00012152000131
+Dispatcher,women,2000,163762,0.000974064406533
+Doctor Office Attendant,men,1880,0,0.0
+Doctor Office Attendant,men,1910,0,0.0
+Doctor Office Attendant,men,1990,62365,0.00041820429306200005
+Doctor Office Attendant,women,1860,0,0.0
+Doctor Office Attendant,women,1920,11105,0.00026447741133
+Doctor Office Attendant,women,1950,40013,0.0006587486981790001
+Doctor Office Attendant,women,1980,520895,0.004053568062053
+Doctor Office Attendant,women,1990,442489,0.0029672219904220004
+Draftsman,men,1860,302,3.5805603553000005e-05
+Draftsman,men,1900,12362,0.00041637235935500005
+Draftsman,men,1910,32998,0.0008476478478630001
+Draftsman,men,1930,80877,0.0016596902912880001
+Draftsman,men,1950,112090,0.001845378791367
+Draftsman,men,1960,222058,0.002555107324219
+Draftsman,women,1850,0,0.0
+Draftsman,women,1870,0,0.0
+Draftsman,women,1910,252,6.4733395250000005e-06
+Draftsman,women,1920,1514,3.6057523705000004e-05
+Draftsman,women,1950,6803,0.00011200028475000001
+Draftsman,women,1970,32359,0.000296160209979
+Draftsman,women,1990,71277,0.000477965964829
+Dressmaker / Seamstress,men,1860,1910,0.00022645265823400003
+Dressmaker / Seamstress,men,1870,1706,0.000129940965214
+Dressmaker / Seamstress,men,1880,998,5.451382381500001e-05
+Dressmaker / Seamstress,men,1910,4282,0.00010999539622200001
+Dressmaker / Seamstress,men,1920,8171,0.00019460107410900003
+Dressmaker / Seamstress,men,1930,5053,0.00010369344859300001
+Dressmaker / Seamstress,men,1970,6409,5.8657275742000005e-05
+Dressmaker / Seamstress,men,2000,35316,0.00021006129982
+Dressmaker / Seamstress,women,1860,131138,0.015547931254189
+Dressmaker / Seamstress,women,1880,233469,0.012752793519387
+Dressmaker / Seamstress,women,1900,453625,0.01527883121766
+Dressmaker / Seamstress,women,1950,143321,0.0023595462017800004
+Dressmaker / Seamstress,women,1960,186323,0.002143923037992
+Dressmaker / Seamstress,women,1990,125498,0.000841558604516
+Dressmaker / Seamstress,women,2000,115374,0.000686250209691
+Dyer,men,1850,2326,0.00043024659455900003
+Dyer,men,1880,5188,0.00028338448692700005
+Dyer,men,1960,21118,0.00024299397667600003
+Dyer,men,1990,0,0.0
+Dyer,men,2000,0,0.0
+Dyer,women,1850,0,0.0
+Dyer,women,1870,202,1.5385741484000003e-05
+Dyer,women,1970,3107,2.8436285806e-05
+Dyer,women,2000,0,0.0
+Economist,men,1910,0,0.0
+Economist,men,1930,1011,2.0746898184000002e-05
+Economist,men,1950,6678,0.00010994236389200001
+Economist,men,2000,71392,0.00042464311690900005
+Economist,women,1860,0,0.0
+Economist,women,1900,0,0.0
+Economist,women,1920,100,2.3816065850000003e-06
+Economist,women,1930,0,0.0
+Economist,women,1950,3251,5.3522405662000004e-05
+Economist,women,2000,64767,0.000385237292033
+Editor / Reporter,men,1860,3611,0.000428125941823
+Editor / Reporter,men,1940,47417,0.000911317244817
+Editor / Reporter,men,1950,66138,0.001088854157404
+Editor / Reporter,men,1990,221291,0.001483922812731
+Editor / Reporter,men,2000,239429,0.0014241354330790002
+Editor / Reporter,women,1880,400,2.1849227982000002e-05
+Editor / Reporter,women,1940,15064,0.000289518168081
+Editor / Reporter,women,1950,25334,0.000417082936037
+Editor / Reporter,women,1960,69526,0.000799999963179
+Editor / Reporter,women,1970,117199,0.0010726437915060001
+Editor / Reporter,women,2000,318909,0.001896886370606
+Electrician,men,1850,0,0.0
+Electrician,men,1900,46435,0.001564006674217
+Electrician,men,1920,206165,0.004910039217201
+Electrician,men,1960,384469,0.0044238872629450005
+Electrician,men,1970,494793,0.00452850825972
+Electrician,men,1980,698214,0.005433451983371001
+Electrician,men,1990,777440,0.005213320702287001
+Electrician,women,1930,0,0.0
+Electrician,women,1940,1898,3.6478059148e-05
+Electrician,women,1970,13323,0.000121936477565
+Electrician,women,1990,21758,0.000145903776291
+Electrotyper,men,1860,100,1.1856160116e-05
+Electrotyper,men,1870,100,7.6167037050000005e-06
+Electrotyper,men,1880,999,5.4568446885e-05
+Electrotyper,men,1940,9311,0.00017895005728900003
+Electrotyper,men,1960,9759,0.000112291799336
+Electrotyper,men,1980,0,0.0
+Electrotyper,men,1990,0,0.0
+Electrotyper,men,2000,0,0.0
+Electrotyper,women,1850,0,0.0
+Electrotyper,women,1900,100,3.368163398e-06
+Electrotyper,women,1960,298,3.4289329030000004e-06
+Elevator Operator,men,1850,0,0.0
+Elevator Operator,men,1880,0,0.0
+Elevator Operator,men,1910,18893,0.00048532064942300004
+Elevator Operator,men,1940,72757,0.0013983320071110001
+Elevator Operator,men,1950,67776,0.0011158211523210001
+Elevator Operator,men,1990,11416,7.655287756900001e-05
+Elevator Operator,men,2000,0,0.0
+Elevator Operator,women,1880,0,0.0
+Elevator Operator,women,1900,0,0.0
+Elevator Operator,women,1920,6156,0.00014661170140900002
+Elevator Operator,women,1960,45326,0.000521542995872
+Elevator Operator,women,1980,7664,5.9640706145e-05
+Elevator Operator,women,2000,0,0.0
+Engineer,men,1850,0,0.0
+Engineer,men,1870,101,7.692870742000001e-06
+Engineer,men,1900,1006,3.3883723791e-05
+Engineer,men,1920,9888,0.00023549325918400003
+Engineer,women,1850,0,0.0
+Engineer,women,1860,0,0.0
+Engineer,women,1930,0,0.0
+Engineer,women,1950,333,5.482301164e-06
+Engineer,women,1970,4508,4.1258698556e-05
+Engineer,women,1980,13670,0.00010637897351300001
+Engineer,women,2000,49325,0.000293387518791
+Engineer - Aeuronautical,men,1880,0,0.0
+Engineer - Aeuronautical,men,1900,0,0.0
+Engineer - Aeuronautical,men,1940,0,0.0
+Engineer - Aeuronautical,men,1970,70109,0.000641660624909
+Engineer - Aeuronautical,men,2000,117501,0.000698901709994
+Engineer - Aeuronautical,women,1870,0,0.0
+Engineer - Aeuronautical,women,1880,0,0.0
+Engineer - Aeuronautical,women,1900,0,0.0
+Engineer - Aeuronautical,women,1910,0,0.0
+Engineer - Aeuronautical,women,1920,0,0.0
+Engineer - Aeuronautical,women,1970,2003,1.8332114731000003e-05
+Engineer - Aeuronautical,women,1980,3140,2.4435257997e-05
+Engineer - Chemical,men,1860,0,0.0
+Engineer - Chemical,men,1900,100,3.368163398e-06
+Engineer - Chemical,men,1930,7075,0.000145187244962
+Engineer - Chemical,men,1940,11561,0.00022219327809300002
+Engineer - Chemical,men,1960,42658,0.000490843690551
+Engineer - Chemical,men,1980,59210,0.000460768033776
+Engineer - Chemical,men,1990,65561,0.000439635880019
+Engineer - Chemical,women,1870,0,0.0
+Engineer - Chemical,women,1920,0,0.0
+Engineer - Chemical,women,1930,0,0.0
+Engineer - Chemical,women,1960,897,1.0321318168000001e-05
+Engineer - Civil,men,1860,2507,0.00029723393413200004
+Engineer - Civil,men,1920,68401,0.0016290427206150002
+Engineer - Civil,men,1930,85930,0.0017633837398820002
+Engineer - Civil,men,1990,259854,0.0017425167701320002
+Engineer - Civil,women,1860,0,0.0
+Engineer - Civil,women,1920,0,0.0
+Engineer - Civil,women,1940,303,5.823420401000001e-06
+Engineer - Civil,women,1950,4171,6.866870317400001e-05
+Engineer - Civil,women,1960,1194,1.3738744585000001e-05
+Engineer - Civil,women,1990,19468,0.00013054760165600001
+Engineer - Electrical,men,1860,0,0.0
+Engineer - Electrical,men,1880,0,0.0
+Engineer - Electrical,men,1910,0,0.0
+Engineer - Electrical,men,1920,29464,0.0007017165643810001
+Engineer - Electrical,men,1960,183872,0.002115720640187
+Engineer - Electrical,men,1970,301011,0.0027549516661850002
+Engineer - Electrical,men,1980,325825,0.002535547113753
+Engineer - Electrical,men,2000,377014,0.002242497759949
+Engineer - Electrical,women,1880,0,0.0
+Engineer - Electrical,women,1910,0,0.0
+Engineer - Electrical,women,1970,6709,6.140297440400001e-05
+Engineer - Electrical,women,1990,50213,0.00033671598119900005
+Engineer - Industrial,men,1850,0,0.0
+Engineer - Industrial,men,1860,0,0.0
+Engineer - Industrial,men,1880,0,0.0
+Engineer - Industrial,men,1900,0,0.0
+Engineer - Industrial,men,1920,3331,7.9331315366e-05
+Engineer - Industrial,men,1970,187121,0.001712592930916
+Engineer - Industrial,men,1990,390793,0.0026205613773520003
+Engineer - Industrial,women,1860,0,0.0
+Engineer - Industrial,women,1930,0,0.0
+Engineer - Industrial,women,1960,2594,2.9847825338e-05
+Engineer - Industrial,women,1980,56732,0.000441484412974
+Engineer - Mechanical,men,1920,26647,0.0006346267068640001
+Engineer - Mechanical,men,1930,43477,0.0008921987066080001
+Engineer - Mechanical,men,1940,81157,0.001559773364778
+Engineer - Mechanical,men,1960,167238,0.0019243217478660001
+Engineer - Mechanical,men,1990,215965,0.0014482079716370002
+Engineer - Mechanical,women,1860,0,0.0
+Engineer - Mechanical,women,1870,0,0.0
+Engineer - Mechanical,women,1900,101,3.401845032e-06
+Engineer - Mechanical,women,1910,0,0.0
+Engineer - Mechanical,women,1920,0,0.0
+Engineer - Mechanical,women,1940,202,3.882280267000001e-06
+Engineer - Mechanical,women,1950,746,1.2281671677000001e-05
+Engineer - Mechanical,women,1960,599,6.8923852650000005e-06
+Engineer - Mechanical,women,1990,11152,7.4782558746e-05
+Engineer - Metallurgical,men,1860,0,0.0
+Engineer - Metallurgical,men,1870,0,0.0
+Engineer - Metallurgical,men,1920,1108,2.6388200968000002e-05
+Engineer - Metallurgical,men,1970,15622,0.00014297768164300002
+Engineer - Metallurgical,women,1910,0,0.0
+Engineer - Metallurgical,women,1960,700,8.054540376e-06
+Engineer - Metallurgical,women,1980,1380,1.0739062432000001e-05
+Engineer - Mining,men,1850,0,0.0
+Engineer - Mining,men,1860,100,1.1856160116e-05
+Engineer - Mining,men,1870,100,7.6167037050000005e-06
+Engineer - Mining,men,1880,999,5.4568446885e-05
+Engineer - Mining,men,1900,3417,0.00011509014333500001
+Engineer - Mining,men,1920,6256,0.00014899330799500002
+Engineer - Mining,men,1930,8091,0.000166036748974
+Engineer - Mining,men,1960,12947,0.000148974477508
+Engineer - Mining,men,2000,23729,0.000141141255618
+Engineer - Mining,women,1920,0,0.0
+Engineer - Mining,women,1940,0,0.0
+Engraver,men,1870,3516,0.00026780330228200005
+Engraver,men,1900,9368,0.00031552954719600004
+Engraver,men,1910,13348,0.000342881492008
+Engraver,men,1920,10088,0.00024025647235500003
+Engraver,men,1930,13141,0.000269668634071
+Engraver,men,1940,8127,0.000156194513542
+Engraver,men,1970,7511,6.8743142159e-05
+Engraver,men,1980,10670,8.3033185617e-05
+Engraver,men,1990,13165,8.8281239768e-05
+Engraver,women,1910,252,6.4733395250000005e-06
+Engraver,women,1940,808,1.552912107e-05
+Engraver,women,1970,3504,3.2069760368e-05
+Engraver,women,1990,7785,5.2204288005000006e-05
+Engraver,women,2000,6674,3.9697279278e-05
+Entertainer,men,1870,604,4.6004890380000003e-05
+Entertainer,men,1880,3593,0.00019626069034900002
+Entertainer,men,1960,10860,0.0001249604407
+Entertainer,men,1970,55995,0.0005124846552050001
+Entertainer,women,1850,0,0.0
+Entertainer,women,1860,0,0.0
+Entertainer,women,1870,101,7.692870742000001e-06
+Entertainer,women,1980,48109,0.00037438083663100005
+Farm Advisor,men,1860,100,1.1856160116e-05
+Farm Advisor,men,1880,0,0.0
+Farm Advisor,men,1900,0,0.0
+Farm Advisor,men,1910,0,0.0
+Farm Advisor,men,1920,3127,7.4472837931e-05
+Farm Advisor,men,1930,4549,9.3350781248e-05
+Farm Advisor,men,1940,7677,0.000147545869381
+Farm Advisor,men,1950,6357,0.00010465762313
+Farm Advisor,women,1850,0,0.0
+Farm Advisor,women,1860,0,0.0
+Farm Advisor,women,1870,0,0.0
+Farm Advisor,women,1880,0,0.0
+Farm Advisor,women,1920,202,4.810845302e-06
+Farm Advisor,women,1930,505,1.0363188509e-05
+Farm Advisor,women,1940,4520,8.687082579100001e-05
+Farm Advisor,women,1960,10762,0.000123832805047
+Farm Advisor,women,1990,0,0.0
+Farm Foreman,men,1870,2810,0.00021402937412200003
+Farm Foreman,men,1900,4022,0.00013546753189800002
+Farm Foreman,men,1910,51894,0.001333045560853
+Farm Foreman,men,1920,15337,0.00036526700203300003
+Farm Foreman,men,1930,20723,0.00042526010987500005
+Farm Foreman,men,1940,24110,0.000463375134921
+Farm Foreman,men,1980,50749,0.00039492512998000003
+Farm Foreman,men,1990,42815,0.000287106819649
+Farm Foreman,women,1910,5794,0.00014883543337500002
+Farm Foreman,women,1950,420,6.914614081e-06
+Farm Foreman,women,1960,1495,1.7202196947e-05
+Farm Foreman,women,1970,4011,3.6709991106e-05
+Farm Foreman,women,1980,12963,0.000100877149499
+Farm Foreman,women,2000,11769,7.0002589126e-05
+Farm Laborer,men,1850,296047,0.054760624926704006
+Farm Laborer,men,1900,3964960,0.133546331495786
+Farm Laborer,men,1970,1407937,0.012885902455503001
+Farm Laborer,men,1980,995680,0.007748311364142
+Farm Laborer,women,1850,1313,0.000242869208364
+Farm Laborer,women,1900,677490,0.022818970210312
+Farm Laborer,women,1920,819956,0.019528126095018
+Farm Laborer,women,1930,654160,0.013424125535684001
+Farm Laborer,women,1940,392640,0.007546230318352
+Farm Manager,men,1870,1710,0.000130245633362
+Farm Manager,men,1900,8940,0.00030111380784900003
+Farm Manager,men,1910,0,0.0
+Farm Manager,men,1920,80524,0.0019177648869880002
+Farm Manager,men,1960,26102,0.00030034230415800005
+Farm Manager,men,1980,145958,0.001135834836581
+Farm Manager,men,2000,208086,0.001237705732086
+Farm Manager,women,1850,0,0.0
+Farm Manager,women,1870,100,7.6167037050000005e-06
+Farm Manager,women,1880,400,2.1849227982000002e-05
+Farm Manager,women,1920,14731,0.00035083446612400003
+Farm Manager,women,1960,997,1.1471966793e-05
+Farm Manager,women,1980,18873,0.000146868351654
+Farmer,men,1850,2415878,0.44687157453606
+Farmer,men,1860,2586005,0.306600893432801
+Farmer,men,1900,5535233,0.18643569194252102
+Farmer,men,1960,2766741,0.031835467280247005
+Farmer,men,2000,634832,0.0037760118667860003
+Farmer,women,1850,17583,0.003252375697393
+Farmer,women,1860,99747,0.011826164031872002
+Farmer,women,1870,46126,0.003513280751165
+Farmer,women,1880,95948,0.005240974316068001
+Farmer,women,1980,181370,0.0014114085169070001
+Farmer,women,1990,157681,0.00105736985704
+Farmer,women,2000,117671,0.00069991287833
+Fireman,men,1850,1718,0.000317783168294
+Fireman,men,1860,3811,0.00045183826205700005
+Fireman,men,1870,6031,0.00045936340047400006
+Fireman,men,1880,16261,0.0008882257405420001
+Fireman,men,1910,139785,0.0035907768474940003
+Fireman,men,1940,199221,0.0038288700851980004
+Fireman,men,1970,292747,0.002679316820384
+Fireman,men,1980,404958,0.0031513545249480003
+Fireman,men,1990,382977,0.002568149211
+Fireman,men,2000,373490,0.00222153683514
+Fireman,women,1870,0,0.0
+Fireman,women,1880,99,5.407683925000001e-06
+Fireman,women,1910,252,6.4733395250000005e-06
+Fireman,women,1920,606,1.4432535908e-05
+Fireman,women,1930,1516,3.1110086694e-05
+Fireman,women,1950,3969,6.5343103068e-05
+Fireman,women,1960,1396,1.6063054808e-05
+Fireman,women,1990,15924,0.00010678241261400001
+Fisherman,men,1860,18666,0.002213070847433
+Fisherman,men,1880,34303,0.0018737351686750003
+Fisherman,men,1920,51958,0.001237435149745
+Fisherman,men,1940,66581,0.001279634170808
+Fisherman,men,1970,47863,0.00043805791681500005
+Fisherman,men,1980,72464,0.0005639097247010001
+Fisherman,men,2000,68818,0.000409332838685
+Fisherman,women,1860,0,0.0
+Fisherman,women,1870,0,0.0
+Fisherman,women,1880,599,3.2719218903000005e-05
+Fisherman,women,1910,0,0.0
+Fisherman,women,1920,404,9.621690605e-06
+Fisherman,women,1940,3039,5.8407176898000004e-05
+Fisherman,women,1960,1098,1.2634121905000002e-05
+Fisherman,women,1970,3008,2.7530205247e-05
+Fisherman,women,1980,7263,5.652015249600001e-05
+Fisherman,women,2000,5504,3.2738061904e-05
+Floor Manager,men,1880,0,0.0
+Floor Manager,men,1920,3533,8.4142160669e-05
+Floor Manager,men,1940,7505,0.000144240165391
+Floor Manager,men,1980,0,0.0
+Floor Manager,men,1990,0,0.0
+Floor Manager,women,1850,0,0.0
+Floor Manager,women,1900,101,3.401845032e-06
+Floor Manager,women,1910,4030,0.000103522056697
+Floor Manager,women,1940,3596,6.9112276448e-05
+Floor Manager,women,1950,5334,8.7815598832e-05
+Floor Manager,women,1960,7976,9.1775734348e-05
+Floor Manager,women,2000,0,0.0
+Foremen,men,1850,2427,0.00044892884135600003
+Foremen,men,1860,9835,0.0011660533475030001
+Foremen,men,1870,10358,0.0007889381698080001
+Foremen,men,1900,131261,0.004421084958856
+Foremen,men,1930,519696,0.010664767555939
+Foremen,men,1950,790386,0.013012414679218001
+Foremen,men,1970,1664520,0.015234234454549002
+Foremen,women,1850,0,0.0
+Foremen,women,1860,101,1.1974721718e-05
+Foremen,women,1910,20403,0.0005241093108660001
+Foremen,women,1920,39854,0.0009491654886240001
+Foremen,women,1970,170726,0.001562540499055
+Forgemen,men,1850,1010,0.00018682246797200003
+Forgemen,men,1910,7558,0.00019414881005300002
+Forgemen,men,1930,6069,0.000124542952604
+Forgemen,men,1960,11543,0.00013281937081
+Forgemen,men,1970,17428,0.000159506787586
+Forgemen,women,1860,0,0.0
+Forgemen,women,1880,0,0.0
+Forgemen,women,1910,0,0.0
+Forgemen,women,1930,0,0.0
+Forgemen,women,1950,339,5.581081365000001e-06
+Forgemen,women,1960,997,1.1471966793e-05
+Forrester,men,1850,0,0.0
+Forrester,men,1870,100,7.6167037050000005e-06
+Forrester,men,1880,0,0.0
+Forrester,men,1910,4284,0.00011004677193300001
+Forrester,men,1920,7266,0.000173047534509
+Forrester,men,1930,12134,0.000249003820548
+Forrester,men,1980,59767,0.00046510256839600003
+Forrester,men,1990,52735,0.000353627890557
+Forrester,men,2000,46628,0.000277345630536
+Forrester,women,1870,0,0.0
+Forrester,women,1990,9165,6.145822730500001e-05
+Funeral Director,men,1860,601,7.125552230200001e-05
+Funeral Director,men,1880,5784,0.000315939836621
+Funeral Director,men,1910,16372,0.00042056156631300004
+Funeral Director,men,1920,22005,0.0005240725291610001
+Funeral Director,men,1940,34865,0.0006700777303620001
+Funeral Director,men,1950,35287,0.000580942826398
+Funeral Director,men,1980,42362,0.00032965808895200004
+Funeral Director,men,1990,46564,0.00031224668808
+Funeral Director,men,2000,44421,0.00026421828630900004
+Funeral Director,women,1860,0,0.0
+Funeral Director,women,1920,806,1.9195749079000002e-05
+Funeral Director,women,1950,4118,6.779614473000001e-05
+Funeral Director,women,1960,2591,2.9813305879000003e-05
+Funeral Director,women,1970,4205,3.8485542908000005e-05
+Funeral Director,women,1990,7353,4.9307402659e-05
+Funeral Director,women,2000,9932,5.9076023043000005e-05
+Furnaceman,men,1860,7528,0.0008925317336050001
+Furnaceman,men,1920,28262,0.000673089653222
+Furnaceman,men,1970,79432,0.0007269877869850001
+Furnaceman,men,1980,0,0.0
+Furnaceman,men,1990,0,0.0
+Furnaceman,men,2000,0,0.0
+Furnaceman,women,1860,0,0.0
+Furnaceman,women,1910,504,1.2946679050000001e-05
+Furnaceman,women,1920,202,4.810845302e-06
+Furnaceman,women,1940,101,1.941140133e-06
+Furnaceman,women,1980,0,0.0
+Furrier,men,1850,202,3.7364493594e-05
+Furrier,men,1860,301,3.5687041952000005e-05
+Furrier,men,1880,997,5.4459200745000004e-05
+Furrier,men,1910,0,0.0
+Furrier,men,1920,7469,0.00017788219587800002
+Furrier,men,1960,4085,4.700399634e-05
+Furrier,men,1990,7218,4.8402125989e-05
+Furrier,women,1850,0,0.0
+Furrier,women,1880,796,4.3479963684000006e-05
+Furrier,women,1900,903,3.041451549e-05
+Furrier,women,1920,1514,3.6057523705000004e-05
+Furrier,women,1930,1010,2.0726377019000002e-05
+Furrier,women,1970,802,7.3401677550000005e-06
+Furrier,women,1980,8922,6.9430373203e-05
+Furrier,women,2000,0,0.0
+Gardener / Groundskeeper,men,1850,8596,0.001590025677915
+Gardener / Groundskeeper,men,1860,18751,0.0022231485835320004
+Gardener / Groundskeeper,men,1870,31048,0.002364834166461
+Gardener / Groundskeeper,men,1880,41906,0.002289034369545
+Gardener / Groundskeeper,men,1920,39958,0.000951642359473
+Gardener / Groundskeeper,men,1970,543926,0.004978189634204
+Gardener / Groundskeeper,men,1980,570275,0.004437839730823
+Gardener / Groundskeeper,men,1990,924326,0.006198301954443
+Gardener / Groundskeeper,men,2000,1267931,0.007541715764589001
+Gardener / Groundskeeper,women,1850,0,0.0
+Gardener / Groundskeeper,women,1900,905,3.0481878758000003e-05
+Gardener / Groundskeeper,women,1920,909,2.1648803863000003e-05
+Gardener / Groundskeeper,women,1930,1011,2.0746898184000002e-05
+Gardener / Groundskeeper,women,1940,2518,4.8393968881e-05
+Gardener / Groundskeeper,women,1960,6477,7.4527511456e-05
+Gardener / Groundskeeper,women,1990,86456,0.0005797525913720001
+Glazier,men,1870,904,6.885500149700001e-05
+Glazier,men,1880,696,3.8017656688000004e-05
+Glazier,men,1940,12949,0.000248869540526
+Glazier,men,1950,14297,0.000235376756001
+Glazier,women,1850,0,0.0
+Glazier,women,1860,0,0.0
+Glazier,women,1870,0,0.0
+Glazier,women,1900,101,3.401845032e-06
+Glazier,women,1920,202,4.810845302e-06
+Glazier,women,1940,303,5.823420401000001e-06
+Glazier,women,1970,1504,1.3765102623e-05
+Glazier,women,1980,2142,1.6668892557e-05
+Glazier,women,1990,2971,1.9922792506000003e-05
+Glazier,women,2000,2671,1.588723898e-05
+Hospital Attendant,men,1850,101,1.8682246797e-05
+Hospital Attendant,men,1860,200,2.3712320233e-05
+Hospital Attendant,men,1870,403,3.0695315932e-05
+Hospital Attendant,men,1880,1495,8.166148958300001e-05
+Hospital Attendant,men,1930,24262,0.000497884514104
+Hospital Attendant,men,1940,65725,0.001263182527693
+Hospital Attendant,men,1960,124009,0.0014269078536640002
+Hospital Attendant,men,2000,329525,0.0019600308591920003
+Hospital Attendant,women,1930,10616,0.000217852691523
+Hospital Attendant,women,1990,2153464,0.014440597927596001
+Household Worker,men,1850,14966,0.0027683020353290004
+Household Worker,men,1870,79495,0.006054898610629001
+Household Worker,men,1880,200507,0.010952307887522
+Household Worker,men,1920,108884,0.0025931885146640004
+Household Worker,men,1960,114267,0.0013148116645940002
+Household Worker,men,1990,62976,0.000422301508215
+Household Worker,women,1860,616191,0.073056591586347
+Household Worker,women,1870,869232,0.06620682595276
+Household Worker,women,1940,2259463,0.043425092180612
+Household Worker,women,1970,2152078,0.019696525614879
+Huckster,men,1850,11322,0.002094261368702
+Huckster,men,1860,21079,0.002499159991055
+Huckster,men,1900,73066,0.0024609822689430003
+Huckster,women,1860,1403,0.000166341926441
+Huckster,women,1910,0,0.0
+Huckster,women,1920,1514,3.6057523705000004e-05
+Huckster,women,1930,3540,7.2644925394e-05
+Huckster,women,1940,3755,7.2168130718e-05
+Huckster,women,1950,3572,5.8807146424e-05
+Huckster,women,1960,49318,0.000567476888992
+Huckster,women,1980,281812,0.0021930410595280003
+Human Resources,men,1850,0,0.0
+Human Resources,men,1880,0,0.0
+Human Resources,men,1910,0,0.0
+Human Resources,men,1920,1917,4.5655398245e-05
+Human Resources,men,1970,231098,0.002115084897734
+Human Resources,women,1850,0,0.0
+Human Resources,women,1880,0,0.0
+Human Resources,women,1900,0,0.0
+Human Resources,women,1940,0,0.0
+Human Resources,women,1960,45217,0.000520288788871
+Inmate,men,1850,303,5.6046740391000006e-05
+Inmate,men,1860,1303,0.00015448576632400002
+Inmate,men,1910,25692,0.000659972377335
+Inmate,men,1950,0,0.0
+Inmate,men,2000,0,0.0
+Inmate,women,1850,0,0.0
+Inmate,women,1860,2305,0.000273284490696
+Inmate,women,1920,17355,0.00041332782293000003
+Inmate,women,1940,0,0.0
+Inmate,women,1950,0,0.0
+Inmate,women,1970,0,0.0
+Inmate,women,1980,0,0.0
+Inmate,women,2000,0,0.0
+Inspector,men,1860,1808,0.000214359374914
+Inspector,men,1870,5325,0.000405589472314
+Inspector,men,1900,40907,0.001377814601533
+Inspector,men,1920,118660,0.0028260143744720002
+Inspector,men,1930,123842,0.0025413821612300003
+Inspector,men,1960,212526,0.002445427497261
+Inspector,men,2000,161302,0.0009594322059
+Inspector,women,1900,1405,4.7322695752000004e-05
+Inspector,women,1940,8597,0.000165227541887
+Inspector,women,1980,37570,0.00029236708375200005
+Insulation Worker,men,1850,0,0.0
+Insulation Worker,men,1880,0,0.0
+Insulation Worker,men,1900,202,6.8036900650000005e-06
+Insulation Worker,men,1910,0,0.0
+Insulation Worker,men,1930,1517,3.1130607859e-05
+Insulation Worker,men,1950,17794,0.00029294914991100004
+Insulation Worker,men,1970,29951,0.000274121402054
+Insulation Worker,men,1980,60958,0.00047437084619
+Insulation Worker,men,1990,86239,0.000578297442946
+Insulation Worker,men,2000,77376,0.00046023624235100004
+Insulation Worker,women,1850,0,0.0
+Insulation Worker,women,1860,0,0.0
+Insulation Worker,women,1870,0,0.0
+Insulation Worker,women,1880,0,0.0
+Insulation Worker,women,1910,0,0.0
+Insulation Worker,women,1950,1610,2.6506020645000002e-05
+Insurance Agent,men,1850,606,0.00011209348078300001
+Insurance Agent,men,1870,12458,0.000948888947622
+Insurance Agent,men,1950,288469,0.004749170974814
+Insurance Agent,men,1990,605552,0.004060682210732
+Insurance Agent,women,1860,0,0.0
+Insurance Agent,women,1920,5653,0.00013463222028300002
+Insurance Agent,women,1940,15793,0.00030352897162200005
+Insurance Agent,women,1960,65148,0.0007496245663660001
+Insurance Agent,women,2000,752326,0.004474871940437
+Janitor,men,1870,3016,0.00022971978375500003
+Janitor,men,1880,7480,0.00040858056326500004
+Janitor,men,1900,48751,0.0016420133385330001
+Janitor,men,1990,2288548,0.015346437881480001
+Janitor,women,1860,100,1.1856160116e-05
+Janitor,women,1940,41564,0.0007988272131010001
+Janitor,women,1950,62893,0.0010354305319420002
+Janitor,women,2000,953749,0.005672945821784001
+Jeweler,men,1850,11832,0.002188597466391
+Jeweler,men,1880,22250,0.001215363306504
+Jeweler,men,1910,27203,0.000698786726633
+Jeweler,men,1960,40433,0.00046524175864
+Jeweler,men,1970,35357,0.00032359889193800005
+Jeweler,men,1990,77985,0.0005229481567290001
+Jeweler,women,1850,101,1.8682246797e-05
+Jeweler,women,1870,101,7.692870742000001e-06
+Jeweler,women,1910,1008,2.5893358101000002e-05
+Jeweler,women,1940,5015,9.638433436800001e-05
+Jeweler,women,1970,9316,8.5263095774e-05
+Jeweler,women,1990,32224,0.000216086188401
+Jeweler,women,2000,31809,0.00018920149184400002
+Job Setter,men,1860,0,0.0
+Job Setter,men,1910,0,0.0
+Job Setter,men,1930,6571,0.00013484457761800002
+Job Setter,men,1940,0,0.0
+Job Setter,men,1950,24555,0.00040425797325300004
+Job Setter,women,1850,0,0.0
+Job Setter,women,1900,0,0.0
+Job Setter,women,1950,550,9.054851773e-06
+Job Setter,women,1960,698,8.031527404e-06
+Job Setter,women,1970,3011,2.7557662234000002e-05
+Job Setter,women,1980,4323,3.3641280358000004e-05
+Job Setter,women,2000,0,0.0
+Laborer,men,1860,826978,0.09804783581210001
+Laborer,men,1870,1134710,0.08642749861585401
+Laborer,men,1880,1851194,0.10111789936278301
+Laborer,men,1940,4600712,0.088422046608619
+Laborer,men,1950,3170293,0.05219369671353401
+Laborer,men,1970,4034593,0.036925922001949
+Laborer,women,1850,3436,0.000635566336588
+Laborer,women,1870,37194,0.002832956776196
+Laborer,women,1920,206999,0.0049299018161250005
+Laborer,women,1940,134098,0.0025772575214710004
+Laborer,women,1950,117171,0.0019290291583840002
+Laborer,women,1980,837301,0.006515817183741001
+Laborer,women,2000,825610,0.0049107687661250005
+Laundry / Dry Cleaning,men,1850,303,5.6046740391000006e-05
+Laundry / Dry Cleaning,men,1920,54781,0.0013046679036570002
+Laundry / Dry Cleaning,men,1930,95031,0.001950146865876
+Laundry / Dry Cleaning,men,1940,53970,0.001037260723007
+Laundry / Dry Cleaning,men,1950,143430,0.002361340708768
+Laundry / Dry Cleaning,women,1860,601,7.125552230200001e-05
+Laundry / Dry Cleaning,women,1880,39807,0.002174380545709
+Laundry / Dry Cleaning,women,1920,99415,0.002367674187073
+Laundry / Dry Cleaning,women,1930,187559,0.0038489292548420004
+Laundry / Dry Cleaning,women,1950,307130,0.005056393863793
+Laundry / Dry Cleaning,women,1970,416819,0.0038148645682300002
+Laundry / Dry Cleaning,women,1980,286070,0.0022261765144820003
+Laundry / Dry Cleaning,women,2000,275642,0.0016395321328860001
+Lawyer / Judge,men,1960,211203,0.00243020441595
+Lawyer / Judge,men,1990,628376,0.0042137343198450005
+Lawyer / Judge,women,1850,0,0.0
+Lawyer / Judge,women,1870,0,0.0
+Lawyer / Judge,women,1880,0,0.0
+Lawyer / Judge,women,1900,402,1.3540016863e-05
+Lawyer / Judge,women,1920,1110,2.64358331e-05
+Lawyer / Judge,women,1950,5909,9.728203477700001e-05
+Lawyer / Judge,women,1960,9565,0.000110059541003
+Lawyer / Judge,women,1980,85744,0.0006672537457880001
+Lawyer / Judge,women,1990,213279,0.0014301963187680002
+Lawyer / Judge,women,2000,310186,0.0018450015388490001
+Librarian,men,1860,100,1.1856160116e-05
+Librarian,men,1870,302,2.3002445190000002e-05
+Librarian,men,1910,0,0.0
+Librarian,men,1930,2022,4.1493796369000005e-05
+Librarian,men,1960,12953,0.00014904351642600002
+Librarian,men,2000,38871,0.00023120661414900002
+Librarian,women,1850,0,0.0
+Librarian,women,1880,399,2.1794604912000002e-05
+Librarian,women,1910,0,0.0
+Librarian,women,1940,31267,0.0006009270154940001
+Librarian,women,1960,103011,0.0011852946553380002
+Librarian,women,1970,146646,0.0013421524198090002
+Librarian,women,2000,188810,0.0011230511388330001
+Library Attendant,men,1860,0,0.0
+Library Attendant,men,1900,402,1.3540016863e-05
+Library Attendant,men,1930,0,0.0
+Library Attendant,men,1960,10059,0.00011574374521200001
+Library Attendant,men,1970,32563,0.000298027285069
+Library Attendant,men,1980,35398,0.00027546473331500004
+Library Attendant,women,1860,0,0.0
+Library Attendant,women,1950,12268,0.00020197258464100002
+Library Attendant,women,1970,136732,0.0012514162313690001
+Library Attendant,women,1980,151852,0.001181701527868
+Lithographer,men,1860,600,7.1136960701e-05
+Lithographer,men,1900,8239,0.000277502982424
+Lithographer,men,1910,7054,0.000181202131002
+Lithographer,men,1930,14663,0.00030090184775800004
+Lithographer,men,1950,30018,0.0004941973464110001
+Lithographer,men,1970,32552,0.00029792660945100004
+Lithographer,men,1980,22554,0.00017551363340300002
+Lithographer,women,1860,0,0.0
+Lithographer,women,1870,101,7.692870742000001e-06
+Lithographer,women,1900,202,6.8036900650000005e-06
+Lithographer,women,1910,252,6.4733395250000005e-06
+Lithographer,women,1930,506,1.0383709675000002e-05
+Lithographer,women,1950,1051,1.730299857e-05
+Lithographer,women,1990,14706,9.8614805319e-05
+Locomotive Engineer,men,1860,2206,0.00026154689218
+Locomotive Engineer,men,1880,16461,0.0008991503545330001
+Locomotive Engineer,men,1900,52563,0.001770407727294
+Locomotive Engineer,men,1930,114256,0.0023446662700330003
+Locomotive Engineer,men,1940,69930,0.001343999302573
+Locomotive Engineer,men,1950,78796,0.0012972474551210002
+Locomotive Engineer,men,1980,87426,0.0006803429508690001
+Locomotive Engineer,men,2000,57211,0.00034029383350300005
+Locomotive Engineer,women,1860,0,0.0
+Locomotive Engineer,women,1900,100,3.368163398e-06
+Locomotive Engineer,women,1910,252,6.4733395250000005e-06
+Locomotive Engineer,women,1950,189,3.111576336e-06
+Locomotive Engineer,women,1970,800,7.3218630970000004e-06
+Locomotive Engineer,women,1980,1480,1.1517255362e-05
+Locomotive Fireman,men,1860,1709,0.000202621776398
+Locomotive Fireman,men,1870,8755,0.00066684240941
+Locomotive Fireman,men,1880,10872,0.0005938620165530001
+Locomotive Fireman,men,1920,93545,0.002227873880499
+Locomotive Fireman,men,1930,64215,0.0013177666339640002
+Locomotive Fireman,men,1960,40442,0.000465345317016
+Locomotive Fireman,men,1970,13918,0.000127382113244
+Locomotive Fireman,men,1980,0,0.0
+Locomotive Fireman,women,1860,0,0.0
+Locomotive Fireman,women,1940,0,0.0
+Locomotive Fireman,women,1950,55,9.054851773146593e-07
+Longshoreman,men,1850,1314,0.000243054181105
+Longshoreman,men,1860,2207,0.00026166545378100004
+Longshoreman,men,1900,26726,0.000900175349954
+Longshoreman,men,1950,71535,0.0011777069483490002
+Longshoreman,men,1960,64546,0.000742697661642
+Longshoreman,men,1980,31467,0.000244873969242
+Longshoreman,men,1990,20427,0.000136978418894
+Longshoreman,women,1860,0,0.0
+Longshoreman,women,1880,0,0.0
+Longshoreman,women,1900,101,3.401845032e-06
+Longshoreman,women,1910,252,6.4733395250000005e-06
+Longshoreman,women,1920,505,1.2027113257e-05
+Longshoreman,women,1930,0,0.0
+Longshoreman,women,1940,449,8.629424951e-06
+Longshoreman,women,1950,1266,2.0842622445e-05
+Longshoreman,women,1970,601,5.500549652e-06
+Longshoreman,women,2000,0,0.0
+Loom Fixer,men,1860,100,1.1856160116e-05
+Loom Fixer,men,1870,100,7.6167037050000005e-06
+Loom Fixer,men,1900,7435,0.000250422948698
+Loom Fixer,men,1910,12595,0.00032353853699700004
+Loom Fixer,men,1920,18167,0.000432666468405
+Loom Fixer,men,1930,18704,0.00038382787700100003
+Loom Fixer,men,1950,32712,0.000538549656733
+Loom Fixer,men,1960,30085,0.00034617263890100004
+Loom Fixer,men,1970,25537,0.00023372302241200002
+Loom Fixer,men,2000,0,0.0
+Loom Fixer,women,1870,0,0.0
+Loom Fixer,women,1900,101,3.401845032e-06
+Loom Fixer,women,1940,0,0.0
+Loom Fixer,women,1950,1016,1.672678073e-05
+Loom Fixer,women,1960,398,4.579581528e-06
+Loom Fixer,women,2000,0,0.0
+Lumberman,men,1910,144577,0.0037138730499000003
+Lumberman,men,1920,177099,0.00421780144703
+Lumberman,men,1930,147613,0.00302919078314
+Lumberman,men,1970,108184,0.000990135546722
+Lumberman,men,1990,137894,0.000924683120139
+Lumberman,men,2000,132973,0.0007909299247070001
+Lumberman,women,1850,0,0.0
+Lumberman,women,1860,101,1.1974721718e-05
+Lumberman,women,1900,302,1.0171853464000001e-05
+Lumberman,women,1920,1109,2.6412017034e-05
+Lumberman,women,1930,1010,2.0726377019000002e-05
+Lumberman,women,1980,4223,3.2863087428e-05
+Machinist,men,1850,23644,0.004373495477971
+Machinist,men,1860,38635,0.0045806274611900006
+Machinist,men,1870,51649,0.003933951296816
+Machinist,women,1850,0,0.0
+Machinist,women,1880,99,5.407683925000001e-06
+Machinist,women,1900,1207,4.0653732223000005e-05
+Machinist,women,1930,8597,0.000176420458649
+Machinist,women,1950,7161,0.000117894170086
+Mail Carrier,men,1870,2312,0.000176098189669
+Mail Carrier,men,1880,9171,0.000500948174559
+Mail Carrier,men,1910,84376,0.002167438475403
+Mail Carrier,men,1930,111722,0.0022926656369960004
+Mail Carrier,men,1980,261261,0.002033114630511
+Mail Carrier,men,2000,269004,0.0016000489833730002
+Mail Carrier,women,1880,0,0.0
+Mail Carrier,women,1900,302,1.0171853464000001e-05
+Mail Carrier,women,1930,506,1.0383709675000002e-05
+Mail Carrier,women,1940,2323,4.4646223078e-05
+Mail Carrier,women,1970,27746,0.000253940516891
+Mail Carrier,women,1980,41965,0.00032656866302
+Mail Carrier,women,1990,98128,0.0006580221417390001
+Manager / Owner,men,1850,224003,0.041434448805279
+Manager / Owner,men,1870,493343,0.037576474561466004
+Manager / Owner,men,1880,629424,0.034381071183528004
+Manager / Owner,men,1950,3890801,0.064055684243291
+Manager / Owner,men,1990,8899765,0.059679626877948005
+Manager / Owner,women,1860,21688,0.002571364006168
+Manager / Owner,women,1930,219900,0.004512604263936001
+Manager / Owner,women,1940,347927,0.0066868818153350005
+Manager / Owner,women,1950,561469,0.009243670127666
+Manager / Owner,women,1980,2683545,0.020883157459915
+Mason,men,1880,96139,0.005251407322430001
+Mason,men,1900,149652,0.005040523889524
+Mason,men,1930,164810,0.0033820932639350002
+Mason,men,1980,279192,0.002172652404766
+Mason,women,1930,505,1.0363188509e-05
+Mason,women,1940,1411,2.7118304246000003e-05
+Mason,women,1950,819,1.3483497458e-05
+Mason,women,1970,3402,3.1136222823e-05
+Mason,women,2000,3111,1.8504380556000003e-05
+Mathematician,men,1870,0,0.0
+Mathematician,men,1880,0,0.0
+Mathematician,men,1900,100,3.368163398e-06
+Mathematician,men,1910,0,0.0
+Mathematician,men,1920,0,0.0
+Mathematician,men,1930,505,1.0363188509e-05
+Mathematician,men,1940,0,0.0
+Mathematician,men,1990,4668,3.1302455544e-05
+Mathematician,women,1860,0,0.0
+Mathematician,women,1880,0,0.0
+Mathematician,women,1910,0,0.0
+Mathematician,women,1920,0,0.0
+Mathematician,women,1950,669,1.1013992429e-05
+Mathematician,women,1970,1902,1.7407729515e-05
+Mathematician,women,1980,1321,1.0279928603e-05
+Mathematician,women,1990,1952,1.3089630081e-05
+Mathematician,women,2000,0,0.0
+Meat Cutter,men,1850,19314,0.0035725635113150003
+Meat Cutter,men,1900,107334,0.003615184502433
+Meat Cutter,men,1920,125634,0.002992107617752
+Meat Cutter,men,1990,257308,0.0017254439227
+Meat Cutter,men,2000,269489,0.001602933787156
+Meat Cutter,women,1860,202,2.3949443436e-05
+Meat Cutter,women,1880,399,2.1794604912000002e-05
+Meat Cutter,women,1910,0,0.0
+Meat Cutter,women,1920,1312,3.1246678403e-05
+Meat Cutter,women,1960,9559,0.00010999050208500001
+Meat Cutter,women,1970,17125,0.00015673363193800002
+Meat Cutter,women,1990,76033,0.0005098585266470001
+Mechanic,men,1850,29113,0.005385111396133
+Mechanic,men,1870,29052,0.0022128047605000003
+Mechanic,men,1900,44014,0.0014824634383330002
+Mechanic,women,1850,101,1.8682246797e-05
+Mechanic,women,1910,252,6.4733395250000005e-06
+Mechanic,women,1920,1312,3.1246678403e-05
+Mechanic,women,1930,2021,4.1473275204000004e-05
+Mechanic,women,1940,9456,0.00018173684263
+Mechanic - Airplane,men,1920,1007,2.3982778316000003e-05
+Mechanic - Airplane,men,1940,31726,0.0006097486325380001
+Mechanic - Airplane,men,1960,121473,0.0013977274045280002
+Mechanic - Airplane,women,1850,0,0.0
+Mechanic - Airplane,women,1860,0,0.0
+Mechanic - Airplane,women,1920,0,0.0
+Mechanic - Airplane,women,1930,506,1.0383709675000002e-05
+Mechanic - Airplane,women,2000,13018,7.743170237400001e-05
+Mechanic - Automobile,men,1850,0,0.0
+Mechanic - Automobile,men,1910,0,0.0
+Mechanic - Automobile,men,1950,695009,0.011442188138186002
+Mechanic - Automobile,men,1960,727963,0.008376296251702001
+Mechanic - Automobile,men,1980,1431954,0.011143364787009
+Mechanic - Automobile,women,1910,0,0.0
+Mechanic - Automobile,women,1940,1313,2.5234821740000002e-05
+Mechanic - Automobile,women,1960,3488,4.0134624048e-05
+Mechanic - Office Machines,men,1880,0,0.0
+Mechanic - Office Machines,women,1860,0,0.0
+Mechanic - Office Machines,women,1950,163,2.6835287980000003e-06
+Mechanic - Office Machines,women,1970,2406,2.2020503266000003e-05
+Mechanic - Radio / Television,men,1860,0,0.0
+Mechanic - Radio / Television,men,1870,0,0.0
+Mechanic - Radio / Television,men,1910,0,0.0
+Mechanic - Radio / Television,men,1930,26789,0.000549741498984
+Mechanic - Radio / Television,men,1940,0,0.0
+Mechanic - Radio / Television,men,1960,114485,0.001317320078597
+Mechanic - Radio / Television,men,1970,144978,0.00132688633525
+Mechanic - Radio / Television,men,1990,182758,0.0012255300279230001
+Mechanic - Radio / Television,men,2000,91074,0.000541712618071
+Mechanic - Radio / Television,women,1850,0,0.0
+Mechanic - Radio / Television,women,1860,0,0.0
+Mechanic - Radio / Television,women,1880,0,0.0
+Mechanic - Radio / Television,women,1910,0,0.0
+Mechanic - Radio / Television,women,1960,3084,3.5486003602000004e-05
+Mechanic - Radio / Television,women,1980,10370,8.0698606827e-05
+Mechanic - Railroad,men,1860,0,0.0
+Mechanic - Railroad,men,1900,9950,0.00033513225817700004
+Mechanic - Railroad,men,1930,50037,0.001026817551407
+Mechanic - Railroad,men,1950,52977,0.000872179786156
+Mechanic - Railroad,women,1860,0,0.0
+Mechanic - Railroad,women,1870,0,0.0
+Mechanic - Railroad,women,1970,702,6.424934868000001e-06
+Mechanic - Railroad,women,1980,0,0.0
+Mechanic - Railroad,women,1990,0,0.0
+Messenger,men,1860,1704,0.00020202896839300002
+Messenger,men,1880,16762,0.00091559189859
+Messenger,men,1910,109325,0.0028083247762800004
+Messenger,men,1920,93446,0.0022255160899790002
+Messenger,men,1940,84153,0.0016173541156790001
+Messenger,men,1960,84687,0.0009744498012500001
+Messenger,men,1970,67815,0.0006206651824760001
+Messenger,men,1990,136265,0.0009137594483130001
+Messenger,men,2000,193642,0.001151792111784
+Messenger,women,1880,998,5.451382381500001e-05
+Messenger,women,1910,9823,0.00025233180221700003
+Messenger,women,1920,10900,0.00025959511783000004
+Messenger,women,1990,46974,0.000314996046857
+Metal Filer,men,1850,303,5.6046740391000006e-05
+Metal Filer,men,1860,2514,0.00029806386534
+Metal Filer,men,1870,5418,0.00041267300676
+Metal Filer,men,1880,7390,0.00040366448696900004
+Metal Filer,men,1900,39098,0.00131688452565
+Metal Filer,men,1920,60232,0.0014344892786380002
+Metal Filer,men,1930,84931,0.0017428830956810002
+Metal Filer,men,1970,263025,0.002407291301641
+Metal Filer,men,2000,110367,0.000656468328158
+Metal Filer,women,1860,202,2.3949443436e-05
+Metal Filer,women,1880,199,1.0869990921000001e-05
+Metal Filer,women,1910,3780,9.710009288200001e-05
+Metal Filer,women,1920,3024,7.201978314800001e-05
+Metal Filer,women,1940,7582,0.000145720044503
+Metal Filer,women,1960,15144,0.000174254227805
+Metal Heater,men,1900,5633,0.000189728644252
+Metal Heater,men,1910,7305,0.00018764978267300002
+Metal Heater,men,1960,10362,0.00011923021054600001
+Metal Heater,men,1970,9310,8.520818180100001e-05
+Metal Heater,men,1980,0,0.0
+Metal Heater,men,2000,0,0.0
+Metal Heater,women,1860,0,0.0
+Metal Heater,women,1880,0,0.0
+Metal Heater,women,1900,0,0.0
+Metal Heater,women,1910,0,0.0
+Metal Heater,women,1930,505,1.0363188509e-05
+Metal Heater,women,1940,5079,9.761436376e-05
+Metal Heater,women,1990,0,0.0
+Metal Worker,men,1900,64716,0.002179740625146
+Metal Worker,men,1920,155800,0.0037105430603630004
+Metal Worker,men,1930,126889,0.002603910152099
+Metal Worker,men,1960,229401,0.002639599452769
+Metal Worker,men,1970,261258,0.002391119136523
+Metal Worker,men,2000,297786,0.0017712457307800002
+Metal Worker,women,1860,100,1.1856160116e-05
+Metal Worker,women,1880,299,1.6332297916e-05
+Metal Worker,women,1900,101,3.401845032e-06
+Metal Worker,women,1910,0,0.0
+Metal Worker,women,1950,1796,2.9568206881e-05
+Midwife,men,1910,252,6.4733395250000005e-06
+Midwife,men,1930,0,0.0
+Midwife,men,1940,0,0.0
+Midwife,men,1950,109,1.7945069870000002e-06
+Midwife,men,2000,0,0.0
+Midwife,women,1880,2592,0.000141582997324
+Midwife,women,1920,4740,0.000112888152157
+Midwife,women,1960,1391,1.6005522376e-05
+Midwife,women,1980,0,0.0
+Military,men,1870,29943,0.002280669590516
+Military,men,1910,132487,0.0034033068798080004
+Military,men,1970,2108307,0.019295919027808
+Military,men,2000,1017572,0.006052568155526
+Military,women,1870,100,7.6167037050000005e-06
+Military,women,1910,0,0.0
+Military,women,1920,906,2.1577355665e-05
+Military,women,1940,404,7.764560535e-06
+Military,women,1950,20661,0.00034014962269900004
+Military,women,1990,187266,0.001255759562968
+Miller,men,1870,37084,0.0028245784021200004
+Miller,men,1910,21411,0.0005500026689680001
+Miller,men,1940,16251,0.00031233136945600003
+Miller,men,1960,10764,0.00012385581802000002
+Miller,men,1990,0,0.0
+Miller,men,2000,0,0.0
+Miller,women,1860,100,1.1856160116e-05
+Miller,women,1870,100,7.6167037050000005e-06
+Miller,women,1910,252,6.4733395250000005e-06
+Miller,women,1920,403,9.597874539000001e-06
+Miller,women,1940,101,1.941140133e-06
+Milliner,men,1870,1009,7.6852540387e-05
+Milliner,men,1900,2914,9.814828144e-05
+Milliner,men,1920,2117,5.0418611417e-05
+Milliner,men,1940,1616,3.1058242141e-05
+Milliner,men,2000,0,0.0
+Milliner,women,1850,506,9.359620672700001e-05
+Milliner,women,1860,25379,0.0030089748760850003
+Milliner,women,1880,38392,0.002097088901722
+Milliner,women,1930,33868,0.0006950108286080001
+Milliner,women,1950,14466,0.000238159065
+Milliner,women,1970,4505,4.1231241569000005e-05
+Milliner,women,1980,0,0.0
+Milliner,women,2000,0,0.0
+Millwright,men,1870,8735,0.000665319068669
+Millwright,men,1910,0,0.0
+Millwright,men,1920,38246,0.0009108692547280001
+Millwright,men,1930,53577,0.001099462476802
+Millwright,men,1940,43715,0.000840167732189
+Millwright,men,1950,59944,0.0009868800630710001
+Millwright,men,1960,72993,0.0008398929510160001
+Millwright,men,1980,145908,0.001135445740116
+Millwright,women,1860,0,0.0
+Millwright,women,1910,0,0.0
+Millwright,women,1970,901,8.246248313000001e-06
+Miner,men,1850,87431,0.016172351680532
+Miner,men,1870,171550,0.013066455206660001
+Miner,men,1910,914115,0.023481653810836
+Miner,men,1950,593828,0.009776408215898001
+Miner,men,1970,271064,0.0024808668734450003
+Miner,women,1870,302,2.3002445190000002e-05
+Miner,women,1880,100,5.462306995e-06
+Miner,women,1910,3275,8.412772597500001e-05
+Miner,women,1950,725,1.1935940973e-05
+Miner,women,1980,12927,0.00010059700004400001
+Miner,women,1990,9715,6.5146391519e-05
+Model Maker,men,1860,2912,0.00034525138260600003
+Model Maker,men,1870,3314,0.00025241756079700004
+Model Maker,men,1880,5789,0.00031621295197100004
+Model Maker,men,1910,23428,0.000601815073027
+Model Maker,men,1950,52235,0.0008599639679460001
+Model Maker,men,1970,42759,0.00039134443025100004
+Model Maker,men,1990,29407,0.00019719608187400003
+Model Maker,women,1880,0,0.0
+Model Maker,women,1900,301,1.013817183e-05
+Model Maker,women,1910,252,6.4733395250000005e-06
+Model Maker,women,1950,2444,4.0236468606000004e-05
+Model Maker,women,1970,2403,2.1993046280000002e-05
+Model Maker,women,1980,5804,4.5166317649000007e-05
+Model Maker,women,2000,2772,1.6487991932000002e-05
+Molder,men,1850,9102,0.0016836218846420002
+Molder,men,1870,29132,0.0022188981234650003
+Molder,men,1910,123690,0.003177330817088
+Molder,men,1980,36344,0.00028282643843200003
+Molder,women,1860,0,0.0
+Molder,women,1880,0,0.0
+Molder,women,1930,506,1.0383709675000002e-05
+Motion Picture Projectionist,men,1860,0,0.0
+Motion Picture Projectionist,men,1880,0,0.0
+Motion Picture Projectionist,men,1900,0,0.0
+Motion Picture Projectionist,men,1920,10089,0.00024028028842100002
+Motion Picture Projectionist,men,1970,20335,0.00018611260761800002
+Motion Picture Projectionist,men,2000,10296,6.124111289300001e-05
+Motion Picture Projectionist,women,1850,0,0.0
+Motion Picture Projectionist,women,1930,0,0.0
+Motion Picture Projectionist,women,1940,1313,2.5234821740000002e-05
+Motion Picture Projectionist,women,1960,399,4.591088014000001e-06
+Motion Picture Projectionist,women,1970,1301,1.1907179862e-05
+Motion Picture Projectionist,women,1980,1861,1.4482170424e-05
+Motorman,men,1870,0,0.0
+Motorman,men,1900,33779,0.001137731914469
+Motorman,men,1910,66248,0.001701769035253
+Motorman,men,1940,52754,0.001013890164563
+Motorman,men,1960,27104,0.000311871803383
+Motorman,men,1980,0,0.0
+Motorman,women,1850,0,0.0
+Motorman,women,1870,0,0.0
+Motorman,women,1900,100,3.368163398e-06
+Motorman,women,1910,504,1.2946679050000001e-05
+Motorman,women,1940,101,1.941140133e-06
+Motorman,women,1960,100,1.1506486250000001e-06
+Motorman,women,1970,100,9.152328872317398e-07
+Musician / Music Teacher,men,1900,40304,0.0013575045762390001
+Musician / Music Teacher,men,1920,50958,0.0012136190838890001
+Musician / Music Teacher,men,1980,288301,0.002243537998748
+Musician / Music Teacher,men,2000,413003,0.0024565620967720004
+Musician / Music Teacher,women,1860,4715,0.000559017949515
+Musician / Music Teacher,women,1880,16453,0.0008987133699740001
+Musician / Music Teacher,women,1920,71438,0.0017013721126200002
+Musician / Music Teacher,women,1950,91745,0.0015104315925950002
+Musician / Music Teacher,women,1970,213735,0.0019561730115240004
+Musician / Music Teacher,women,2000,761844,0.004531485471179
+Newsboy,men,1880,3192,0.000174356839297
+Newsboy,men,1930,32860,0.000674325493919
+Newsboy,men,1940,55754,0.0010715477923010001
+Newsboy,men,1960,264781,0.0030466989363770003
+Newsboy,men,1970,250617,0.002293729204993
+Newsboy,women,1850,0,0.0
+Newsboy,women,1920,606,1.4432535908e-05
+Newsboy,women,1930,0,0.0
+Newsboy,women,1970,17517,0.000160321344856
+Newsboy,women,2000,140034,0.000832929098964
+Nurse,men,1850,101,1.8682246797e-05
+Nurse,men,1880,2294,0.000125305322477
+Nurse,men,1900,7541,0.00025399320190100003
+Nurse,men,1920,8785,0.00020922413854400002
+Nurse,men,1940,19999,0.00038436496571
+Nurse,men,1960,28988,0.00033355002348200004
+Nurse,men,1980,154691,0.001203794425147
+Nurse,men,1990,241714,0.0016208744086130002
+Nurse,men,2000,403441,0.0023996868518720003
+Nurse,women,1850,707,0.000130775727581
+Nurse,women,1860,6629,0.0007859448541530001
+Nurse,women,1870,16289,0.0012406848665770002
+Nurse,women,1880,26836,0.0014658647053190001
+Nurse,women,1920,256231,0.006102414370347
+Nurse,women,1930,388747,0.007977541472454
+Nurse,women,1940,436474,0.008388685136442
+Nurse,women,1950,615880,0.0101394583819
+Nurse,women,1960,1287387,0.014813300816923001
+Nurse,women,1990,2702420,0.01812176133499
+Nutritionist,men,1870,0,0.0
+Nutritionist,men,1900,0,0.0
+Nutritionist,men,1920,101,2.405422651e-06
+Nutritionist,men,1930,0,0.0
+Nutritionist,men,1940,0,0.0
+Nutritionist,men,1950,1180,1.9426772895e-05
+Nutritionist,men,1980,7965,6.1983066864e-05
+Nutritionist,women,1880,0,0.0
+Nutritionist,women,1900,0,0.0
+Nutritionist,women,1920,1514,3.6057523705000004e-05
+Nutritionist,women,1940,0,0.0
+Nutritionist,women,1960,40932,0.00047098349528
+Nutritionist,women,1970,52883,0.00048400260775400004
+Office Machine Operator,men,1900,201,6.770008431e-06
+Office Machine Operator,men,1920,1917,4.5655398245e-05
+Office Machine Operator,men,1930,6071,0.000124583994935
+Office Machine Operator,men,1940,16510,0.00031730914465100005
+Office Machine Operator,men,1990,450697,0.0030222628119960003
+Office Machine Operator,women,1880,0,0.0
+Office Machine Operator,women,1910,0,0.0
+Office Machine Operator,women,2000,891903,0.005305082780991
+Oiler / Greaser,men,1850,0,0.0
+Oiler / Greaser,men,1870,0,0.0
+Oiler / Greaser,men,1880,0,0.0
+Oiler / Greaser,men,1930,29825,0.0006120437570340001
+Oiler / Greaser,men,1940,40008,0.000768922123514
+Oiler / Greaser,men,1950,62567,0.001030063474346
+Oiler / Greaser,men,1970,56403,0.000516218805385
+Oiler / Greaser,men,1980,51225,0.000398629328326
+Oiler / Greaser,men,1990,28470,0.00019091279120400003
+Oiler / Greaser,men,2000,30515,0.00018150471638900002
+Oiler / Greaser,women,1850,0,0.0
+Oiler / Greaser,women,1870,0,0.0
+Oiler / Greaser,women,1930,0,0.0
+Oiler / Greaser,women,1940,778,1.4952544793e-05
+Oiler / Greaser,women,1960,797,9.170669543e-06
+Oiler / Greaser,women,1990,1252,8.395602900000001e-06
+Oiler / Greaser,women,2000,2196,1.3061915687000001e-05
+Operative,men,1910,1753668,0.045047969757790005
+Operative,men,1960,4986070,0.057372145908137
+Operative,women,1870,182209,0.013878319654622
+Operative,women,1880,303660,0.016586841422618
+Operative,women,1910,943342,0.024232432756515
+Operative,women,1940,2053061,0.039458208953818005
+Operative,women,1950,2577284,0.042430771995095005
+Operative,women,1960,5044007,0.058038797202138004
+Operative,women,1970,6135206,0.05615142301141401
+Operative,women,2000,4200004,0.024981829751098
+Optician / Lens Grinder,men,1850,202,3.7364493594e-05
+Optician / Lens Grinder,men,1880,1398,7.636305179700001e-05
+Optician / Lens Grinder,men,1920,11710,0.00027888613117300003
+Optician / Lens Grinder,men,1940,13608,0.00026153499941900004
+Optician / Lens Grinder,men,1960,17831,0.00020517215636500002
+Optician / Lens Grinder,men,1990,37323,0.000250278823538
+Optician / Lens Grinder,women,1860,0,0.0
+Optician / Lens Grinder,women,1880,0,0.0
+Optician / Lens Grinder,women,1960,4679,5.3838849174000006e-05
+Optician / Lens Grinder,women,1990,49567,0.000332384064687
+Optometrist,men,1860,0,0.0
+Optometrist,men,1870,0,0.0
+Optometrist,men,1900,0,0.0
+Optometrist,men,1910,0,0.0
+Optometrist,men,1920,3430,8.168910588600001e-05
+Optometrist,men,2000,24325,0.000144686292845
+Optometrist,women,1850,0,0.0
+Optometrist,women,1870,0,0.0
+Optometrist,women,1940,1773,3.4075657993000006e-05
+Optometrist,women,1950,946,1.5574345049e-05
+Osteopath,men,1850,0,0.0
+Osteopath,men,1860,0,0.0
+Osteopath,men,1930,4045,8.3008113904e-05
+Osteopath,men,1940,5657,0.00010872306670400001
+Osteopath,men,1950,6758,0.00011125943324100001
+Osteopath,women,1860,0,0.0
+Osteopath,women,1870,0,0.0
+Osteopath,women,1940,1212,2.3293681606000003e-05
+Osteopath,women,1960,500,5.753243126e-06
+Osteopath,women,1990,0,0.0
+Painter,men,1850,24058,0.0044500741925660005
+Painter,men,1930,554055,0.011369854276742001
+Painter,men,1980,760594,0.005918888733025001
+Painter,men,1990,885076,0.005935101144651
+Painter,women,1860,201,2.3830881835e-05
+Painter,women,1870,301,2.2926278153000003e-05
+Painter,women,1900,2913,9.811459980600001e-05
+Painter,women,1910,2771,7.1181046924e-05
+Painter,women,1960,41041,0.00047223770228100003
+Painter,women,1980,110802,0.0008622533301560001
+Paperhanger,men,1850,607,0.00011227845352400001
+Paperhanger,men,1930,33868,0.0006950108286080001
+Paperhanger,men,1940,31499,0.0006053858720400001
+Paperhanger,men,1950,22586,0.00037184160390500004
+Paperhanger,men,1980,0,0.0
+Paperhanger,women,1860,0,0.0
+Paperhanger,women,1870,0,0.0
+Paperhanger,women,1880,0,0.0
+Paperhanger,women,1920,707,1.6837958560000003e-05
+Paperhanger,women,1940,3800,7.303299513400001e-05
+Paperhanger,women,1960,2288,2.6326840545000002e-05
+Paperhanger,women,1990,0,0.0
+Parking Attendant,men,1870,0,0.0
+Parking Attendant,men,1880,0,0.0
+Parking Attendant,men,1900,0,0.0
+Parking Attendant,men,1910,0,0.0
+Parking Attendant,men,1960,434923,0.00500443552032
+Parking Attendant,men,1970,621579,0.005688895428126
+Parking Attendant,men,1980,438129,0.0034094889017150004
+Parking Attendant,men,2000,290103,0.001725546870022
+Parking Attendant,women,1860,0,0.0
+Parking Attendant,women,1880,0,0.0
+Pharmacist,men,1910,0,0.0
+Pharmacist,men,1920,69519,0.0016556690822420001
+Pharmacist,men,1930,89469,0.0018360081441110001
+Pharmacist,men,1940,79447,0.001526908516967
+Pharmacist,men,1980,122992,0.000957115048307
+Pharmacist,men,2000,123677,0.000735636860852
+Pharmacist,women,1850,0,0.0
+Pharmacist,women,1940,5816,0.00011177892097400001
+Pharmacist,women,1950,13857,0.000228132874582
+Pharmacist,women,1970,20235,0.000185197374731
+Pharmacist,women,1980,41371,0.00032194619701700003
+Photo Developer,men,1860,0,0.0
+Photo Developer,men,1870,0,0.0
+Photo Developer,men,1900,603,2.0310025294000002e-05
+Photo Developer,men,1920,2422,5.7682511503000005e-05
+Photo Developer,men,1940,15775,0.000303183025855
+Photo Developer,men,1950,18452,0.00030378204530500004
+Photo Developer,men,1990,55700,0.00037351044854500005
+Photo Developer,men,2000,43477,0.000258603328017
+Photo Developer,women,1850,0,0.0
+Photo Developer,women,1860,0,0.0
+Photo Developer,women,1880,200,1.0924613991000001e-05
+Photo Developer,women,1960,32268,0.00037129129839000004
+Photo Developer,women,2000,62574,0.00037219322049300004
+Photographer,men,1850,707,0.000130775727581
+Photographer,men,1950,46122,0.0007593234063290001
+Photographer,men,1990,112297,0.0007530359576360001
+Photographer,women,1850,0,0.0
+Photographer,women,1860,100,1.1856160116e-05
+Photographer,women,1880,698,3.8126902828e-05
+Photographer,women,1920,4842,0.000115317390874
+Photographer,women,1940,3311,6.363480181300001e-05
+Photographer,women,1960,10361,0.00011921870406000001
+Photographer,women,1980,32123,0.000249978914862
+Photographer,women,1990,57529,0.000385775270994
+Photographer,women,2000,70166,0.00041735080878800004
+Physician / Surgeon,men,1860,58907,0.006984108240102001
+Physician / Surgeon,men,1910,147613,0.003791861378468
+Physician / Surgeon,men,1930,139517,0.002863051428338
+Physician / Surgeon,men,1940,167176,0.0032129905249100002
+Physician / Surgeon,men,1950,186164,0.0030648862281740003
+Physician / Surgeon,men,1970,269060,0.002462525606385
+Physician / Surgeon,men,1990,494783,0.0033178926438560004
+Physician / Surgeon,women,1850,0,0.0
+Physician / Surgeon,women,1930,8593,0.00017633837398800002
+Physician / Surgeon,women,1940,8033,0.000154387907873
+Physician / Surgeon,women,1950,11600,0.00019097505557900003
+Physician / Surgeon,women,1960,16339,0.00018800447887600002
+Physician / Surgeon,women,2000,211250,0.0012565253592420002
+Piano / Organ Tuner,men,1850,0,0.0
+Piano / Organ Tuner,men,1880,1398,7.636305179700001e-05
+Piano / Organ Tuner,men,1900,4526,0.00015244307542800002
+Piano / Organ Tuner,men,1910,9065,0.00023286040793000002
+Piano / Organ Tuner,men,1920,6860,0.00016337821177200002
+Piano / Organ Tuner,men,1940,10537,0.00020251280782500002
+Piano / Organ Tuner,men,1960,5384,6.195092198200001e-05
+Piano / Organ Tuner,men,1970,8118,7.4298605785e-05
+Piano / Organ Tuner,men,1990,0,0.0
+Piano / Organ Tuner,men,2000,0,0.0
+Piano / Organ Tuner,women,1900,0,0.0
+Piano / Organ Tuner,women,1920,0,0.0
+Pilot,men,1860,0,0.0
+Pilot,men,1900,101,3.401845032e-06
+Pilot,men,1930,6571,0.00013484457761800002
+Pilot,men,1950,16817,0.000276864440489
+Pilot,men,1970,51099,0.00046767485304600006
+Pilot,men,1990,117916,0.000790715584393
+Pilot,men,2000,136359,0.0008110700187490001
+Pilot,women,1860,0,0.0
+Pilot,women,1870,0,0.0
+Pilot,women,1920,0,0.0
+Pilot,women,1960,599,6.8923852650000005e-06
+Pilot,women,2000,5919,3.5206502254e-05
+Plasterer,men,1860,13749,0.001630103454481
+Plasterer,men,1870,19695,0.0015001097947830002
+Plasterer,men,1880,27532,0.0015038823620080002
+Plasterer,men,1910,46607,0.0011972338700940001
+Plasterer,men,1930,77840,0.001597367512073
+Plasterer,women,1870,100,7.6167037050000005e-06
+Plasterer,women,1880,0,0.0
+Plasterer,women,1910,0,0.0
+Plasterer,women,1930,0,0.0
+Plasterer,women,1990,1043,6.994100499000001e-06
+Plumber,men,1850,1516,0.000280418674699
+Plumber,men,1860,6216,0.0007369789128700001
+Plumber,men,1870,12969,0.000987810303556
+Plumber,men,1900,90259,0.003040070602093
+Plumber,men,1930,249220,0.0051142848324610005
+Plumber,men,1950,292481,0.0048152220026570006
+Plumber,men,1980,560336,0.004360495135523001
+Plumber,men,1990,576342,0.003864807162221
+Plumber,women,1870,101,7.692870742000001e-06
+Plumber,women,1900,202,6.8036900650000005e-06
+Plumber,women,1940,1388,2.6676262433000004e-05
+Policeman / Detective,men,1850,2930,0.000541970129861
+Policeman / Detective,men,1860,4117,0.00048811811201500004
+Policeman / Detective,men,1880,14858,0.000811589573395
+Policeman / Detective,men,1900,41908,0.001411529917155
+Policeman / Detective,men,1910,68769,0.0017665281183630002
+Policeman / Detective,men,1960,274172,0.0031547563487720003
+Policeman / Detective,men,1970,391239,0.0035807479956760004
+Policeman / Detective,men,1980,504399,0.003925197356341
+Policeman / Detective,men,2000,817139,0.004860382842726
+Policeman / Detective,women,1850,0,0.0
+Policeman / Detective,women,1880,0,0.0
+Policeman / Detective,women,1900,201,6.770008431e-06
+Policeman / Detective,women,1910,0,0.0
+Policeman / Detective,women,1920,1107,2.6364384902000003e-05
+Policeman / Detective,women,1970,18734,0.000171459729093
+Porter,men,1910,87910,0.0022582193558910004
+Porter,men,1920,111610,0.002658111110187
+Porter,men,1930,159765,0.003278563984665
+Porter,men,1960,182380,0.002098552962699
+Porter,men,1970,29337,0.000268501872127
+Porter,men,1990,40885,0.00027416471613600003
+Porter,men,2000,56206,0.00033431604422000003
+Porter,women,1850,0,0.0
+Porter,women,1910,1008,2.5893358101000002e-05
+Porter,women,1940,3714,7.1380143139e-05
+Porter,women,2000,11117,6.6124461153e-05
+Postmaster,men,1870,3317,0.00025264606190900004
+Postmaster,men,1880,5488,0.00029977140791400005
+Postmaster,men,1970,30154,0.000275979324815
+Postmaster,men,1990,27766,0.00018619194101100002
+Postmaster,women,1900,5831,0.000196397607782
+Postmaster,women,1920,13418,0.00031956397165500003
+Postmaster,women,1930,11622,0.00023849698388100002
+Postmaster,women,1970,16728,0.00015310015737600002
+Postmaster,women,1990,25369,0.00017011825079200001
+Power Station Operator,men,1870,0,0.0
+Power Station Operator,men,1880,0,0.0
+Power Station Operator,men,1920,4036,9.612164179400001e-05
+Power Station Operator,men,1940,35641,0.0006849918367360001
+Power Station Operator,men,1950,22608,0.00037220379797600004
+Power Station Operator,men,1960,28090,0.00032321719882700005
+Power Station Operator,men,1980,29157,0.000226897712562
+Power Station Operator,men,2000,43979,0.000261589248634
+Power Station Operator,women,1850,0,0.0
+Power Station Operator,women,1900,0,0.0
+Power Station Operator,women,1910,0,0.0
+Power Station Operator,women,1970,802,7.3401677550000005e-06
+Power Station Operator,women,1980,1441,1.1213760119e-05
+Power Station Operator,women,1990,2285,1.5322645869000002e-05
+Pressman,men,1850,101,1.8682246797e-05
+Pressman,men,1860,301,3.5687041952000005e-05
+Pressman,men,1880,699,3.8181525898000006e-05
+Pressman,men,1900,14669,0.000494075888965
+Pressman,men,1960,78705,0.0009056180004890001
+Pressman,men,1970,147758,0.0013523298095150002
+Pressman,men,1980,269303,0.002095696905931
+Pressman,women,1860,0,0.0
+Pressman,women,1870,0,0.0
+Pressman,women,1910,1008,2.5893358101000002e-05
+Pressman,women,1980,63388,0.000493280934386
+Produce Grader,men,1870,0,0.0
+Produce Grader,men,1880,0,0.0
+Produce Grader,men,1900,403,1.3573698497000002e-05
+Produce Grader,men,1950,23753,0.00039105435303100005
+Produce Grader,men,1960,10362,0.00011923021054600001
+Produce Grader,men,1990,0,0.0
+Produce Grader,women,1860,0,0.0
+Produce Grader,women,1870,0,0.0
+Produce Grader,women,1910,2016,5.1786716203000005e-05
+Produce Grader,women,1930,3031,6.2199652223e-05
+Produce Grader,women,1940,20208,0.00038838178044300003
+Produce Grader,women,1960,53084,0.0006108103162180001
+Produce Grader,women,1980,0,0.0
+Professional - Misc,men,1900,9149,0.000308153269353
+Professional - Misc,men,1910,11587,0.000297645178895
+Professional - Misc,men,1940,133278,0.002561497769889
+Professional - Misc,men,1980,634581,0.004938264476306
+Professional - Misc,women,1870,200,1.5233407410000001e-05
+Professional - Misc,women,1900,1909,6.4298239282e-05
+Professional - Misc,women,1910,10580,0.00027177750864800003
+Professor,men,1850,1112,0.00020568968751000002
+Professor,men,1880,3190,0.000174247593157
+Professor,men,1950,31980,0.0005264984721910001
+Professor,men,1970,175361,0.0016049615433780002
+Professor,men,1980,337037,0.0026227981050500004
+Professor,men,2000,707315,0.004207144305195001
+Professor,women,1860,400,4.7424640467000004e-05
+Professor,women,1870,0,0.0
+Professor,women,1880,0,0.0
+Professor,women,1910,4031,0.00010354774455200001
+Professor,women,1950,17593,0.00028964001317200003
+Professor,women,1970,109100,0.0009985190799690002
+Professor - Agriculture ,men,1850,0,0.0
+Professor - Agriculture ,women,1850,0,0.0
+Professor - Agriculture ,women,1900,0,0.0
+Professor - Agriculture ,women,1920,0,0.0
+Professor - Agriculture ,women,1930,0,0.0
+Professor - Agriculture ,women,1940,0,0.0
+Professor - Agriculture ,women,1950,109,1.7945069870000002e-06
+Professor - Agriculture ,women,1980,720,5.602989095e-06
+Professor - Biology,men,1850,0,0.0
+Professor - Biology,men,1860,0,0.0
+Professor - Biology,men,1870,0,0.0
+Professor - Biology,men,1880,0,0.0
+Professor - Biology,men,1910,0,0.0
+Professor - Biology,men,1920,0,0.0
+Professor - Biology,men,1960,6975,8.0257741609e-05
+Professor - Biology,men,1980,7188,5.593650779900001e-05
+Professor - Biology,men,2000,0,0.0
+Professor - Biology,women,1900,0,0.0
+Professor - Biology,women,1920,0,0.0
+Professor - Biology,women,1950,1407,2.3163957172e-05
+Professor - Biology,women,1980,3922,3.0520726709e-05
+Professor - Biology,women,1990,2447,1.6408977874e-05
+Professor - Chemistry,men,1870,0,0.0
+Professor - Chemistry,men,1940,0,0.0
+Professor - Chemistry,men,1970,14525,0.00013293757687
+Professor - Chemistry,men,2000,0,0.0
+Professor - Chemistry,women,1860,0,0.0
+Professor - Chemistry,women,1870,0,0.0
+Professor - Chemistry,women,1920,0,0.0
+Professor - Chemistry,women,1970,2702,2.4729592613000003e-05
+Professor - Chemistry,women,1990,1329,8.911945890000001e-06
+Professor - Economics,men,1900,0,0.0
+Professor - Economics,men,1920,0,0.0
+Professor - Economics,men,1960,3883,4.4679686117000004e-05
+Professor - Economics,women,1870,0,0.0
+Professor - Economics,women,1880,0,0.0
+Professor - Economics,women,1910,0,0.0
+Professor - Economics,women,1920,0,0.0
+Professor - Economics,women,1950,463,7.622538856000001e-06
+Professor - Economics,women,2000,0,0.0
+Professor - Engineering,men,1900,0,0.0
+Professor - Engineering,men,1910,0,0.0
+Professor - Engineering,men,1940,0,0.0
+Professor - Engineering,men,1960,9866,0.00011352299336500001
+Professor - Engineering,men,1980,10848,8.4418369032e-05
+Professor - Engineering,men,1990,7440,4.9890803180000005e-05
+Professor - Engineering,men,2000,0,0.0
+Professor - Engineering,women,1850,0,0.0
+Professor - Engineering,women,1870,0,0.0
+Professor - Engineering,women,1880,0,0.0
+Professor - Engineering,women,1910,0,0.0
+Professor - Engineering,women,1940,0,0.0
+Professor - Engineering,women,1980,1541,1.1991953049000002e-05
+Professor - Engineering,women,2000,0,0.0
+Professor - Geology,men,1860,0,0.0
+Professor - Geology,men,1900,0,0.0
+Professor - Geology,men,1950,936,1.5409711381e-05
+Professor - Geology,women,1860,0,0.0
+Professor - Geology,women,1930,0,0.0
+Professor - Geology,women,1970,0,0.0
+Professor - Geology,women,1990,0,0.0
+Professor - Geology,women,2000,0,0.0
+Professor - Mathematics,men,1900,100,3.368163398e-06
+Professor - Mathematics,men,1910,0,0.0
+Professor - Mathematics,men,1920,202,4.810845302e-06
+Professor - Mathematics,men,1940,0,0.0
+Professor - Mathematics,men,1950,4048,6.664370905000001e-05
+Professor - Mathematics,men,1960,8964,0.000103144142765
+Professor - Mathematics,men,1970,24749,0.00022651098726000001
+Professor - Mathematics,men,1990,15592,0.00010455610258
+Professor - Mathematics,women,1910,0,0.0
+Professor - Mathematics,women,1920,0,0.0
+Professor - Mathematics,women,1930,0,0.0
+Professor - Mathematics,women,1940,0,0.0
+Professor - Mathematics,women,1970,8811,8.064116969300001e-05
+Professor - Mathematics,women,1990,10315,6.916984338800001e-05
+Professor - Medical,men,1850,0,0.0
+Professor - Medical,men,1870,0,0.0
+Professor - Medical,men,1910,0,0.0
+Professor - Medical,men,1930,1012,2.0767419350000003e-05
+Professor - Medical,men,1940,0,0.0
+Professor - Medical,men,1950,2200,3.6219407092e-05
+Professor - Medical,women,1870,0,0.0
+Professor - Medical,women,1900,0,0.0
+Professor - Medical,women,1980,22797,0.000177404642222
+Professor - Physics,men,1860,0,0.0
+Professor - Physics,men,1880,0,0.0
+Professor - Physics,men,1900,100,3.368163398e-06
+Professor - Physics,men,1920,202,4.810845302e-06
+Professor - Physics,men,1960,5282,6.0777260384000004e-05
+Professor - Physics,men,1980,5609,4.3648841436000005e-05
+Professor - Physics,women,1900,0,0.0
+Professor - Physics,women,1930,0,0.0
+Professor - Physics,women,1950,1101,1.8126166913e-05
+Professor - Psychology,men,1850,0,0.0
+Professor - Psychology,men,1860,0,0.0
+Professor - Psychology,men,1900,0,0.0
+Professor - Psychology,men,1910,0,0.0
+Professor - Psychology,men,1950,2316,3.8129157648e-05
+Professor - Psychology,men,1960,2193,2.5233724351000002e-05
+Professor - Psychology,men,1990,2555,1.713319921e-05
+Professor - Psychology,men,2000,0,0.0
+Professor - Psychology,women,1870,0,0.0
+Professor - Psychology,women,1900,0,0.0
+Professor - Psychology,women,1930,0,0.0
+Professor - Psychology,women,1940,0,0.0
+Professor - Psychology,women,1950,1497,2.4645660189e-05
+Professor - Psychology,women,1960,1196,1.3761757557000001e-05
+Professor - Psychology,women,1980,2585,2.0116287237000002e-05
+Professor - Psychology,women,2000,0,0.0
+Professor - Science,men,1880,100,5.462306995e-06
+Professor - Science,men,1900,0,0.0
+Professor - Science,men,1910,0,0.0
+Professor - Science,men,1920,101,2.405422651e-06
+Professor - Science,men,1970,3906,3.5748996575000004e-05
+Professor - Science,men,1980,2240,1.7431521629e-05
+Professor - Science,women,1860,0,0.0
+Professor - Science,women,1870,0,0.0
+Professor - Science,women,1910,0,0.0
+Professor - Science,women,1920,0,0.0
+Professor - Science,women,1930,0,0.0
+Professor - Science,women,1970,201,1.839618103e-06
+Professor - Science,women,1980,641,4.98821668e-06
+Professor - Science,women,2000,0,0.0
+Professor - Social Science ,men,1850,0,0.0
+Professor - Social Science ,men,1910,0,0.0
+Professor - Social Science ,men,1990,6137,4.1153206871e-05
+Professor - Social Science ,women,1850,0,0.0
+Professor - Social Science ,women,1860,0,0.0
+Professor - Social Science ,women,1940,0,0.0
+Professor - Social Science ,women,1950,6210,0.000102237508202
+Professor - Social Science ,women,1980,5305,4.1283134929000005e-05
+Professor - Statistics,men,1870,0,0.0
+Professor - Statistics,men,1910,0,0.0
+Professor - Statistics,men,1930,0,0.0
+Professor - Statistics,men,1950,519,8.5444874e-06
+Professor - Statistics,men,1960,100,1.1506486250000001e-06
+Professor - Statistics,men,1970,0,0.0
+Professor - Statistics,men,1990,0,0.0
+Professor - Statistics,women,1850,0,0.0
+Professor - Statistics,women,1900,0,0.0
+Professor - Statistics,women,1910,0,0.0
+Professor - Statistics,women,1920,0,0.0
+Professor - Statistics,women,1930,0,0.0
+Professor - Statistics,women,1950,0,0.0
+Professor - Statistics,women,1960,100,1.1506486250000001e-06
+Psychologist,men,1850,0,0.0
+Psychologist,men,1940,0,0.0
+Psychologist,men,1950,1742,2.8679185070000003e-05
+Psychologist,men,1960,10065,0.00011581278412900001
+Psychologist,men,1990,83271,0.000558394767699
+Psychologist,women,1880,0,0.0
+Psychologist,women,1900,0,0.0
+Psychologist,women,1910,0,0.0
+Psychologist,women,1940,0,0.0
+Psychologist,women,1950,2509,4.1306587452e-05
+Psychologist,women,1960,5376,6.1858870092e-05
+Psychologist,women,2000,119715,0.0007120706905640001
+Public Officials,men,1930,54094,0.001110071919296
+Public Officials,men,1940,138820,0.0026680106275300004
+Public Officials,men,1970,252529,0.002311228457797
+Public Officials,men,2000,129379,0.000769552636465
+Public Officials,women,1880,897,4.8996893749e-05
+Public Officials,women,1900,1605,5.4059022550000006e-05
+Public Officials,women,1970,84936,0.000777362205099
+Public Officials,women,1980,158596,0.0012341828590580002
+Public Officials,women,1990,600459,0.004026529810113
+Purchasing Agent,men,1980,207326,0.0016133962737850001
+Purchasing Agent,men,1990,239191,0.0016039557935020002
+Purchasing Agent,women,1870,0,0.0
+Purchasing Agent,women,1930,2528,5.1877506044e-05
+Purchasing Agent,women,1940,8463,0.000162652167848
+Purchasing Agent,women,1950,6955,0.00011450271651300001
+Purchasing Agent,women,1970,28844,0.000263989773993
+Purchasing Agent,women,1980,85914,0.0006685766737690001
+Radio Operator,men,1860,0,0.0
+Radio Operator,men,1880,0,0.0
+Radio Operator,men,1920,2825,6.728038604300001e-05
+Radio Operator,men,1950,16670,0.00027444432556
+Radio Operator,men,1960,27301,0.00031413858117400003
+Radio Operator,men,1990,70794,0.000474727086074
+Radio Operator,women,1880,0,0.0
+Radio Operator,women,1920,202,4.810845302e-06
+Radio Operator,women,1940,404,7.764560535e-06
+Radio Operator,women,1960,5379,6.1893389551e-05
+Railroad Brakeman,men,1900,71057,0.002393315866262
+Railroad Brakeman,men,1950,79785,0.001313529724946
+Railroad Brakeman,men,1970,57785,0.0005288673238860001
+Railroad Brakeman,men,1980,91941,0.0007154783616520001
+Railroad Brakeman,men,1990,39506,0.000264917482589
+Railroad Brakeman,women,1860,0,0.0
+Railroad Brakeman,women,1870,0,0.0
+Railroad Brakeman,women,1880,0,0.0
+Railroad Brakeman,women,1910,252,6.4733395250000005e-06
+Railroad Brakeman,women,1950,485,7.984732927e-06
+Railroad Brakeman,women,1980,1303,1.0139853876000001e-05
+Railroad Conductor,men,1850,404,7.4728987189e-05
+Railroad Conductor,men,1880,18353,0.001002497202889
+Railroad Conductor,men,1900,55275,0.0018617523186680001
+Railroad Conductor,men,1950,55662,0.000916383926176
+Railroad Conductor,men,1960,63262,0.000727923333294
+Railroad Conductor,men,1980,58455,0.00045489267715600004
+Railroad Conductor,men,2000,54613,0.000324840802103
+Railroad Conductor,women,1860,0,0.0
+Railroad Conductor,women,1880,99,5.407683925000001e-06
+Railroad Conductor,women,1900,101,3.401845032e-06
+Railroad Conductor,women,1910,0,0.0
+Railroad Conductor,women,1930,0,0.0
+Railroad Conductor,women,1960,400,4.602594500000001e-06
+Railroad Conductor,women,1990,2878,1.9299157467000003e-05
+Railroad Conductor,women,2000,3685,2.1918560704e-05
+Railroad Switchman,men,1860,202,2.3949443436e-05
+Railroad Switchman,men,1920,68425,0.0016296143061960001
+Railroad Switchman,men,1940,46193,0.0008877929327000001
+Railroad Switchman,women,1850,0,0.0
+Railroad Switchman,women,1880,0,0.0
+Railroad Switchman,women,1980,321,2.497999304e-06
+Railroad Switchman,women,1990,393,2.6353609740000003e-06
+Real Estate Agent,men,1850,405,7.491395992900001e-05
+Real Estate Agent,men,1870,9342,0.0007115524601610001
+Real Estate Agent,men,1880,13753,0.0007512310810940001
+Real Estate Agent,men,1900,54886,0.0018486501630470002
+Real Estate Agent,men,1910,125936,0.0032350257400010005
+Real Estate Agent,men,1930,164288,0.0033713812156140003
+Real Estate Agent,men,1940,111205,0.002137272164202
+Real Estate Agent,men,1950,134551,0.002215162474415
+Real Estate Agent,men,1970,208549,0.0019087090339920002
+Real Estate Agent,men,1990,446923,0.0029969552997380004
+Real Estate Agent,women,1880,0,0.0
+Real Estate Agent,women,1900,1408,4.7423740654e-05
+Real Estate Agent,women,1920,4338,0.000103314093683
+Real Estate Agent,women,1940,9954,0.00019130800883400002
+Real Estate Agent,women,1950,24702,0.00040667808818200006
+Real Estate Agent,women,1960,65960,0.000758967833203
+Real Estate Agent,women,1970,119193,0.001090893535278
+Real Estate Agent,women,1990,499220,0.003347646070431
+Real Estate Agent,women,2000,500595,0.0029775636080940004
+Recreation Attendant,men,1850,303,5.6046740391000006e-05
+Recreation Attendant,men,1860,0,0.0
+Recreation Attendant,men,1920,7368,0.000175476773226
+Recreation Attendant,men,1930,21230,0.00043566434071500005
+Recreation Attendant,men,1940,58467,0.001123689506986
+Recreation Attendant,men,1970,146544,0.001341218882264
+Recreation Attendant,men,1980,177265,0.001379463697136
+Recreation Attendant,men,1990,227691,0.0015268396326710001
+Recreation Attendant,men,2000,343733,0.002044540739921
+Recreation Attendant,women,1870,0,0.0
+Recreation Attendant,women,1900,0,0.0
+Recreation Attendant,women,1930,506,1.0383709675000002e-05
+Recreation Attendant,women,1940,9754,0.00018746416698500003
+Recreation Attendant,women,1980,149228,0.0011612817453880001
+Recreation Attendant,women,1990,204770,0.0013731370655060001
+Recreation Attendant,women,2000,339990,0.002022277192373
+Religious Worker,men,1870,400,3.0466814821000002e-05
+Religious Worker,men,1920,6861,0.000163402027837
+Religious Worker,men,1960,26016,0.00029935274634
+Religious Worker,men,1970,17126,0.000156742784267
+Religious Worker,women,1870,7131,0.0005431471412340001
+Religious Worker,women,1880,7088,0.000387168319842
+Religious Worker,women,1900,26638,0.0008972113661630001
+Religious Worker,women,1920,26133,0.000622385249014
+Religious Worker,women,1930,38417,0.0007883616098570001
+Retired,men,1870,77092,0.005871869220588
+Retired,men,1880,109228,0.005966368685074001
+Retired,men,1910,0,0.0
+Retired,men,1920,143179,0.003409960493195
+Retired,men,1930,199186,0.00408752884455
+Retired,men,1940,0,0.0
+Retired,men,1950,0,0.0
+Retired,men,1960,0,0.0
+Retired,men,1970,0,0.0
+Retired,men,1980,0,0.0
+Retired,men,1990,0,0.0
+Retired,women,1880,14252,0.0007784879930020001
+Retired,women,1900,8536,0.000287506427718
+Retired,women,1960,0,0.0
+Retired,women,1980,0,0.0
+Retired,women,1990,0,0.0
+Retired,women,2000,0,0.0
+Road Machinery Operator,men,1850,1415,0.000261736427902
+Road Machinery Operator,men,1860,0,0.0
+Road Machinery Operator,men,1870,0,0.0
+Road Machinery Operator,men,1900,803,2.7046352092000004e-05
+Road Machinery Operator,men,1930,22751,0.00046687703323700005
+Road Machinery Operator,men,1940,0,0.0
+Road Machinery Operator,men,1970,394873,0.0036140075587980003
+Road Machinery Operator,men,1980,466269,0.003628472392181
+Road Machinery Operator,men,1990,477535,0.003202231814116
+Road Machinery Operator,women,1850,0,0.0
+Road Machinery Operator,women,1940,0,0.0
+Road Machinery Operator,women,1970,4905,4.4892173118e-05
+Roller,men,1850,1010,0.00018682246797200003
+Roller,men,1860,1706,0.00020226609159500002
+Roller,men,1870,2312,0.000176098189669
+Roller,men,1880,2996,0.000163650717586
+Roller,men,1900,14363,0.00048376930896500006
+Roller,men,1910,16373,0.000420587254169
+Roller,men,1920,26233,0.0006247668556
+Roller,men,1940,28821,0.0005539168296790001
+Roller,men,1950,33817,0.000556741677113
+Roller,men,1980,20678,0.00016091473403800002
+Roller,women,1850,0,0.0
+Roller,women,1870,0,0.0
+Roller,women,1940,202,3.882280267000001e-06
+Roller,women,1950,510,8.396317098e-06
+Roller,women,1960,896,1.0309811682000001e-05
+Roofer,men,1850,101,1.8682246797e-05
+Roofer,men,1900,8648,0.000291278770725
+Roofer,men,1950,56125,0.0009240064650320001
+Roofer,men,1980,149440,0.001162931514399
+Roofer,women,1860,0,0.0
+Roofer,women,1900,0,0.0
+Roofer,women,1930,0,0.0
+Roofer,women,1940,808,1.552912107e-05
+Roofer,women,1970,1002,9.170633530000001e-06
+Roofer,women,1990,3950,2.6487724807e-05
+Roofer,women,2000,4992,2.9692660796000003e-05
+Sailor,men,1850,69440,0.012844507104987002
+Sailor,men,1860,67827,0.008041677722535001
+Sailor,men,1900,50515,0.0017014277408870001
+Sailor,men,1910,50632,0.001300627487515
+Sailor,men,1920,52981,0.001261798985116
+Sailor,men,1930,44992,0.0009232882721370001
+Sailor,men,1950,58129,0.0009569990522200001
+Sailor,men,1970,42272,0.00038688724609000003
+Sailor,men,1990,34208,0.00022939040258200001
+Sailor,men,2000,31389,0.000186703311248
+Sailor,women,1860,301,3.5687041952000005e-05
+Sailor,women,1870,201,1.5309574447e-05
+Sailor,women,1880,299,1.6332297916e-05
+Sailor,women,1910,252,6.4733395250000005e-06
+Sailor,women,1950,986,1.6232879724e-05
+Sailor,women,1960,698,8.031527404e-06
+Sailor,women,1970,1201,1.0991946975000001e-05
+Salesman,men,1850,104351,0.019302090450930003
+Salesman,men,1860,166761,0.019771451172657002
+Salesman,men,1900,829630,0.027943294005197003
+Salesman,men,1920,1178007,0.028055492290822003
+Salesman,men,1970,3021401,0.027652855607148003
+Salesman,women,1850,405,7.491395992900001e-05
+Salesman,women,1860,4616,0.0005472803509990001
+Salesman,women,1880,32418,0.0017707706818100002
+Salesman,women,1900,201808,0.006797223191785001
+Salesman,women,1930,698141,0.014326666909637001
+Salesman,women,1940,847292,0.016284282240468
+Salesman,women,1960,3203794,0.036864411616285
+Salesman,women,1980,3179503,0.024742667551046003
+Sawyer,men,1850,9799,0.0018125478848180002
+Sawyer,men,1860,13444,0.0015939421661250001
+Sawyer,men,1870,13364,0.001017896283193
+Sawyer,men,1950,98150,0.0016158794573350001
+Sawyer,women,1850,0,0.0
+Sawyer,women,1860,0,0.0
+Sawyer,women,1920,303,7.216267954e-06
+Sawyer,women,1980,17380,0.000135249931211
+Sawyer,women,1990,15024,0.00010074723481
+Scientist,men,1850,101,1.8682246797e-05
+Scientist,men,1860,101,1.1974721718e-05
+Scientist,men,1870,0,0.0
+Scientist,men,1930,1518,3.1151129025e-05
+Scientist,men,1940,0,0.0
+Scientist,men,1960,2787,3.2068577185e-05
+Scientist,men,2000,116374,0.0006921982587280001
+Scientist,women,1850,0,0.0
+Scientist,women,1870,0,0.0
+Scientist,women,1880,0,0.0
+Scientist,women,1930,0,0.0
+Scientist,women,1940,0,0.0
+Scientist,women,1950,65,1.070118845e-06
+Scientist,women,1980,2142,1.6668892557e-05
+Scientist,women,2000,61293,0.00036457376967500004
+Scientist - Agriculture,men,1880,0,0.0
+Scientist - Agriculture,men,1900,0,0.0
+Scientist - Agriculture,men,1940,0,0.0
+Scientist - Agriculture,men,1970,12623,0.00011552984735500001
+Scientist - Agriculture,men,1980,21680,0.000168712227196
+Scientist - Agriculture,men,2000,24723,0.000147053616362
+Scientist - Agriculture,women,1850,0,0.0
+Scientist - Agriculture,women,1870,0,0.0
+Scientist - Agriculture,women,1900,0,0.0
+Scientist - Agriculture,women,1970,1305,1.1943789178e-05
+Scientist - Agriculture,women,1980,6944,5.403771705e-05
+Scientist - Agriculture,women,1990,11230,7.5305607489e-05
+Scientist - Biology,men,1860,100,1.1856160116e-05
+Scientist - Biology,men,1900,202,6.8036900650000005e-06
+Scientist - Biology,men,1920,1109,2.6412017034e-05
+Scientist - Biology,men,1970,22333,0.000204398960705
+Scientist - Biology,men,1980,46475,0.000361665164157
+Scientist - Biology,men,2000,98754,0.0005873936346820001
+Scientist - Biology,women,1880,0,0.0
+Scientist - Biology,women,1900,0,0.0
+Scientist - Biology,women,1920,707,1.6837958560000003e-05
+Scientist - Biology,women,1980,27184,0.00021154396605600002
+Scientist - Biology,women,1990,42853,0.000287361638268
+Scientist - Biology,women,2000,84371,0.000501842845371
+Scientist - Geology,men,1850,0,0.0
+Scientist - Geology,men,1870,101,7.692870742000001e-06
+Scientist - Geology,men,1880,299,1.6332297916e-05
+Scientist - Geology,men,1940,0,0.0
+Scientist - Geology,men,1950,10546,0.000173622666908
+Scientist - Geology,men,1980,43346,0.000337315507382
+Scientist - Geology,women,1860,0,0.0
+Scientist - Geology,women,1880,0,0.0
+Scientist - Geology,women,1910,0,0.0
+Scientist - Geology,women,1920,101,2.405422651e-06
+Scientist - Geology,women,1950,435,7.1615645840000005e-06
+Scientist - Geology,women,1960,1195,1.3750251071000001e-05
+Scientist - Geology,women,1990,9337,6.2611616841e-05
+Scientist - Geology,women,2000,23132,0.000137590270343
+Scientist - Physics,men,1920,202,4.810845302e-06
+Scientist - Physics,men,1930,1011,2.0746898184000002e-05
+Scientist - Physics,men,1940,0,0.0
+Scientist - Physics,men,1960,13544,0.00015584384980100001
+Scientist - Physics,men,1990,37195,0.000249420487139
+Scientist - Physics,men,2000,29426,0.000175027290987
+Scientist - Physics,women,1850,0,0.0
+Scientist - Physics,women,1860,0,0.0
+Scientist - Physics,women,1880,0,0.0
+Scientist - Physics,women,1900,0,0.0
+Scientist - Physics,women,1910,0,0.0
+Scientist - Physics,women,1920,0,0.0
+Scientist - Physics,women,1930,0,0.0
+Scientist - Physics,women,1960,499,5.741736639e-06
+Scientist - Physics,women,1970,1301,1.1907179862e-05
+Scientist - Physics,women,1980,1800,1.4007472737e-05
+Scientist - Physics,women,2000,3888,2.3126014659000002e-05
+Scientist - Social,men,1920,302,7.192451888000001e-06
+Scientist - Social,men,2000,21044,0.00012517074395200002
+Scientist - Social,women,1870,0,0.0
+Scientist - Social,women,1880,0,0.0
+Scientist - Social,women,1900,0,0.0
+Scientist - Social,women,1910,0,0.0
+Scientist - Social,women,1950,1187,1.9542016463e-05
+Scientist - Social,women,1980,17494,0.000136137071151
+Secretary,men,1860,0,0.0
+Secretary,men,1930,92012,0.001888193467636
+Secretary,men,1960,91039,0.001047539001925
+Secretary,men,2000,191588,0.0011395748190600001
+Secretary,women,1880,0,0.0
+Secretary,women,1950,1574256,0.025917554059975003
+Secretary,women,1960,3861587,0.044433297727662004
+Secretary,women,2000,4829263,0.028724693140596003
+Security Guard,men,1860,5921,0.0007020032405250001
+Security Guard,men,1930,150635,0.0030912057448750003
+Security Guard,men,1940,236592,0.004547111153931
+Security Guard,men,1950,261719,0.004308775911302
+Security Guard,men,1980,720590,0.005607580433359001
+Security Guard,women,1870,0,0.0
+Security Guard,women,1880,198,1.0815367851e-05
+Security Guard,women,1930,1012,2.0767419350000003e-05
+Security Guard,women,1950,5407,8.901742461300001e-05
+Service Attendant,men,1850,0,0.0
+Service Attendant,men,1880,2091,0.00011421683927600001
+Service Attendant,men,1900,2613,8.801010960900001e-05
+Service Attendant,men,1920,5246,0.00012493908148
+Service Attendant,men,1960,29596,0.00034054596712300005
+Service Attendant,men,2000,211791,0.001259743253771
+Service Attendant,women,1880,8885,0.00048532597655200006
+Service Attendant,women,1920,7167,0.000170689743989
+Service Attendant,women,1930,14156,0.000290497616918
+Service Attendant,women,1960,95145,0.0010947846344770001
+Service Attendant,women,1990,1490132,0.009992457301837001
+Service Worker,men,1860,401,4.7543202069e-05
+Service Worker,men,1900,15770,0.000531159367985
+Service Worker,men,1910,17630,0.00045287688823000003
+Service Worker,men,1960,337750,0.0038863157317230003
+Service Worker,men,1970,1009079,0.009235422866149002
+Service Worker,men,1980,726901,0.005656692189163001
+Service Worker,women,1870,6030,0.00045928723343700005
+Service Worker,women,1910,1260,3.2366697627e-05
+Service Worker,women,1950,339275,0.005585608791516
+Service Worker,women,1970,1739908,0.015924210223576003
+Service Worker,women,1980,952071,0.007408949209355001
+Serviceman,men,1860,0,0.0
+Serviceman,men,1900,17088,0.0005755517615810001
+Serviceman,men,1910,24432,0.000627605679708
+Serviceman,men,1920,57005,0.0013576348341200002
+Serviceman,men,1940,114467,0.002199965224762
+Serviceman,men,1970,407903,0.003733262404004
+Serviceman,women,1910,504,1.2946679050000001e-05
+Serviceman,women,1920,909,2.1648803863000003e-05
+Serviceman,women,1930,505,1.0363188509e-05
+Serviceman,women,1940,1871,3.5959140499e-05
+Serviceman,women,1990,39196,0.00026283869912300004
+Sheriff / Bailiff,men,1850,1718,0.000317783168294
+Sheriff / Bailiff,men,1860,2913,0.000345369944207
+Sheriff / Bailiff,men,1900,8546,0.000287843244058
+Sheriff / Bailiff,men,1920,9679,0.00023051570142000003
+Sheriff / Bailiff,men,1950,18768,0.000308984469233
+Sheriff / Bailiff,men,1980,60663,0.000472075177047
+Sheriff / Bailiff,men,2000,8228,4.8940547483000005e-05
+Sheriff / Bailiff,women,1850,0,0.0
+Sheriff / Bailiff,women,1860,0,0.0
+Sheriff / Bailiff,women,1880,0,0.0
+Sheriff / Bailiff,women,1900,0,0.0
+Sheriff / Bailiff,women,1970,2502,2.2899126838000002e-05
+Ship Officers,men,1870,15980,0.001217149252127
+Ship Officers,men,1960,45128,0.0005192647115940001
+Ship Officers,men,1990,49256,0.00033029857546800005
+Ship Officers,men,2000,43594,0.00025929924975500005
+Ship Officers,women,1850,0,0.0
+Ship Officers,women,1870,0,0.0
+Ship Officers,women,1880,0,0.0
+Ship Officers,women,1910,0,0.0
+Ship Officers,women,1920,202,4.810845302e-06
+Ship Officers,women,1930,0,0.0
+Ship Officers,women,1940,303,5.823420401000001e-06
+Ship Officers,women,1970,1003,9.179785858e-06
+Ship Officers,women,1990,1940,1.3009161044000001e-05
+Ship Officers,women,2000,1504,8.945865752e-06
+Shipping and Receiving,men,1870,1204,9.170511261300001e-05
+Shipping and Receiving,men,1880,7481,0.000408635186335
+Shipping and Receiving,men,1910,76329,0.001960728304127
+Shipping and Receiving,men,1920,122796,0.002924517622852
+Shipping and Receiving,men,1930,172885,0.0035478016742640003
+Shipping and Receiving,men,1950,287314,0.00473015578609
+Shipping and Receiving,men,2000,584615,0.0034773186882530002
+Shipping and Receiving,women,1910,1512,3.8840037152000003e-05
+Shipping and Receiving,women,1920,5047,0.00012019968437500001
+Shipping and Receiving,women,1960,39555,0.00045513906371
+Shipping and Receiving,women,1990,294791,0.001976795666736
+Shoemaker,men,1870,111359,0.008481885079326
+Shoemaker,men,1900,103413,0.003483118815567
+Shoemaker,men,1920,69127,0.0016463331844270002
+Shoemaker,men,1930,64211,0.0013176845493020001
+Shoemaker,men,1970,85438,0.000781956674193
+Shoemaker,men,1980,120915,0.0009409519811530001
+Shoemaker,men,2000,282385,0.001679639827548
+Shoemaker,women,1850,101,1.8682246797e-05
+Shoemaker,women,1870,302,2.3002445190000002e-05
+Shoemaker,women,1900,5427,0.00018279022765100002
+Shoemaker,women,1920,3331,7.9331315366e-05
+Shoemaker,women,1960,1492,1.7167677488000003e-05
+Shoemaker,women,1970,12019,0.00011000184071600001
+Shoemaker,women,1980,15429,0.000120067387149
+Social Worker,men,1860,0,0.0
+Social Worker,men,1870,0,0.0
+Social Worker,men,1910,504,1.2946679050000001e-05
+Social Worker,men,1930,12641,0.000259408051388
+Social Worker,men,1960,90078,0.0010364812686370001
+Social Worker,men,1970,147737,0.0013521376106090002
+Social Worker,men,1980,204654,0.0015926029586980001
+Social Worker,men,1990,263039,0.0017638745938060002
+Social Worker,women,1870,0,0.0
+Social Worker,women,1910,0,0.0
+Social Worker,women,1950,65279,0.0010747121252710002
+Social Worker,women,2000,1023517,0.006087929307056
+Sports Instructor / Official,men,1870,1006,7.6624039276e-05
+Sports Instructor / Official,men,1910,0,0.0
+Sports Instructor / Official,men,1920,8069,0.000192171835392
+Sports Instructor / Official,men,1970,65403,0.0005985897652360001
+Sports Instructor / Official,men,2000,173041,0.001029256353555
+Sports Instructor / Official,women,1850,0,0.0
+Sports Instructor / Official,women,1860,0,0.0
+Sports Instructor / Official,women,1870,0,0.0
+Sports Instructor / Official,women,1900,602,2.027634366e-05
+Sports Instructor / Official,women,1920,1614,3.8439130291000003e-05
+Sports Instructor / Official,women,1930,0,0.0
+Sports Instructor / Official,women,1970,43071,0.00039419995685900005
+Sports Instructor / Official,women,1980,23814,0.00018531886431900001
+Sports Instructor / Official,women,2000,90745,0.000539755709938
+Stationary Engineer,men,1850,10304,0.001905959118804
+Stationary Engineer,men,1900,156714,0.005278383588745
+Stationary Engineer,men,1910,225712,0.005798057186406001
+Stationary Engineer,men,1920,206553,0.0049192798507530005
+Stationary Engineer,men,1940,201613,0.0038748424337150004
+Stationary Engineer,men,1980,182504,0.001420233224732
+Stationary Engineer,women,1860,101,1.1974721718e-05
+Stationary Engineer,women,1990,12680,8.5028949507e-05
+Statistician / Actuary,men,1860,0,0.0
+Statistician / Actuary,men,1910,0,0.0
+Statistician / Actuary,men,1960,15446,0.000177729186653
+Statistician / Actuary,women,1860,0,0.0
+Statistician / Actuary,women,1870,0,0.0
+Statistician / Actuary,women,1880,0,0.0
+Statistician / Actuary,women,1910,0,0.0
+Statistician / Actuary,women,1920,605,1.4408719842000001e-05
+Statistician / Actuary,women,1930,2528,5.1877506044e-05
+Statistician / Actuary,women,2000,23370,0.000139005906014
+Stock Broker,men,1920,16956,0.00040382521265400006
+Stock Broker,men,2000,467290,0.002779463834889
+Stock Broker,women,1850,0,0.0
+Stock Broker,women,1860,0,0.0
+Stock Broker,women,1870,0,0.0
+Stock Broker,women,1880,0,0.0
+Stock Broker,women,1960,2392,2.7523515115000002e-05
+Stock Broker,women,1970,12318,0.000112738387049
+Stock Broker,women,1980,27833,0.00021659443817100002
+Stock Broker,women,2000,235499,0.0014007596003600001
+Stone Cutter,men,1850,11323,0.0020944463414420003
+Stone Cutter,men,1930,21734,0.00044600700806000004
+Stone Cutter,men,1970,7016,6.4212739368e-05
+Stone Cutter,men,1980,0,0.0
+Stone Cutter,men,1990,0,0.0
+Stone Cutter,women,1860,0,0.0
+Stone Cutter,women,1870,0,0.0
+Stone Cutter,women,1880,0,0.0
+Stone Cutter,women,1900,100,3.368163398e-06
+Stone Cutter,women,1910,0,0.0
+Stone Cutter,women,1920,202,4.810845302e-06
+Stone Cutter,women,1930,0,0.0
+Stone Cutter,women,1940,1978,3.8015595888e-05
+Stone Cutter,women,1950,219,3.6054773420000002e-06
+Stone Cutter,women,1970,801,7.3310154260000005e-06
+Stone Cutter,women,2000,0,0.0
+Street Car Conductor,men,1880,1698,9.2749972784e-05
+Street Car Conductor,men,1910,61212,0.0015724049961640001
+Street Car Conductor,men,1930,39428,0.0008091085080420001
+Street Car Conductor,men,1940,17030,0.000327303133459
+Street Car Conductor,men,1970,12222,0.000111859763477
+Street Car Conductor,men,2000,0,0.0
+Street Car Conductor,women,1860,0,0.0
+Street Car Conductor,women,1900,0,0.0
+Street Car Conductor,women,1970,301,2.7548509900000004e-06
+Street Car Conductor,women,1990,0,0.0
+Surveyor,men,1850,1314,0.000243054181105
+Surveyor,men,1860,2606,0.00030897153264800004
+Surveyor,men,1870,2713,0.000206641171528
+Surveyor,men,1900,5323,0.000179287337716
+Surveyor,men,1910,0,0.0
+Surveyor,men,1950,24636,0.00040559150596900006
+Surveyor,men,1960,51674,0.000594586170602
+Surveyor,men,1970,70528,0.000645495450706
+Surveyor,men,1980,91629,0.0007130503997110001
+Surveyor,women,1860,0,0.0
+Surveyor,women,1900,0,0.0
+Surveyor,women,1920,0,0.0
+Surveyor,women,1930,0,0.0
+Surveyor,women,1960,5078,5.8429937189e-05
+Surveyor,women,2000,17314,0.00010298452104100001
+Tailor,men,1870,57391,0.004371302423581001
+Tailor,men,1920,175990,0.004191389429996
+Tailor,men,1940,102822,0.001976157533093
+Tailor,men,1960,42928,0.000493950441839
+Tailor,men,1990,36681,0.000245973730037
+Tailor,men,2000,0,0.0
+Tailor,women,1860,38441,0.004557626510563
+Tailor,women,1880,43974,0.0024019948782130003
+Tailor,women,1900,49576,0.0016698006865730002
+Tailor,women,1910,44844,0.001151946181271
+Tailor,women,1940,16548,0.000318039474602
+Tailor,women,1980,34396,0.000267667240158
+Tailor,women,1990,37225,0.00024962165973200004
+Tailor,women,2000,0,0.0
+Taxi Cab Driver / Chauffeur,men,1900,54585,0.0018385119912170001
+Taxi Cab Driver / Chauffeur,men,1910,81605,0.0020962574284780003
+Taxi Cab Driver / Chauffeur,men,1950,210517,0.0034658186013220003
+Taxi Cab Driver / Chauffeur,men,1960,182830,0.002103730881512
+Taxi Cab Driver / Chauffeur,men,1980,202071,0.0015725022353200002
+Taxi Cab Driver / Chauffeur,men,2000,294801,0.0017534908044020002
+Taxi Cab Driver / Chauffeur,women,1850,0,0.0
+Taxi Cab Driver / Chauffeur,women,1870,0,0.0
+Taxi Cab Driver / Chauffeur,women,1900,200,6.736326797000001e-06
+Taxi Cab Driver / Chauffeur,women,1940,0,0.0
+Taxi Cab Driver / Chauffeur,women,1950,2306,3.7964523979000005e-05
+Taxi Cab Driver / Chauffeur,women,1960,7277,8.373270045800001e-05
+Taxi Cab Driver / Chauffeur,women,1980,29521,0.000229730334827
+Teacher,men,1880,74988,0.004096074769806
+Teacher,men,1900,111956,0.003770861014724
+Teacher,men,1930,189588,0.0038905666993690005
+Teacher,men,1940,273015,0.005247132412298
+Teacher,men,1950,296407,0.004879857180951
+Teacher,men,1960,510329,0.005872093622663
+Teacher,men,2000,1402235,0.008340562542566
+Teacher,women,1850,2728,0.000504605636267
+Teacher,women,1880,155996,0.008520980420742001
+Teacher,women,1910,501770,0.012889395133723001
+Teacher,women,1930,765334,0.015705545574060002
+Teacher,women,1940,808035,0.015529793743098002
+Teacher,women,1970,2725497,0.024944644884514002
+Teacher,women,1990,3902382,0.026168410255239003
+Teamster,men,1860,0,0.0
+Teamster,men,1870,0,0.0
+Teamster,men,1900,0,0.0
+Teamster,men,1910,0,0.0
+Teamster,men,1920,288481,0.006870482494203
+Teamster,men,1940,29961,0.0005758267282190001
+Teamster,men,1970,11323,0.00010363181982100001
+Teamster,women,1850,0,0.0
+Teamster,women,1870,0,0.0
+Teamster,women,1900,0,0.0
+Teamster,women,1930,0,0.0
+Teamster,women,1950,511,8.412780465e-06
+Teamster,women,1960,100,1.1506486250000001e-06
+Teamster,women,1970,801,7.3310154260000005e-06
+Teamster,women,1990,0,0.0
+Technician,men,1860,0,0.0
+Technician,men,1870,101,7.692870742000001e-06
+Technician,men,1880,0,0.0
+Technician,men,1910,0,0.0
+Technician,men,1920,1212,2.8865071817e-05
+Technician,men,1930,2023,4.1514317534000005e-05
+Technician,men,1950,27935,0.00045990415324100004
+Technician,men,1970,160324,0.001467337974125
+Technician,women,1850,0,0.0
+Technician,women,1900,0,0.0
+Technician,women,1940,1201,2.3082270304e-05
+Technician,women,1970,15023,0.00013749543664800002
+Technician - Medical / Dental,men,1870,0,0.0
+Technician - Medical / Dental,men,1880,0,0.0
+Technician - Medical / Dental,men,1920,3530,8.4070712471e-05
+Technician - Medical / Dental,men,1940,0,0.0
+Technician - Medical / Dental,men,1970,107186,0.000981001522508
+Technician - Medical / Dental,women,1860,0,0.0
+Technician - Medical / Dental,women,1950,46337,0.000762863030204
+Technician - Medical / Dental,women,1980,487792,0.0037959628564770004
+Technician - Medical / Dental,women,2000,1064460,0.006331460278812
+Technician - Testing,men,1870,101,7.692870742000001e-06
+Technician - Testing,men,1880,0,0.0
+Technician - Testing,men,1920,4946,0.000117794261723
+Technician - Testing,men,1940,43733,0.0008405136779550001
+Technician - Testing,men,1950,63429,0.0010442548965790002
+Technician - Testing,women,1850,0,0.0
+Technician - Testing,women,1860,0,0.0
+Technician - Testing,women,1880,0,0.0
+Technician - Testing,women,1940,21121,0.000405928918484
+Technician - Testing,women,1950,21443,0.00035302397558400003
+Telegraph Messenger,men,1850,101,1.8682246797e-05
+Telegraph Messenger,men,1920,8784,0.000209200322479
+Telegraph Messenger,men,2000,0,0.0
+Telegraph Messenger,women,1870,0,0.0
+Telegraph Messenger,women,1900,0,0.0
+Telegraph Messenger,women,1910,504,1.2946679050000001e-05
+Telegraph Messenger,women,1920,303,7.216267954e-06
+Telegraph Messenger,women,1980,0,0.0
+Telegraph Messenger,women,2000,0,0.0
+Telegraph Operator,men,1850,505,9.341123398600001e-05
+Telegraph Operator,men,1940,43794,0.0008416860497190001
+Telegraph Operator,men,1970,13520,0.00012373948635300002
+Telegraph Operator,women,1910,6803,0.000174754479332
+Telegraph Operator,women,1920,15944,0.00037972335400700003
+Telegraph Operator,women,1930,12130,0.00024892173588700003
+Telegraph Operator,women,1950,6225,0.00010248445870500001
+Telegraph Operator,women,1960,9559,0.00010999050208500001
+Telegraph Operator,women,1990,0,0.0
+Telegraph Operator,women,2000,0,0.0
+Telephone Operator,men,1910,9573,0.000245909838402
+Telephone Operator,men,1920,11407,0.000271669863219
+Telephone Operator,men,1970,30156,0.00027599762947300003
+Telephone Operator,men,1990,36678,0.00024595361277800004
+Telephone Operator,women,1850,0,0.0
+Telephone Operator,women,1880,100,5.462306995e-06
+Telephone Operator,women,1900,17985,0.000605764187268
+Telephone Operator,women,1930,229503,0.0047096690149440006
+Telephone Operator,women,1940,191238,0.0036754431377880002
+Telephone Operator,women,1950,360778,0.005939620569113
+Telephone Operator,women,1970,635165,0.005813238968185
+Telephone Operator,women,1980,389159,0.003028407823957
+Temperer,men,1850,0,0.0
+Temperer,men,1860,0,0.0
+Temperer,men,1870,202,1.5385741484000003e-05
+Temperer,men,1900,1105,3.7218205556000005e-05
+Temperer,men,1910,1007,2.5867670246000002e-05
+Temperer,men,1970,22225,0.00020341050918700002
+Temperer,men,1980,27475,0.000213808507482
+Temperer,women,1850,0,0.0
+Temperer,women,1860,0,0.0
+Temperer,women,1870,0,0.0
+Temperer,women,1930,0,0.0
+Temperer,women,1950,167,2.7493822650000002e-06
+Temperer,women,1960,699,8.04303389e-06
+Temperer,women,2000,1677,9.974878236000001e-06
+Textile Spinner,men,1910,26445,0.000679315332346
+Textile Spinner,men,1920,31896,0.000759637236542
+Textile Spinner,men,1930,32354,0.0006639417842440001
+Textile Spinner,men,1950,19327,0.00031818749130800003
+Textile Spinner,women,1860,5118,0.000606798274786
+Textile Spinner,women,1870,1006,7.6624039276e-05
+Textile Spinner,women,1920,55605,0.0013242923419220002
+Textile Spinner,women,1940,0,0.0
+Textile Spinner,women,1960,69634,0.000801242663694
+Therapist,men,1880,700,3.8236148968e-05
+Therapist,men,1910,2517,6.465633168800001e-05
+Therapist,men,1980,64399,0.000501148464907
+Therapist,men,1990,89015,0.0005969126135960001
+Therapist,women,1870,100,7.6167037050000005e-06
+Therapist,women,1990,284654,0.0019088194474020002
+Ticket Agent,men,1860,4718,0.0005593736343180001
+Ticket Agent,men,1870,9655,0.0007353927427590001
+Ticket Agent,men,1880,20852,0.001139000254707
+Ticket Agent,men,1900,36377,0.0012252367995690002
+Ticket Agent,men,1910,28718,0.000737703827351
+Ticket Agent,men,1940,41637,0.0008002302153760001
+Ticket Agent,men,1950,53053,0.000873431002037
+Ticket Agent,men,1980,47751,0.000371594905942
+Ticket Agent,men,2000,104583,0.000622064812523
+Ticket Agent,women,1860,0,0.0
+Ticket Agent,women,1870,100,7.6167037050000005e-06
+Ticket Agent,women,1900,404,1.3607380131000001e-05
+Ticket Agent,women,1930,506,1.0383709675000002e-05
+Ticket Agent,women,1960,25404,0.00029231077675400004
+Ticket Agent,women,1980,66826,0.0005200352073150001
+Ticket Agent,women,2000,307394,0.001828394585935
+Tool Maker,men,1850,505,9.341123398600001e-05
+Tool Maker,men,1870,804,6.1238297791e-05
+Tool Maker,men,1900,7140,0.00024048686667200002
+Tool Maker,men,1920,61051,0.001453994636574
+Tool Maker,men,1940,96279,0.0018504062469960002
+Tool Maker,men,1950,161693,0.002662011177737
+Tool Maker,women,1920,303,7.216267954e-06
+Tool Maker,women,1940,101,1.941140133e-06
+Tool Maker,women,1950,401,6.6018101100000005e-06
+Tool Maker,women,1980,4680,3.6419429117e-05
+Tool Maker,women,1990,4571,3.0651997491000004e-05
+Truck / Tractor Driver,men,1920,296383,0.007058677046597001
+Truck / Tractor Driver,men,1930,752249,0.015437026125249002
+Truck / Tractor Driver,men,1940,1314002,0.025254079387672
+Truck / Tractor Driver,men,1960,1787785,0.020571123524615
+Truck / Tractor Driver,men,1970,1582606,0.014484530587302001
+Truck / Tractor Driver,men,1980,2084404,0.016220684557955
+Truck / Tractor Driver,men,2000,3681627,0.021898497935012
+Truck / Tractor Driver,women,1920,2120,5.0490059614e-05
+Truck / Tractor Driver,women,1960,11548,0.000132876903241
+Truck / Tractor Driver,women,1980,60371,0.000469802853692
+Truck / Tractor Driver,women,1990,233616,0.001566571219882
+Truck / Tractor Driver,women,2000,255543,0.0015199822952750002
+Typesetter,men,1900,104848,0.0035314519603400004
+Typesetter,men,1930,200197,0.004108275742734
+Typesetter,men,1940,170993,0.003286350246602
+Typesetter,men,1950,172748,0.002844013698377
+Typesetter,men,1960,181010,0.0020827890765330002
+Typesetter,men,1970,150058,0.001373380165922
+Typesetter,men,1980,38944,0.000303059454609
+Typesetter,women,1860,100,1.1856160116e-05
+Typesetter,women,1880,2193,0.00011978839241100001
+Typesetter,women,1900,12370,0.000416641812427
+Typesetter,women,1960,25304,0.000291160128128
+Typesetter,women,1970,38163,0.00034928032675400004
+Typesetter,women,1980,47775,0.00037178167224600003
+Union Official,men,1870,0,0.0
+Union Official,men,1900,2111,7.1101929347e-05
+Union Official,men,1930,8593,0.00017633837398800002
+Union Official,men,1960,31957,0.00036771278116500006
+Union Official,women,1900,504,1.6975543529000002e-05
+Union Official,women,1910,1511,3.8814349297e-05
+Union Official,women,1930,0,0.0
+Upholsterer,men,1850,2425,0.00044855889587500005
+Upholsterer,men,1900,20400,0.0006871053333480001
+Upholsterer,men,1930,39935,0.0008195127388820001
+Upholsterer,men,1970,66008,0.000604126924203
+Upholsterer,men,1980,62601,0.00048715655602800005
+Upholsterer,men,1990,65890,0.000441842072794
+Upholsterer,men,2000,57883,0.000344290922456
+Upholsterer,women,1900,806,2.7147396994000004e-05
+Upholsterer,women,1910,1511,3.8814349297e-05
+Upholsterer,women,1920,808,1.9243381211e-05
+Upholsterer,women,1970,16631,0.000152212381475
+Upholsterer,women,1980,19717,0.000153436299982
+Upholsterer,women,2000,17947,0.00010674963608200001
+Usher,men,1860,100,1.1856160116e-05
+Usher,men,1870,0,0.0
+Usher,men,1880,0,0.0
+Usher,men,1950,17200,0.00028316990999600005
+Usher,men,1960,15142,0.00017423121483200001
+Usher,men,1970,20237,0.00018521567938900002
+Usher,men,1980,23617,0.000183785824247
+Usher,women,1870,0,0.0
+Usher,women,1880,0,0.0
+Usher,women,1950,9367,0.00015421235738
+Usher,women,2000,26527,0.000157783896826
+Veterinarian,men,1880,2894,0.00015807916445000002
+Veterinarian,men,1900,6837,0.00023028133157300003
+Veterinarian,men,1920,14934,0.000355669127493
+Veterinarian,men,1940,11029,0.00021196865877400002
+Veterinarian,men,1960,17730,0.000204010001253
+Veterinarian,men,1970,17025,0.000155818399051
+Veterinarian,men,1990,38495,0.00025813796618900003
+Veterinarian,men,2000,39184,0.000233068353498
+Veterinarian,women,1850,0,0.0
+Veterinarian,women,1900,0,0.0
+Veterinarian,women,1920,202,4.810845302e-06
+Veterinarian,women,1990,14634,9.813199109500001e-05
+Veterinarian,women,2000,25883,0.00015395335324600002
+Waiter / Waitress,men,1850,7184,0.0013288441682340001
+Waiter / Waitress,men,1860,7926,0.0009397192508700001
+Waiter / Waitress,men,1910,119657,0.003073731696825
+Waiter / Waitress,men,1950,129961,0.0021395956205270002
+Waiter / Waitress,men,1960,151423,0.0017423466677860002
+Waiter / Waitress,men,1970,178989,0.0016381661925270001
+Waiter / Waitress,women,1860,705,8.3585928824e-05
+Waiter / Waitress,women,1870,7343,0.0005592945530890001
+Waiter / Waitress,women,1900,43520,0.001465824711143
+Waiter / Waitress,women,1930,185034,0.0037971133122930005
+Waiter / Waitress,women,1960,1661504,0.019118072934185
+Waiter / Waitress,women,1980,2063563,0.016058501369440002
+Waiter / Waitress,women,2000,1843769,0.010966828426437002
+Weaver,men,1850,15970,0.0029540146668580003
+Weaver,men,1860,14346,0.0017008847303800001
+Weaver,men,1920,102615,0.0024438855978120002
+Weaver,men,1950,64570,0.001063039598167
+Weaver,men,1960,46228,0.000531921846472
+Weaver,men,1990,24244,0.00016257427853700002
+Weaver,women,1860,27189,0.0032235713742020003
+Weaver,women,1870,9755,0.0007430094464640001
+Weaver,women,1880,11071,0.000604732007474
+Weaver,women,1980,61698,0.00048012947387200005
+Weaver,women,1990,49668,0.00033306134575100004
+Welder,men,1850,101,1.8682246797e-05
+Welder,men,1860,200,2.3712320233e-05
+Welder,men,1900,904,3.0448197124000002e-05
+Welder,men,1920,25637,0.0006105724803500001
+Welder,men,1950,281806,0.004639475561424001
+Welder,men,1970,576267,0.005274185102263001
+Welder,men,1980,821710,0.0063944891240450006
+Welder,men,1990,700666,0.00469849321258
+Welder,women,1850,0,0.0
+Welder,women,1860,0,0.0
+Welder,women,1870,0,0.0
+Welder,women,1900,0,0.0
+Welder,women,1910,0,0.0
+Welder,women,1940,2323,4.4646223078e-05
+Welder,women,1950,10209,0.000168074512276
+Welder,women,1970,48083,0.00044007142916700006

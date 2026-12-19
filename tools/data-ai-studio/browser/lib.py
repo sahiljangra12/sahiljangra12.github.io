@@ -39,12 +39,12 @@ def _db(route):
     route.fulfill(status=404, body="")
 WIKI_SEARCH = {"query": {"search": [{"pageid": 4120, "title": "Baltimore"}]}}
 WIKI_PAGES = {"query": {"pages": {"4120": {"pageid": 4120, "title": "Baltimore", "fullurl": "https://en.wikipedia.org/wiki/Baltimore", "revisions": [{"timestamp": "2026-12-01T10:00:00Z"}], "extract": "Baltimore is the most populous city in the U.S. state of Maryland."}}}}
-def make(browser, vp=(1280, 900), dark=False, light=False, sw=False):   # the studio opens dark unless the visitor chose light
+def make(browser, vp=(1280, 900), dark=False, light=False, sw=False, public=False):   # the studio opens dark unless the visitor chose light; public: as published, with no hosted AI
     c = browser.new_context(viewport={"width": vp[0], "height": vp[1]}, service_workers="allow" if sw else "block")
     if dark or light: c.add_init_script("try{localStorage.setItem('studio-theme','%s')}catch(e){}" % ("light" if light else "dark"))
     def core(route):
         r = route.fetch(); route.fulfill(response=r, body=r.text().replace('const DATA_AI_URL = "";', 'const DATA_AI_URL = "' + FN + '/api/data-ai";'))
-    c.route("**/assets/core.js*", core)
+    if not public: c.route("**/assets/core.js*", core)
     c.route("https://sahiljangra12.github.io/open-data-company/data/**", _db)
     c.route("https://geocoding-api.open-meteo.com/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps({"results": [{"name": "Baltimore", "admin1": "Maryland", "country": "United States", "country_code": "US", "latitude": 39.29, "longitude": -76.61}]})))
     c.route("https://api.open-meteo.com/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps({"timezone": "America/New_York", "current": {"time": "2026-12-15T04:45", "temperature_2m": 1.5, "apparent_temperature": -2.0, "relative_humidity_2m": 70, "precipitation": 0, "weather_code": 3, "wind_speed_10m": 12}, "daily": {"time": ["2026-12-15", "2026-12-16", "2026-12-17"], "weather_code": [3, 61, 0], "temperature_2m_max": [5.0, 7.0, 4.0], "temperature_2m_min": [-1.0, 2.0, -3.0], "precipitation_probability_max": [10, 80, 0], "precipitation_sum": [0, 6.5, 0]}})))

@@ -125,6 +125,7 @@ def main():
     ap.add_argument("--data", default="data")
     ap.add_argument("--out", default="runs/model")
     ap.add_argument("--max-steps", type=int, default=0, help="stop early (testing)")
+    ap.add_argument("--resume-adapter", default="", help="an adapter from an earlier run: keep training it instead of starting new")
     ap.add_argument("--max-minutes", type=float, default=0, help="stop training after this long, and save what it learned")
     a = ap.parse_args()
     cfg, m = load_config(a.model)
@@ -142,7 +143,12 @@ def main():
         model.enable_input_require_grads()
     lora = LoraConfig(r=m["lora_r"], lora_alpha=m["lora_r"] * 2, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
                       target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
-    model = get_peft_model(model, lora)
+    if a.resume_adapter and (Path(a.resume_adapter) / "adapter_config.json").exists():
+        from peft import PeftModel                       # a big model learns over several runs: each one carries on from the last
+        model = PeftModel.from_pretrained(model, a.resume_adapter, is_trainable=True)
+        print(f"carrying on from the adapter in {a.resume_adapter}")
+    else:
+        model = get_peft_model(model, lora)
     for prm in model.parameters():                       # the adapters train in 32-bit: fp16 gradients cannot be unscaled
         if prm.requires_grad:
             prm.data = prm.data.float()

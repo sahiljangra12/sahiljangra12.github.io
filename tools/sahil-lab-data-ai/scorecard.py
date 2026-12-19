@@ -39,9 +39,12 @@ def build(cfg, m, exam, base, train_log, version, hf_user, published):
         pairs = list(paired.get(k, {}).values())
         base_acc = sum(x for x, _ in pairs) / len(pairs) if pairs else None
         matched = sum(y for _, y in pairs) / len(pairs) if pairs else None
-        grad = (v["n"] >= rule["min_tests"] and v["accuracy"] is not None and v["accuracy"] >= rule["min_accuracy"]
+        real_n, real_acc = v.get("real_n", 0), v.get("real_accuracy")
+        real_ok = "min_real_accuracy" not in rule or (real_n >= rule.get("min_real_tests", 10) and real_acc is not None and real_acc >= rule["min_real_accuracy"])
+        grad = (v["n"] >= rule["min_tests"] and v["accuracy"] is not None and v["accuracy"] >= rule["min_accuracy"] and real_ok
                 and (not rule["must_beat_base"] or (len(pairs) >= rule["min_tests"] and matched > base_acc)))
-        skills[k] = {"name": SKILL_NAMES.get(k, k), "tests": v["n"], "accuracy": v["accuracy"], "base_accuracy": base_acc, "paired_tests": len(pairs), "paired_accuracy": matched, "graduated": bool(grad)}
+        skills[k] = {"name": SKILL_NAMES.get(k, k), "tests": v["n"], "accuracy": v["accuracy"], "real_tests": real_n, "real_accuracy": real_acc,
+                     "base_accuracy": base_acc, "paired_tests": len(pairs), "paired_accuracy": matched, "graduated": bool(grad)}
     entry = {
         "key": m["key"], "label": m["label"], "base": m["base"], "licence": m["licence"], "webllm_base": m["webllm_base"],
         "download": m["download"], "memory": m["memory"], "version": version,
@@ -51,6 +54,7 @@ def build(cfg, m, exam, base, train_log, version, hf_user, published):
         "trained": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "trained_on": (train_log or {}).get("examples"), "training_minutes": (train_log or {}).get("minutes"),
         "exam": {"tests": s["n"], "accuracy": s["accuracy"], "right_tool": s["right_tool"], "new_kinds_of_table": s["new_kinds_of_table"],
+                 "real_tables": s.get("real_tables"), "real_tests": s.get("real_tests"),
                  "base_accuracy": b["accuracy"] if b else None},
         "skills": skills,
         "graduated": [k for k, v in skills.items() if v["graduated"]],

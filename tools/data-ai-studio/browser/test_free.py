@@ -105,7 +105,8 @@ with sync_playwright() as pw:
     ask("What is 12 times 3?", "36")
     page.set_input_files("#file", {"name":"private.csv","mimeType":"text/csv","buffer":b"city,units\nAustin,22\nMiami,33\nDenver,44\nSeattle,55\n"})
     page.wait_for_selector("#viewtabs")
-    assert not page.is_visible("#fc-device")
+    # no model picker in the public studio: the only thing ever offered is Sahil Lab's own model, once published
+    assert not page.is_visible("#fc-device") or ("own" in (page.get_attribute("#fc-device","class") or "") and all(o.startswith("Sahil Lab Data AI") for o in page.locator("#fc-model option").all_inner_texts())), page.inner_text("#fc-device")
     ask("what is a bayes rule", "60%")
     ask("Explain Bayes’s theorem", "posterior")
     ask("What is linear regression?", "Regression")

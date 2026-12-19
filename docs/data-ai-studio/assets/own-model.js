@@ -27,7 +27,7 @@ const OWN = (() => {
   function entry(m) {
     const pct = x => (typeof x === "number" ? Math.round(x * 100) + "%" : "–");
     return {
-      id: m.model_id, name: m.label, own: true, licence: m.licence || "Apache 2.0", size: m.download || "", memory: m.memory || "", version: m.version, trained: m.trained || "",
+      id: m.model_id, key: m.key, name: m.label, own: true, licence: m.licence || "Apache 2.0", size: m.download || "", memory: m.memory || "", version: m.version, trained: m.trained || "",
       graduated: m.graduated, skills: m.skills || {}, exam: m.exam || {},
       note: `Sahil Lab's own model. Passed ${pct(m.exam && m.exam.accuracy)} of its exam; trusted with ${m.graduated.length} of ${Object.keys(m.skills || {}).length} kinds of question.`,
       appConfig: lib => {

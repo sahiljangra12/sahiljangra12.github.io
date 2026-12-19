@@ -175,6 +175,10 @@ def _gen_col(rng: np.random.Generator, kind, how, opt, n, built):
 
 
 def make_table(domain: str, rng: np.random.Generator) -> Table:
+    if domain.startswith("real:"):                     # a real public table (real_tables.py), exactly as the studio reads it
+        import copy
+        import real_tables
+        return copy.copy(real_tables.load(domain[5:]))
     stem, specs = DOMAINS[domain]
     n = int(rng.choice([24, 40, 60, 120, 250, 500, 1200, 3000]))
     if domain == "countries":

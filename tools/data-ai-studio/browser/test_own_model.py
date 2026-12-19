@@ -141,6 +141,46 @@ with sync_playwright() as pw:
     check("no published model: the hosted AI answers", "North" in t.inner_text() and "Sahil Lab Data AI" not in t.inner_text())
     check("no page errors (no model)", not errs, errs[:3]); c.close()
 
+    # ---- the public studio (no hosted AI): the offer is still there, and the model answers what it graduated in
+    c, p, errs = make(b, public=True); setup(c, CARD); p.goto(BASE); opn(p, CSV)
+    p.wait_for_selector("#fc-device", state="visible", timeout=10000)
+    check("public: Sahil Lab Data AI is offered for a table", p.locator("#fc-model option").count() == 1 and "Sahil Lab Data AI 1.5B" in p.inner_text("#fc-model") and "built-in reader" in p.inner_text("#fc-device-note"), p.inner_text("#fc-device"))
+    shot(p, "own-public-offer.png")
+    p.click("#fc-device-go"); p.wait_for_function("() => window.__engines.length === 1 && LOCAL.ready()", timeout=15000)
+    p.wait_for_function("() => /Sahil Lab Data AI/.test(document.querySelector('#fc-state').textContent)", timeout=8000)
+    check("public: once on, the panel steps aside and the top bar names the model", p.locator("#fc-device").is_hidden() and "Sahil Lab Data AI" in p.inner_text("#fc-state"))
+    t = fask(p, "What is the average sales by region?")
+    check("public: a graduated question is answered by Sahil Lab Data AI on the device", "North" in t.inner_text() and "Sahil Lab Data AI" in t.inner_text(), t.inner_text()[:300])
+    t = fask(p, "Where do shops make more money on average, by region?")
+    check("public: a loosely worded question the reader would miss is answered by the model", "North" in t.inner_text() and "highest average sales" in t.inner_text(), t.inner_text()[:300])
+    e0 = p.evaluate("window.__engines[0].calls")
+    t = fask(p, "Is sales related to units?")
+    check("public: anything else is answered by the built-in reader, not the model", p.evaluate("window.__engines[0].calls") == e0 and "Sahil Lab Data AI" not in t.inner_text() and "sales" in t.inner_text(), t.inner_text()[:200])
+    t = fask(p, "Total sales")
+    check("public: when the model's figures do not check out, the reader answers from the file and says so",
+          "could not back every figure" in t.inner_text() and "123456.78" not in t.inner_text() and "sales" in t.inner_text().lower(), t.inner_text()[:300])
+    shot(p, "own-public-on.png")
+    check("no page errors (public)", not errs, errs[:3]); c.close()
+
+    # ---- a returning visitor: the model saved in the browser turns itself on
+    c, p, errs = make(b, public=True); setup(c, CARD); c.add_init_script("window.WEBLLM_STAND_IN.cached = true; window.WEBLLM_STAND_IN.hasModelInCache = async () => true;")
+    p.goto(BASE); opn(p, CSV)
+    p.wait_for_function("() => window.__engines.length === 1 && LOCAL.ready()", timeout=15000)
+    check("public: a model downloaded on an earlier visit turns itself on", p.evaluate("LOCAL.S.model") == CARD["models"][0]["model_id"])
+    c.close()
+
+    # ---- the size that fits the device: the small model on a phone, the middle one on a computer
+    two = json.loads(json.dumps(CARD)); small = json.loads(json.dumps(CARD["models"][0]))
+    small.update(key="0.5b", label="Sahil Lab Data AI 0.5B", webllm_base="Qwen2.5-0.5B-Instruct-q4f16_1-MLC", download="about 300 MB", model_id="Sahil-Lab-Data-AI-0.5B-v1-q4f16_1-MLC")
+    two["models"].append(small)
+    STAND_05 = "window.WEBLLM_STAND_IN.prebuiltAppConfig.model_list.push({ model: 'https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f16_1-MLC', model_id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', model_lib: 'https://example.org/Qwen2-0.5B-Instruct-q4f16_1_cs1k-webgpu.wasm', vram_required_MB: 944, low_resource_required: true });"
+    for vp, want in (((390, 844), "0.5B"), ((1280, 900), "1.5B")):
+        c, p, errs = make(b, vp=vp, public=True); setup(c, two); c.add_init_script(STAND_05); p.goto(BASE); opn(p, CSV)
+        p.wait_for_selector("#fc-device", state="visible", timeout=10000)
+        got = p.evaluate("document.querySelector('#fc-model').selectedOptions[0].textContent")
+        check(f"public: {'a phone' if vp[0] < 500 else 'a computer'} gets the {want} model first", want in got, got)
+        c.close()
+
     # ---- phone and light mode: the panel fits
     for name, vp, light in (("own-phone.png", (390, 844), False), ("own-light.png", (1280, 900), True)):
         c, p, errs = make(b, vp=vp, light=light); setup(c, CARD); p.goto(BASE); opn(p, CSV)

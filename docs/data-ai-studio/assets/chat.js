@@ -85,7 +85,8 @@ const FileChat = (() => {
   /* a small search engine: BM25 over the chunks, with plain stemming */
   const STOP = new Set("a an and are as at be by for from has have how i in is it its of on or that the this to was were what when where which who why will with does do did can could should would about into than then there their these those they them we you your our not no yes but if so also may any all each more most other some such only own same very just over under between per".split(" "));
   const stem = w => w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ed|es|s)$/, "") : w;
-  const words = t => (String(t).toLowerCase().normalize("NFKD").match(/[\p{L}\p{N}]+/gu) || []).filter(w => !STOP.has(w) && (w.length > 1 || /\d/.test(w))).map(stem);
+  // marks stay inside a word (Hindi, Tamil and other scripts write vowels as marks); Latin accents go, so "ano" finds "año"
+  const words = t => (String(t).toLowerCase().normalize("NFKD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1").match(/[\p{L}\p{M}\p{N}]+/gu) || []).filter(w => !STOP.has(w) && (w.length > 1 || /\d/.test(w))).map(stem);
   function index(doc) { const df = new Map(); let total = 0; doc.chunks.forEach(c => { c.w = words(c.text); total += c.w.length; c.tf = new Map(); c.w.forEach(w => c.tf.set(w, (c.tf.get(w) || 0) + 1)); c.tf.forEach((_, w) => df.set(w, (df.get(w) || 0) + 1)); }); doc.df = df; doc.avg = total / Math.max(1, doc.chunks.length); }
   function search(doc, query, n = 5) {
     const q = [...new Set(words(query))], N = doc.chunks.length; if (!q.length) return [];
@@ -891,12 +892,41 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     d.append(list); col.querySelector(".bubble").append(d);
   }
   /* The text of a picture: see it, save it, or open its table as data */
+  /* Tesseract reads best with letters about 20-40 pixels tall: small screenshots are enlarged, large photos reduced */
+  function ocrCanvas(im) {
+    const side = Math.max(im.naturalWidth, im.naturalHeight), f = side < 1200 ? 2 : Math.min(1, 2600 / side), c = document.createElement("canvas");
+    c.width = Math.round(im.naturalWidth * f); c.height = Math.round(im.naturalHeight * f);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height);
+    return c;
+  }
+  function pictureDoc(name, file, url, r) {
+    const doc = docFrom(name, "Picture, read on this device", "picture", [r.text], file);
+    doc.picture = { url, confidence: r.confidence, table: OCR.table(r.words), langs: r.langs, languages: r.languages };
+    return doc;
+  }
+  /* read the same picture again, with English and another language */
+  async function rereadPicture(lang) {
+    const d = S.doc; if (!d || !d.picture) return;
+    const st = t => { const s = $("#status"); s.hidden = !t; s.textContent = t || ""; s.classList.remove("blocked"); };
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("The picture could not be read again.")); i.src = d.picture.url; });
+      const c = ocrCanvas(im), r = await OCR.read(c, st, "", lang === "eng" ? "eng" : "eng+" + lang); c.width = c.height = 0; st("");
+      showDocument(pictureDoc(d.name, d.file, d.picture.url, r));
+    } catch (e) { st(e && e.message ? e.message : "The picture could not be read again."); }
+  }
   function pictureTools(b) {
     const d = S.doc, row = el("div", "quick picture-tools");
     const btn = (t, go, primary) => { const x = el("button", primary ? "primary" : "", t); x.type = "button"; x.onclick = go; row.append(x); };
     if (d.picture.table) btn(`Turn the table into data (${plural(d.picture.table.rows.length - 1, "row")} × ${plural(d.picture.table.columns, "column")})`, () => open(new File(["\ufeff" + OCR.csv(d.picture.table)], d.name.replace(/\.[a-z0-9]+$/i, "") + " table.csv", { type: "text/csv" })), true);
     btn("Show all the text", () => ask("Show all the text"));
     btn("Save the text", () => saveBlob(new Blob([d.pages.join("\n\n") + "\n"], { type: "text/plain" }), d.name.replace(/\.[a-z0-9]+$/i, "") + " text.txt"));
+    btn("Read in another language", () => {
+      if (b.querySelector(".lang-pick")) return;
+      const pick = el("div", "quick lang-pick"), have = (d.picture.langs || "eng").split("+");
+      Object.entries(OCR.LANGS).filter(([k]) => !have.includes(k)).forEach(([k, n]) => { const x = el("button", "", n); x.type = "button"; x.lang = k; x.onclick = () => { pick.querySelectorAll("button").forEach(y => { y.disabled = true; }); x.textContent = `Reading in ${n}…`; rereadPicture(k); }; pick.append(x); });
+      if (have.length > 1) { const x = el("button", "", "English only"); x.type = "button"; x.onclick = () => rereadPicture("eng"); pick.prepend(x); }
+      row.after(pick);
+    });
     b.append(row);
   }
   function chips(b, list) { if (!list || !list.length) return; const q = el("div", "quick"); list.forEach(t => { const x = el("button", t === "Run a full analysis" ? "primary" : "", t); x.type = "button"; x.onclick = () => ask(t); q.append(x); }); b.append(q); }
@@ -1212,7 +1242,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const ownSkill = (S.brain === "auto" || (!DATA_AI_URL && S.brain === "local")) && S.kind === "table" && !S.research && (!S.deep || !DATA_AI_URL) && AI.local && AI.local.ready() && typeof OWN !== "undefined" ? OWN.covers(AI.local.S.model, question) : null;
       const limited = !DATA_AI_URL && AI.local?.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
       const brain = ownSkill ? "own" : limited ? "builtin" : S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
-      const exact=!concept && !DATA_AI_URL && S.kind==="table" && !study && !auditOnly ? builtinTable(question,viz) : null;
+      // the built-in reader answers first, unless Sahil Lab Data AI is on and has passed its exam on this kind of question:
+      // then the model answers (its figures checked against the file) and the reader is the fallback
+      const exact=!concept && !DATA_AI_URL && S.kind==="table" && !study && !auditOnly && !ownSkill ? builtinTable(question,viz) : null;
       if (concept) {
         if(basicReply!==null){res={text:basicReply};how="instant"}
         else {
@@ -1245,11 +1277,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           else { note = e.reason === "budget" ? "The AI's allowance for today is used up, so this was read straight from your file." : "The AI could not answer just now, so this was read straight from your file."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); if (AI.local && AI.local.ready()) { try { res = await guardedFileTurn(question, used, say, live); how = "local"; note = ""; } catch (x) { if (x.reason === "stopped") throw x; } } } }
       } else if (brain === "own") { try { res = await guardedFileTurn(question, used, say, live); how = "own"; } catch (e) { if (e.reason === "stopped") throw e;
           viz.replaceChildren(); used.reads = []; text.replaceChildren();               // it could not back every figure: the hosted AI answers instead
-          if (await serviceCan()) { try { say("Asking the hosted AI instead."); res = await hostedTurn(question, used, say, live); how = "hosted"; note = "Sahil Lab Data AI could not back every figure with your file, so the hosted AI answered this one."; } catch (x) { if (x.reason === "stopped") throw x; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } } }
+          if (!DATA_AI_URL) note = "Sahil Lab Data AI could not back every figure with your file, so this was read straight from it.";
+          else if (await serviceCan()) { try { say("Asking the hosted AI instead."); res = await hostedTurn(question, used, say, live); how = "hosted"; note = "Sahil Lab Data AI could not back every figure with your file, so the hosted AI answered this one."; } catch (x) { if (x.reason === "stopped") throw x; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } } }
       } else if (brain === "local") { try { res = await guardedFileTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
       if (!res) {
         if (S.brain === "local" && !(AI.local && AI.local.ready())) note = "The on-device model is not turned on yet, so this was read straight from your file.";
-        const b = S.kind === "table" ? (!DATA_AI_URL?exact:builtinTable(question, viz)) : builtinDoc(question);
+        const b = S.kind === "table" ? (!DATA_AI_URL ? exact || (ownSkill ? builtinTable(question, viz) : null) : builtinTable(question, viz)) : builtinDoc(question);
         const basic = !DATA_AI_URL && (!b || b.passages?.length === 0) ? Everyday.answer(question,S.deep) : null;
         how = "builtin";
         if (basic !== null) { res = {text:basic}; how = "instant"; note = ""; }
@@ -1291,18 +1324,18 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const pct = x => (typeof x === "number" ? Math.round(x * 100) + "%" : "–"), sk = Object.entries(m.skills || {}), on = sk.filter(([, v]) => v.graduated), off = sk.filter(([, v]) => !v.graduated);
     const when = /^\d{4}-\d{2}-\d{2}$/.test(m.trained || "") ? new Date(m.trained + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
     const head = el("p", "own-head"); head.append(el("b", "", m.name), el("span", "", `${when ? " · trained " + when : ""} · ${m.licence}`)); head.title = `Version ${m.version}`;
-    const exam = el("p", "own-exam", `Passed ${pct(m.exam.accuracy)} of its exam${typeof m.exam.base_accuracy === "number" ? ` (before training: ${pct(m.exam.base_accuracy)})` : ""}, on tables and questions it never saw in training.`);
-    const chipsOf = (list, cls) => { const ul = el("ul", "own-skills " + cls); list.forEach(([, v]) => { const li = el("li", "", v.name); li.title = `${pct(v.accuracy)} of ${v.tests} test questions`; ul.append(li); }); return ul; };
+    const exam = el("p", "own-exam", `Passed ${pct(m.exam.accuracy)} of its exam${typeof m.exam.base_accuracy === "number" ? ` (before training: ${pct(m.exam.base_accuracy)})` : ""}, on tables and questions it never saw in training${typeof m.exam.real_tables === "number" ? `; ${pct(m.exam.real_tables)} on real public tables` : ""}.`);
+    const chipsOf = (list, cls) => { const ul = el("ul", "own-skills " + cls); list.forEach(([, v]) => { const li = el("li", "", v.name); li.title = `${pct(v.accuracy)} of ${v.tests} test questions${v.real_tests ? `; ${pct(v.real_accuracy)} of ${v.real_tests} on real tables` : ""}`; ul.append(li); }); return ul; };
     box.replaceChildren(head, exam, el("p", "own-label", "Answers on this device"), chipsOf(on, "yes"));
     if (off.length) box.append(el("p", "own-label", DATA_AI_URL ? "Still goes to the hosted AI" : "Uses the built-in reader"), chipsOf(off, "not"));
   }
   function deviceBox() {
     const box = $("#fc-device"), L = AI.local; if (!box) return;
-    if (!DATA_AI_URL) { box.hidden=true; return; }
     const own = typeof OWN !== "undefined" ? OWN.models() : [], vers = own.map(m => m.version).join(",");
     let dismissed = false; try { dismissed = localStorage.getItem("own-model-later") === vers; } catch (e) { /* show it */ }
     const ownMode = S.brain === "auto" && S.kind === "table" && own.length > 0 && !dismissed && !!L;
-    box.hidden = !L || !(S.brain === "local" || ownMode); box.classList.toggle("own", ownMode); if (box.hidden) return;
+    // without the hosted AI there is no model picker; only the offer of Sahil Lab's own model, for a table
+    box.hidden = !L || !(ownMode || (DATA_AI_URL && S.brain === "local")); box.classList.toggle("own", ownMode); if (box.hidden) return;
     const sel = $("#fc-model"), note = $("#fc-device-note"), goB = $("#fc-device-go"), bar = $("#fc-bar"), later = $("#fc-device-later");
     const list = ownMode ? L.MODELS.filter(m => m.own) : !DATA_AI_URL && (!S.kind || S.kind === "none") ? L.MODELS.filter(m => !m.own) : L.MODELS;
     if ([...sel.options].map(o => o.value).join() !== list.map(m => m.id).join()) { const keep = sel.value; sel.replaceChildren(...list.map(m => new Option(`${m.name} (${m.size})`, m.id))); if (list.some(m => m.id === keep)) sel.value = keep; }
@@ -1316,6 +1349,16 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     sel.onchange = selected;
     later.hidden = !ownMode; later.onclick = () => { try { localStorage.setItem("own-model-later", vers); } catch (e) { /* hidden for now only */ } box.hidden = true; };
     const current = L.ready() ? L.MODELS.find(m => m.id === L.S.model) : null;
+    if (ownMode && !sel.dataset.fit) {                  // the size that fits this device: the smallest on a phone, else the middle one
+      sel.dataset.fit = "yes";
+      const small = matchMedia("(max-width: 740px)").matches || (navigator.deviceMemory || 8) <= 4;
+      const order = small ? ["0.5b", "1.5b", "7b"] : ["1.5b", "0.5b", "7b"], pick = order.map(k => list.find(m => m.key === k)).find(Boolean);
+      if (pick && !(current && current.own)) sel.value = pick.id;
+    }
+    if (ownMode && L.supported() && !L.ready() && !L.S.loading && !S.ownAuto) {      // downloaded on an earlier visit: turn it on again
+      S.ownAuto = true;
+      Promise.resolve(L.cached(sel.value)).then(yes => { if (yes && !L.ready() && !L.S.loading) { $("#fc-device-go").click(); } }).catch(() => {});
+    }
     ownScore(current && current.own ? current : L.MODELS.find(m => m.id === sel.value));
     if (!L.supported()) { note.textContent = ownMode ? "Sahil Lab Data AI runs on this device's graphics chip through WebGPU, which this browser does not have. Chrome and Edge on a computer have it; so does Safari 26. Data AI answers as usual." : "This browser has no WebGPU, which the on-device model needs. Chrome and Edge on a computer have it; so does Safari 26."; goB.hidden = true; return; }
     if (!DATA_AI_URL && !ownMode) {
@@ -1324,8 +1367,16 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       sel.dataset.chosen = "yes";
       selected();
     }
+    if (!DATA_AI_URL && L.ready() && current && current.own) { box.hidden = true; return; }   // on: the top bar says so; the chat keeps the room
     if (L.ready() && (list.includes(current) || DATA_AI_URL) && (!ownMode || (current && current.own))) { note.textContent = current && current.own ? (ownMode ? `${current.name} is on. It answers the kinds of question below on this device, and Data AI answers the rest.` : `${current.name} is on. Questions stay on this device.`) : `${(current || {}).name || "The model"} is on. Questions stay on this device.`; goB.hidden = true; later.hidden = true; return; }
-    if (DATA_AI_URL || ownMode) note.textContent = ownMode ? "Sahil Lab's own model can answer many questions about your table right here: the built-in reader handles other questions. It downloads once from Hugging Face and is kept in this browser." : "A small open model is downloaded once from Hugging Face and kept in this browser. No subscription. Downloads use data and device storage."; goB.hidden = false;
+    const phone = matchMedia("(max-width: 600px)").matches;
+    if (DATA_AI_URL || ownMode) note.textContent = ownMode ? (phone ? "Sahil Lab's own model can answer questions about your table on this device. One download, kept in this browser."
+      : `Sahil Lab's own model can answer many questions about your table right here: ${DATA_AI_URL ? "Data AI" : "the built-in reader"} handles other questions. It downloads once from Hugging Face and is kept in this browser.`)
+      : "A small open model is downloaded once from Hugging Face and kept in this browser. No subscription. Downloads use data and device storage."; goB.hidden = false;
+    sel.closest(".pick").hidden = ownMode && list.length < 2;          // one model to offer: no list to choose from
+    const size = (list.find(m => m.id === sel.value) || {}).size || "";
+    goB.textContent = ownMode && size ? `Download and turn on · ${size.replace(/^about /, "")}` : "Download and turn on";
+    sel.onchange = () => { selected(); const z = (list.find(m => m.id === sel.value) || {}).size || ""; if (ownMode && z) goB.textContent = `Download and turn on · ${z.replace(/^about /, "")}`; };
     goB.onclick = async () => { goB.disabled = true; bar.hidden = false; const ok = await L.load(sel.value, r => { bar.firstChild.style.width = Math.round((r.progress || 0) * 100) + "%"; note.textContent = r.text || "Downloading."; }); bar.hidden = true; goB.disabled = false; if (!ok) note.textContent = L.S.error === "space" ? "Not enough storage space in this browser for the model." : L.S.error === "memory" ? "The graphics chip ran out of memory. Try the smaller model." : "The model could not be loaded. Built-in answers are still available."; else deviceBox(); badge(); };
   }
   addEventListener("own-model-ready", () => { deviceBox(); badge(); });
@@ -1362,7 +1413,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
     if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
     if (kind === "document" && S.doc.picture) { const im = el("img", "thumb"); im.src = S.doc.picture.url; im.alt = `The picture ${name}`; w.b.append(im); }
-    const hello = !DATA_AI_URL && kind === "image" ? "I found no text in this picture to read. Attach a clearer photo, a scan with text, or a spreadsheet." : kind === "document" && S.doc.picture ? `I read the text in **${name}** on this device: ${S.doc.words.toLocaleString("en-US")} words, about ${S.doc.picture.confidence}% sure of them. Ask about it, see all of it, or save it.${S.doc.picture.table ? " It looks like a table, too: I can turn it into data you can analyse." : ""}` : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
+    const hello = !DATA_AI_URL && kind === "image" ? "I found no text in this picture to read. Attach a clearer photo, a scan with text, or a spreadsheet." : kind === "document" && S.doc.picture ? `I read the text in **${name}** on this device${S.doc.picture.languages && S.doc.picture.languages.length > 1 ? ` (in ${S.doc.picture.languages.join(" and ")})` : ""}: ${S.doc.words.toLocaleString("en-US")} words, about ${S.doc.picture.confidence}% sure of them. Ask about it, see all of it, or save it.${S.doc.picture.table ? " It looks like a table, too: I can turn it into data you can analyse." : ""}` : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
       : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
       : `I have read **${name}**: ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. Ask in plain words or with the microphone. Ask for a total, a comparison, a trend or a chart. Use Explore to inspect the table and save results.`;
     const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);
@@ -1392,16 +1443,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       S.img = { name: file.name || "image", w, h, ow: im.naturalWidth, oh: im.naturalHeight, data, type: "image/jpeg", format: "JPEG", url, bytes: file.size || 0, file }; S.doc = null; T = null;
       if (!DATA_AI_URL && typeof OCR !== "undefined") {                                 // no AI to look at it: read its text on this device
         try {
-          // Tesseract reads best with letters about 20-40 pixels tall: small screenshots are enlarged, large photos reduced
-          const side = Math.max(im.naturalWidth, im.naturalHeight), f = side < 1200 ? 2 : Math.min(1, 2600 / side), c = document.createElement("canvas");
-          c.width = Math.round(im.naturalWidth * f); c.height = Math.round(im.naturalHeight * f);
-          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height);
-          const r = await OCR.read(c, st); c.width = c.height = 0;
-          if (r.text.replace(/\s/g, "").length >= 3) {
-            const doc = docFrom(S.img.name, "Picture, read on this device", "picture", [r.text], file);
-            doc.picture = { url, confidence: r.confidence, table: OCR.table(r.words) };
-            return showDocument(doc);
-          }
+          const c = ocrCanvas(im), r = await OCR.read(c, st); c.width = c.height = 0;
+          if (r.text.replace(/\s/g, "").length >= 3) return showDocument(pictureDoc(S.img.name, file, url, r));
         } catch (e) { console.warn("text not read from the picture", e && e.message); }   // the picture is still shown
       }
       st(""); $("#work").hidden = true; $("#docwork").hidden = true;

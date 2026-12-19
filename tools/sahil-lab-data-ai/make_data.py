@@ -27,6 +27,7 @@ import numpy as np
 
 import protocol as P
 from tables import DOMAINS, TEST_ONLY_DOMAINS, TRAIN_DOMAINS, make_table
+import real_tables
 
 STAT_WORDS = {"sum": ["total", "sum of", "overall"], "mean": ["average", "mean"], "median": ["median", "middle value of"],
               "min": ["lowest", "smallest", "minimum"], "max": ["highest", "largest", "maximum", "biggest"]}
@@ -369,9 +370,15 @@ def build_example(T, skill, rng, held_out_wording):
     return {"skill": skill, "question": q, "messages": msgs, "gold": {"calls": [{"tool": t, "args": a} for t, a in calls], "figures": keys}}
 
 
-def make_split(name, n, seed, domains, held_out_share=0.0):
+REAL_TRAIN = ["real:" + k for k in real_tables.keys("train")]
+REAL_TEST = ["real:" + k for k in real_tables.keys("test")]          # never trained on
+REAL_SHARE = 0.3                                                     # of training examples, asked of real tables
+
+
+def make_split(name, n, seed, domains, held_out_share=0.0, even=False):
+    """n examples. even: every skill equally often (the exam), so each has enough questions to be judged."""
     rng = np.random.default_rng(seed)
-    skills, w = list(SKILLS), np.array([WEIGHTS[s] for s in SKILLS])
+    skills, w = list(SKILLS), np.array([1.0 if even else WEIGHTS[s] for s in SKILLS])
     out, tries = [], 0
     while len(out) < n and tries < n * 8:
         tries += 1
@@ -392,16 +399,25 @@ def main():
     ap.add_argument("--train", type=int, default=8000)
     ap.add_argument("--val", type=int, default=400)
     ap.add_argument("--test", type=int, default=900)
+    ap.add_argument("--test-real", type=int, default=400)
     ap.add_argument("--seed", type=int, default=20261215)
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    def mixed(name, n, seed):
+        """Made-up tables and, for REAL_SHARE of them, real public ones (never the exam's), shuffled together."""
+        n_real = int(round(n * REAL_SHARE)) if REAL_TRAIN else 0
+        rows = make_split(name, n - n_real, seed, TRAIN_DOMAINS) + make_split(name + "_real", n_real, seed + 100, REAL_TRAIN)
+        order = np.random.default_rng(seed + 200).permutation(len(rows))
+        return [rows[i] for i in order]
     splits = {
-        "train": make_split("train", a.train, a.seed, TRAIN_DOMAINS),
-        "val": make_split("val", a.val, a.seed + 1, TRAIN_DOMAINS),
-        # the test set: two thirds familiar kinds of table (with fresh tables), one third kinds never seen; held-out wordings throughout
-        "test": make_split("test", a.test * 2 // 3, a.seed + 2, TRAIN_DOMAINS, held_out_share=0.5)
-                + make_split("test_new", a.test - a.test * 2 // 3, a.seed + 3, TEST_ONLY_DOMAINS, held_out_share=0.5),
+        "train": mixed("train", a.train, a.seed),
+        "val": mixed("val", a.val, a.seed + 1),
+        # the exam: familiar kinds of table (fresh ones), kinds never seen, and real public tables never trained on;
+        # held-out wordings throughout, and every skill asked equally often
+        "test": make_split("test", a.test * 2 // 3, a.seed + 2, TRAIN_DOMAINS, held_out_share=0.5, even=True)
+                + make_split("test_new", a.test - a.test * 2 // 3, a.seed + 3, TEST_ONLY_DOMAINS, held_out_share=0.5, even=True)
+                + (make_split("test_real", a.test_real, a.seed + 4, REAL_TEST, held_out_share=0.5, even=True) if a.test and REAL_TEST else []),
     }
     for k, rows in splits.items():
         with open(out / f"{k}.jsonl", "w") as fh:

@@ -87,7 +87,7 @@ def has_figures(text, figures):
 class Runner:
     """Greedy generation in batches, with the model's chat template."""
 
-    def __init__(self, path, batch=8, max_new=360):
+    def __init__(self, path, batch=8, max_new=360, four_bit=False):
         from transformers import AutoModelForCausalLM, AutoTokenizer
         if path == "tiny":
             import train
@@ -95,7 +95,11 @@ class Runner:
         else:
             self.tok = AutoTokenizer.from_pretrained(path)
             cuda = torch.cuda.is_available()
-            self.model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float16 if cuda else torch.float32, device_map={"": 0} if cuda else None)
+            kw = {"dtype": torch.float16 if cuda else torch.float32, "device_map": {"": 0} if cuda else None}
+            if four_bit and cuda:                       # a 7B model does not fit a 16 GB card in 16-bit; the browser runs it in 4-bit too
+                from transformers import BitsAndBytesConfig
+                kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16)
+            self.model = AutoModelForCausalLM.from_pretrained(path, **kw)
         self.model.eval()
         self.tok.padding_side = "left"
         if self.tok.pad_token is None:
@@ -194,7 +198,7 @@ def score(states):
             a_ = (s["answer"] or "").lower()
             ans_ok = bool(a_) and not s["calls"] and any(w in a_ for w in ("no column", "not in", "isn't", "is not", "does not have", "doesn't have", "no such")) \
                 and sum(c.name.lower() in a_ for c in s["T"].cols) >= 2
-        rows.append({"id": ex["id"], "skill": ex["skill"], "domain": ex["domain"], "new_kind": ex["split"] == "test_new",
+        rows.append({"id": ex["id"], "skill": ex["skill"], "domain": ex["domain"], "new_kind": ex["split"] == "test_new", "real": ex["split"] == "test_real",
                      "passed": bool(call_ok and ans_ok), "right_tool": call_ok, "answer_ok": ans_ok, "failed": s["failed"],
                      "question": ex["question"], "calls": s["calls"], "answer": (s["answer"] or "")[:400], "steps": s["steps"]})
     return rows
@@ -206,7 +210,16 @@ def summary(rows):
     skills = sorted({r["skill"] for r in rows})
     return {"n": len(rows), "accuracy": acc(rows), "right_tool": round(sum(r["right_tool"] for r in rows) / max(1, len(rows)), 4),
             "new_kinds_of_table": acc([r for r in rows if r["new_kind"]]),
-            "skills": {k: {"n": len([r for r in rows if r["skill"] == k]), "accuracy": acc([r for r in rows if r["skill"] == k])} for k in skills}}
+            "real_tables": acc([r for r in rows if r.get("real")]), "real_tests": sum(1 for r in rows if r.get("real")),
+            "skills": {k: {"n": len([r for r in rows if r["skill"] == k]), "accuracy": acc([r for r in rows if r["skill"] == k]),
+                           "real_n": len([r for r in rows if r["skill"] == k and r.get("real")]),
+                           "real_accuracy": acc([r for r in rows if r["skill"] == k and r.get("real")])} for k in skills}}
+
+
+def exam_id(cases):
+    """Which exam this is: the same questions give the same id, so a saved result can be reused only for the same exam."""
+    import hashlib
+    return hashlib.sha1("\n".join(f"{e['id']}|{e['question']}|{e['domain']}|{e['table_seed']}" for e in cases).encode()).hexdigest()[:16]
 
 
 def main():
@@ -216,16 +229,27 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--batch", type=int, default=8)
+    ap.add_argument("--four-bit", action="store_true", help="load the model in 4 bits (for a 7B model on a 16 GB card)")
+    ap.add_argument("--reuse", default="", help="a saved result: used instead of a new exam if it is the same model and the same exam")
     a = ap.parse_args()
     cases = [json.loads(l) for l in open(Path(a.data) / "test.jsonl")]
     if a.limit and a.limit < len(cases):                 # a smaller exam keeps every skill in proportion
         random.Random(5).shuffle(cases)
         cases = sorted(cases[:a.limit], key=lambda e: e["id"])
+    eid = exam_id(cases)
+    if a.reuse and Path(a.reuse).exists():
+        old = json.loads(Path(a.reuse).read_text())
+        if old.get("summary", {}).get("model") == a.model and old.get("summary", {}).get("exam_id") == eid:
+            Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.out).write_text(json.dumps(old, indent=1, ensure_ascii=False))
+            print(f"reused {a.reuse}: same model, same exam")
+            return
+        print(f"{a.reuse} is for another model or exam: taking the exam")
     t0 = time.time()
-    runner = AnswerKey(cases) if a.model == "answer-key" else AnswerKey(cases, silent=True) if a.model == "silent" else Runner(a.model, batch=a.batch)
+    runner = AnswerKey(cases) if a.model == "answer-key" else AnswerKey(cases, silent=True) if a.model == "silent" else Runner(a.model, batch=a.batch, four_bit=a.four_bit)
     rows = score(play(runner, cases))
     s = summary(rows)
-    s.update(model=a.model, minutes=round((time.time() - t0) / 60, 1))
+    s.update(model=a.model, minutes=round((time.time() - t0) / 60, 1), exam_id=eid)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({"summary": s, "cases": rows}, indent=1, ensure_ascii=False))
     print(json.dumps(s, indent=1))

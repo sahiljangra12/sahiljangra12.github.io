@@ -122,6 +122,25 @@ def convert_from_adapter(m, adapter: Path, dest: Path):
     print(f"converted on the collector: {dest}")
 
 
+def save_progress(m, out: Path, run):
+    """A big model learns over several runs. Keep this run's adapter in progress/ of the model's public Hugging Face
+    repository; the next run downloads it and carries on (kaggle_job.py)."""
+    adapter, log = out / "adapter", out / "train_log.json"
+    if not (m.get("continue") and (adapter / "adapter_config.json").exists() and log.exists() and os.environ.get("HF_TOKEN")):
+        return
+    from huggingface_hub import HfApi
+    api = HfApi(token=os.environ["HF_TOKEN"])
+    repo = f"{api.whoami()['name']}/{m['hf_repo']}"
+    api.create_repo(repo, repo_type="model", exist_ok=True, private=False)
+    learned = json.loads(log.read_text()).get("examples") or 0
+    state = {"examples_total": int(run.get("examples_before", 0)) + int(learned), "runs": int(run.get("runs_before", 0)) + 1,
+             "last_version": run.get("version")}
+    (adapter / "state.json").write_text(json.dumps(state, indent=1))
+    api.upload_folder(repo_id=repo, folder_path=str(adapter), path_in_repo="progress",
+                      commit_message=f"{m['label']}: training so far ({state['examples_total']} examples over {state['runs']} runs)")
+    print(f"Saved the training so far to {repo}/progress: {state['examples_total']} examples over {state['runs']} runs.")
+
+
 def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = ""):
     """One finished run in a folder (run.json, the exams, the training log, mlc/): publish it if it graduated (unless it
     was published where it ran), keep its exams, and update the studio's scorecard."""
@@ -129,7 +148,12 @@ def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = "
     key = run.get("model")
     m = next((x for x in cfg["models"] if x["key"] == key), None)
     mark_seen(run.get("version"), run)
-    if m and not run.get("ok") and (out / "exam.json").exists() and (out / "adapter").exists() and m["key"] == "1.5b":
+    if m:
+        try:
+            save_progress(m, out, run)
+        except Exception as e:                            # never lose the scorecard update over this
+            print("Could not save the training so far:", repr(e)[:400])
+    if m and not run.get("ok") and (out / "exam.json").exists() and (out / "adapter").exists() and m["method"] == "lora":
         try:                                              # training and the exam finished; only the conversion failed: redo it here
             print(f"The run stopped at the conversion ({run.get('error')}); converting here from its adapter.")
             convert_from_adapter(m, out / "adapter", out / "mlc")
@@ -146,7 +170,8 @@ def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = "
             for f in ("exam.json", "train_log.json"):          # an exam taken before a later step failed is still worth keeping
                 if (out / f).exists():
                     shutil.copy(out / f, dest / f"last_unfinished_{f}")
-            if (out / "exam_base.json").exists() and not (dest / "exam_base.json").exists():
+            eid = lambda f: json.loads(f.read_text()).get("summary", {}).get("exam_id") if f.exists() else None
+            if (out / "exam_base.json").exists() and eid(out / "exam_base.json") != eid(dest / "exam_base.json"):
                 shutil.copy(out / "exam_base.json", dest / "exam_base.json")
                 print("Kept the base model's exam, so the next run can skip it.")
             for s in run.get("steps", []):

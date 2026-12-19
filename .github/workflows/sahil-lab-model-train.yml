@@ -8,7 +8,7 @@ on:
       model:
         description: "Which model to train"
         type: choice
-        options: ["1.5b", "7b"]
+        options: ["1.5b", "0.5b", "7b"]
         default: "1.5b"
   schedule:
     # Every day at 07:23 UTC. Until a 1.5B model is published, every day tries the 1.5B (Kaggle may refuse a new account
@@ -57,6 +57,7 @@ jobs:
             if ! python3 -c "import json,sys; c=json.load(open('docs/data-ai-studio/model/scorecard.json')); sys.exit(0 if any(m.get('key')=='1.5b' and m.get('published') for m in c.get('models',[])) else 1)"; then MODEL=1.5b
             elif [ "$(date -u +%u)" = "7" ]; then MODEL=1.5b
             elif [ "$(date -u +%u)" = "3" ]; then MODEL=7b
+            elif [ "$(date -u +%u)" = "5" ]; then MODEL=0.5b
             else echo "::notice::No training today."; exit 0; fi
           fi
           kernel="$KAGGLE_USERNAME/sahil-lab-data-ai-training"

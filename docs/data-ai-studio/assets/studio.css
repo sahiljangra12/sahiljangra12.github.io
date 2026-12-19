@@ -489,7 +489,7 @@ a.cite:hover{background:var(--ink);color:var(--on-accent)}
 .own-skills li{padding:5px 10px;border-radius:999px;border:1px solid var(--line2);font:500 12.5px/1.25 var(--body);color:var(--ink);background:var(--bg);cursor:default}
 .own-skills.not li{color:var(--ink3);border-style:dashed;background:none}
 .fc-device.own{align-items:flex-start}
-@media(max-width:600px){.fc-device{padding:12px 14px}.fc-device .pick{flex:1 1 100%}.fc-device .pick select{flex:1;min-width:0;max-width:100%}.own-skills li{font-size:12px;padding:4px 9px}}
+@media(max-width:600px){.fc-device.own .hint{order:-2}.fc-device.own #fc-device-go,.fc-device.own #fc-device-later{order:-1}.fc-device{padding:12px 14px}.fc-device .pick{flex:1 1 100%}.fc-device .pick select{flex:1;min-width:0;max-width:100%}.own-skills li{font-size:12px;padding:4px 9px}}
 /* old site rules painted hovered buttons with the accent and pure white text; in this monochrome theme the accent can be near white, so every such hover now uses the colour made for text on the accent */
 #samples .starter:hover,#suggest .starter:hover{background:var(--wash);color:var(--ink);border-color:var(--line2)}
 .quick a:hover,.quick button:hover,.presets button:hover,.toc a:hover,#examples button:hover,#samples button:hover,#suggest button:hover,.nextq button:hover{color:var(--on-accent)}

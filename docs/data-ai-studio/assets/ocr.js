@@ -1,8 +1,9 @@
 /* Reading text in pictures, on this device: OCR with Tesseract (vendor/tesseract, Apache-2.0).
 
    A photo, screenshot or scanned PDF page is read in the browser, in a Web Worker, with Tesseract's LSTM engine and its
-   compact English model (eng, best_int). Nothing is sent anywhere. The engine and the model (about 7 MB to download) load
-   the first time they are needed and are then kept by the browser.
+   compact models (best_int): English, the languages the browser is set to, and any of 15 more the visitor picks. Nothing is
+   sent anywhere. The engine and English (about 7 MB) load the first time they are needed, each other language (0.7 to 2 MB)
+   when it is first used; the browser keeps them.
 
    OCR.read(image)   the text, with its confidence and the position of every word
    OCR.table(words)  a table rebuilt from the word positions (rows from lines, columns from the gaps that line up from row to
@@ -11,7 +12,17 @@
 
    Sets OCR. */
 const OCR = (() => {
-  let ready = null, listener = null;
+  let ready = null, listener = null, loaded = "eng";
+  /* languages it can read, besides English; each model (0.7 to 2 MB) loads only when it is first needed */
+  const LANGS = { hin: "Hindi", mar: "Marathi", ben: "Bengali", guj: "Gujarati", pan: "Punjabi", tam: "Tamil", tel: "Telugu", urd: "Urdu",
+    spa: "Spanish", fra: "French", deu: "German", por: "Portuguese", ara: "Arabic", chi_sim: "Chinese (simplified)", jpn: "Japanese" };
+  const BROWSER = { hi: "hin", mr: "mar", bn: "ben", gu: "guj", pa: "pan", ta: "tam", te: "tel", ur: "urd", es: "spa", fr: "fra", de: "deu", pt: "por", ar: "ara", zh: "chi_sim", ja: "jpn" };
+  /* English, and the languages this browser is set to (up to two), so a Hindi or Spanish speaker's pictures are read too */
+  function defaults() {
+    const extra = [...new Set((navigator.languages || [navigator.language || ""]).map(l => BROWSER[String(l).toLowerCase().split("-")[0]]).filter(Boolean))].slice(0, 2);
+    return ["eng", ...extra].join("+");
+  }
+  const named = langs => langs.split("+").map(k => (k === "eng" ? "English" : LANGS[k] || k));
   const base = () => new URL("vendor/tesseract/", document.baseURI).href;
 
   function loadLib() {
@@ -22,33 +33,43 @@ const OCR = (() => {
       document.head.append(s);
     });
   }
-  function worker() {
-    if (!ready) ready = loadLib().then(() => Tesseract.createWorker("eng", Tesseract.OEM.LSTM_ONLY, {
+  async function worker(langs) {
+    if (ready) {                                       // the engine stays; only the language models change
+      const w = await ready;
+      if (langs !== loaded) { await w.reinitialize(langs, Tesseract.OEM.LSTM_ONLY); loaded = langs; }
+      return w;
+    }
+    loaded = langs;
+    ready = loadLib().then(() => Tesseract.createWorker(langs, Tesseract.OEM.LSTM_ONLY, {
       workerPath: base() + "worker.min.js", corePath: base() + "core", langPath: base() + "lang", gzip: true, workerBlobURL: false,
       logger: m => { if (listener) listener(m); }
     })).catch(e => { ready = null; throw e; });
     return ready;
   }
-  const STAGE = { "loading tesseract core": "Loading the text reader", "initializing tesseract": "Starting the text reader", "loading language traineddata": "Loading the English model", "initializing api": "Starting the text reader", "recognizing text": "Reading the text" };
+  const STAGE = { "loading tesseract core": "Loading the text reader", "initializing tesseract": "Starting the text reader", "loading language traineddata": "Loading the language model", "initializing api": "Starting the text reader", "recognizing text": "Reading the text" };
   const say = (m, onStep, prefix) => { if (!onStep || !m || !m.status) return; const what = STAGE[m.status] || "Reading the text"; onStep(`${prefix || ""}${what}${m.progress > 0 && m.progress < 1 ? ` (${Math.round(m.progress * 100)}%)` : ""}, on this device.`); };
 
   /* The text of one picture (an <img>, <canvas>, Blob or File), with the words and their boxes. */
-  async function read(source, onStep, prefix) {
+  async function read(source, onStep, prefix, langs) {
+    langs = langs || defaults();
     listener = m => say(m, onStep, prefix);
     try {
-      const w = await worker();
+      const w = await worker(langs);
       const { data } = await w.recognize(source, {}, { text: true, blocks: true });
       const words = [], lines = [];
       for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
-        const ws = (l.words || []).filter(x => x.text && x.text.trim()).map(x => ({ text: x.text.trim(), conf: x.confidence, x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1 }));
+        const ws = (l.words || []).filter(x => x.text && x.text.trim()).map(x => ({ text: tidy(x.text.trim()), conf: x.confidence, x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1 }));
         if (!ws.length) continue;
         words.push(...ws); lines.push({ text: ws.map(x => x.text).join(" "), conf: l.confidence, y0: Math.min(...ws.map(x => x.y0)), y1: Math.max(...ws.map(x => x.y1)) });
       }
-      const text = String(data.text || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-      return { text, confidence: Math.round(data.confidence || 0), words, lines };
+      const text = tidy(data.text || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      return { text, confidence: Math.round(data.confidence || 0), words, lines, langs, languages: named(langs) };
     } finally { listener = null; }
   }
 
+  /* Tesseract writes a zero-width joiner after the virama in Indian scripts (दिल्\u200dली); it is invisible but stops a search
+     for the word as typed (दिल्ली), so it goes. Joiners elsewhere (Urdu, Arabic) mean something and stay. */
+  const tidy = t => String(t).replace(/([\u094D\u09CD\u0A4D\u0ACD\u0BCD\u0C4D\u0CCD\u0D4D])\u200D/g, "$1");
   const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
   /* A table from word positions. Returns { rows: [[cell, …], …], columns } or null. */
@@ -93,5 +114,5 @@ const OCR = (() => {
   }
 
   async function close() { if (ready) { try { (await ready).terminate(); } catch (e) { /* already gone */ } ready = null; } }
-  return { read, table, csv, close };
+  return { read, table, csv, close, defaults, named, LANGS };
 })();

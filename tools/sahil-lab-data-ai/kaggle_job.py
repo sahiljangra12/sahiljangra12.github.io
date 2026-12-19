@@ -71,37 +71,47 @@ try:
     seed = int(datetime.now(timezone.utc).strftime("%Y%m%d")) * 1000 + 101
     data = TMP / "data"
     sh(f"{sys.executable} make_data.py --out {data} --train {cfg['data']['train']} --val {cfg['data']['val']} --test 0 --seed {seed}", cwd=here)
-    sh(f"{sys.executable} make_data.py --out {TMP / 'exam'} --train 0 --val 0 --test {cfg['data']['test']} --seed {cfg['data']['seed']}", cwd=here)
+    sh(f"{sys.executable} make_data.py --out {TMP / 'exam'} --train 0 --val 0 --test {cfg['data']['test']} --test-real {cfg['data'].get('test_real', 400)} --seed {cfg['data']['seed']}", cwd=here)
     shutil.copy(TMP / "exam" / "test.jsonl", data / "test.jsonl")
 
     step("quick check: two training steps on the real model, so a problem shows in minutes, not hours")
     sh(f"{sys.executable} train.py --model {MODEL_KEY} --data {data} --out {TMP / 'check'} --max-steps 2", cwd=here)
     shutil.rmtree(TMP / "check", ignore_errors=True)
 
-    base_exam = here / "results" / MODEL_KEY / "exam_base.json"
-    if (OUT / "exam_base.json").exists() and json.loads((OUT / "exam_base.json").read_text()).get("summary", {}).get("model") == m["base"]:
-        step("base model exam: reusing the one taken earlier in this session")
-    elif base_exam.exists():
-        step("base model exam: reusing the saved one")
-        shutil.copy(base_exam, OUT / "exam_base.json")
-    else:
-        step("base model exam")
-        # the untrained model is only the reference line, so 300 questions are enough (and save half an hour)
-        sh(f"{sys.executable} evaluate.py --model {m['base']} --data {data} --out {OUT / 'exam_base.json'} --limit {min(300, m['eval_limit'])}", cwd=here)
+    # The untrained model takes the same whole exam, so every skill is compared question by question on enough questions.
+    # It is taken once per base model and exam: a saved result for the same questions is reused.
+    step("base model exam")
+    saved = OUT / "exam_base.json" if (OUT / "exam_base.json").exists() else here / "results" / MODEL_KEY / "exam_base.json"
+    sh(f"{sys.executable} evaluate.py --model {m['base']} --data {data} --out {OUT / 'exam_base.json'} --limit {m['eval_limit']} --reuse {saved}{' --four-bit' if m.get('exam_4bit') else ''}", cwd=here)
 
-    step("training")
+    resume = ""
+    if m.get("continue") and cfg.get("hf_user"):
+        # a big model gets only part of its training in one 12-hour run, so each run carries on from the last one's
+        # adapter, kept in progress/ of its public Hugging Face repository by the collector
+        step("looking for earlier training to carry on from")
+        try:
+            from huggingface_hub import snapshot_download
+            got = Path(snapshot_download(f"{cfg['hf_user']}/{m['hf_repo']}", allow_patterns=["progress/*"], local_dir=str(TMP / "earlier")))
+            if (got / "progress" / "adapter_config.json").exists():
+                resume = str(got / "progress")
+                state = json.loads((got / "progress" / "state.json").read_text()) if (got / "progress" / "state.json").exists() else {}
+                status["examples_before"] = state.get("examples_total", 0)
+                status["runs_before"] = state.get("runs", 0)
+        except Exception as e:                                      # nothing yet: start fresh
+            print("no earlier training found:", str(e)[:200])
+
+    step("training" + (f" (carrying on: {status.get('examples_before', 0)} examples learned before)" if resume else ""))
     run = TMP / "run"
-    # Kaggle stops a run at 11.5 hours: training gets what is left after keeping 100 minutes for merging, the exam and conversion
-    budget = max(30, 690 - (time.time() - t0) / 60 - 100)
+    # Kaggle stops a run at 12 hours (690 minutes to be safe): training gets what is left after keeping time for
+    # merging, the exam and conversion
+    budget = max(30, 690 - (time.time() - t0) / 60 - m.get("after_training_minutes", 100))
     status["training_budget_minutes"] = round(budget)
-    sh(f"{sys.executable} train.py --model {MODEL_KEY} --data {data} --out {run} --max-minutes {budget:.0f}", cwd=here)
+    sh(f"{sys.executable} train.py --model {MODEL_KEY} --data {data} --out {run} --max-minutes {budget:.0f}" + (f" --resume-adapter {resume}" if resume else ""), cwd=here)
+    shutil.copytree(run / "adapter", OUT / "adapter", dirs_exist_ok=True)     # keep what it learned before anything else can fail
     shutil.copy(run / "train_log.json", OUT / "train_log.json")
 
     step("exam after training")
-    sh(f"{sys.executable} evaluate.py --model {run / 'merged'} --data {data} --out {OUT / 'exam.json'} --limit {m['eval_limit']}", cwd=here)
-
-    # the learned weights are small (the LoRA adapter): keep them, so a failed conversion never costs a retraining
-    shutil.copytree(run / "adapter", OUT / "adapter", dirs_exist_ok=True)
+    sh(f"{sys.executable} evaluate.py --model {run / 'merged'} --data {data} --out {OUT / 'exam.json'} --limit {m['eval_limit']}{' --four-bit' if m.get('exam_4bit') else ''}", cwd=here)
 
     step("converting for the browser")
     sh(f"{sys.executable} export_webllm.py --model {run / 'merged'} --base {m['webllm_base']} --out {OUT / 'mlc'}", cwd=here)
@@ -113,6 +123,9 @@ except Exception as e:                                              # the collec
     if status.get("error_tail"):
         print("The last lines before it failed:\n" + "\n".join(status["error_tail"][-25:]), flush=True)
 finally:
+    adapter = TMP / "run" / "adapter"                               # training finished but a later step failed: keep the adapter
+    if (adapter / "adapter_config.json").exists() and not (OUT / "adapter" / "adapter_config.json").exists():
+        shutil.copytree(adapter, OUT / "adapter", dirs_exist_ok=True)
     status["finished"] = datetime.now(timezone.utc).isoformat()
     status["minutes"] = round((time.time() - t0) / 60, 1)
     (OUT / "run.json").write_text(json.dumps(status, indent=1))

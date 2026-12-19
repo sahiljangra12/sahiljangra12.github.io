@@ -18,34 +18,40 @@ make_data.py ──► train.py ──► evaluate.py ──► export_webllm.py
 1. **Training data, computed, never guessed.** `tables.py` makes realistic tables (sales, farm yields, clinic visits, air quality,
    countries, energy use, school scores, program outcomes). `make_data.py` asks questions of them the way people ask
    ("average revenue by region", "is wait time related to satisfaction?") and works out the right answer **in code**: the right tool
-   call, the tool's real result, and an answer that copies its figures. No visitor data and no other company's AI output is used.
+   call, the tool's real result, and an answer that copies its figures. A third of the questions are asked of **real public tables**
+   (`real_tables.py`: 57 tables from Vega, FiveThirtyEight, datasets.io and Plotly, read exactly as the studio reads them; sources and
+   licences in `real/SOURCES.md`), because real files are messier than made-up ones. No visitor data and no other company's AI output is used.
 2. **The same protocol as the browser.** `protocol.py` is a Python copy of the studio's on-device prompt, the table brief and the four
-   tools (`aggregate`, `get_rows`, `run_test`, `show_chart`). `check_protocol.py` opens made-up tables in the real studio and checks every
+   tools (`aggregate`, `get_rows`, `run_test`, `show_chart`). `check_protocol.py` opens made-up tables and all 57 real ones in the real studio and checks every
    brief and tool result against it; it runs on GitHub whenever the studio changes, so training data cannot drift from what the model sees.
-3. **Training.** `train.py`: LoRA on every layer for the 1.5B model, QLoRA (4-bit base) for the 7B, on a free Kaggle T4. The loss counts only
-   the model's own turns. Each run uses fresh tables.
+3. **Training.** `train.py`: LoRA on every layer for the 0.5B and 1.5B models, QLoRA (4-bit base) for the 7B, on a free Kaggle T4. The loss
+   counts only the model's own turns. Each run uses fresh tables. The 7B gets only part of its training in one 12-hour run, so each run
+   carries on from the last: the collector keeps its adapter in `progress/` of its Hugging Face repository, and the next run starts from it.
 4. **The exam.** `evaluate.py` plays every test question through the studio's own turn loop, including its figure check and two
    corrections. A question passes when the model called the right tool with the right columns **and** its answer states the right figures.
-   The exam uses tables and wordings training never saw; a third of it uses *kinds* of table training never saw (ride-share trips, river samples).
-   The untrained base model sits the same exam, for comparison.
-5. **Graduation** (`config.json`): a skill graduates when the trained model passes at least **90%** of at least 20 questions of that skill
-   **and** beats the untrained model. Only graduated skills are answered by Sahil Lab Data AI; everything else still goes to the hosted AI.
+   The exam (1,300 questions, every skill equally often) uses tables and wordings training never saw: made-up tables of familiar kinds,
+   *kinds* of table training never saw (ride-share trips, river samples), and 19 real public tables training never saw.
+   The untrained base model sits the same whole exam once, and every skill is compared question by question.
+5. **Graduation** (`config.json`): a skill graduates when the trained model passes at least **90%** of at least 20 questions of that skill,
+   at least **85%** of at least 10 of them on real tables, **and** beats the untrained model. Only graduated skills are answered by Sahil Lab Data AI; everything else still goes to the hosted AI.
    A new version replaces the old one only if it scores at least as well overall.
-6. **In the studio** (`docs/data-ai-studio/assets/own-model.js`): in Data AI mode, a table chat offers to download Sahil Lab Data AI and shows
-   its exam. Once it is on, a question in a graduated skill is answered on the device; if any figure in its answer cannot be matched to your
-   file, the hosted AI answers instead and says so. Research and Deep questions always go to the hosted AI.
+6. **In the studio** (`docs/data-ai-studio/assets/own-model.js`): a table chat offers to download Sahil Lab Data AI (the size that fits the
+   device: 0.5B on a phone, 1.5B on a computer) and shows its exam; a visitor who downloaded it before gets it back on by itself. Once it is
+   on, a question in a graduated skill is answered on the device; if any figure in its answer cannot be matched to the file, the built-in
+   reader (or the hosted AI, where there is one) answers instead and says so.
 
 The skills: single figures, figures by group, counting rows, top and bottom rows, relationships between columns, group comparisons
 (t-test, ANOVA), trends over time, charts, two-step questions, and saying when a column is not there.
 
-| | 1.5B | 7B |
-|---|---|---|
-| Base | Qwen2.5-1.5B-Instruct | Qwen2.5-7B-Instruct |
-| Download for visitors | about 1 GB | about 4.3 GB |
-| Graphics memory | about 2 GB | about 5 GB |
-| Training on Kaggle | about 4 hours, Sundays | about 7 hours, Wednesdays |
+| | 0.5B | 1.5B | 7B |
+|---|---|---|---|
+| Base | Qwen2.5-0.5B-Instruct | Qwen2.5-1.5B-Instruct | Qwen2.5-7B-Instruct |
+| For | phones | computers | strong computers |
+| Download for visitors | about 300 MB | about 1 GB | about 4.3 GB |
+| Graphics memory | about 1 GB | about 2 GB | about 5 GB |
+| Training on Kaggle | about 3 hours, Fridays | about 8 hours, Sundays | up to 11.5 hours, Wednesdays, carrying on run to run |
 
-Kaggle gives about 30 free GPU hours a week; the two runs use about 11.
+Kaggle gives about 30 free GPU hours a week; the three runs use about 23.
 
 ## Setting it up (once)
 
@@ -93,6 +99,7 @@ python check_protocol.py                          # from the repository root; ne
 | `config.json` | The models, training settings and the graduation rule |
 | `protocol.py` | The studio's on-device prompt, table brief and tools, in Python |
 | `tables.py` | The made-up tables (training kinds and test-only kinds) |
+| `real_tables.py`, `real/` | Real public tables, as the studio reads them (`python3 real_tables.py fetch` rebuilds them); `real/SOURCES.md` lists sources and licences |
 | `make_data.py` | Questions, right tool calls and right answers |
 | `train.py` | LoRA / QLoRA fine-tuning, then merging |
 | `evaluate.py` | The exam, through the studio's own turn loop |
