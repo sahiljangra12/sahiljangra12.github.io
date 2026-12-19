@@ -1,5 +1,5 @@
-/* The home screen: the moving dotted waves behind the logo (decorative), the "open a file straight into" tiles and the
-   example questions. Needs core.js ($, $$, svgEl). */
+/* The home screen: the moving dotted waves behind the logo (decorative), and the example
+   questions. Needs core.js ($, $$, svgEl). */
 (() => {
   /* ---- the waves: 18 dotted lines that roll slowly; still when hidden, off screen, or when motion is not wanted ---- */
   const field = $(".studio-signature svg"), N = 18, paths = [];
@@ -25,16 +25,6 @@
   new MutationObserver(wake).observe($(".studio") || document.body, { attributes: true, attributeFilter: ["class"] });   // back from a file to the home screen
   wake();
 
-  /* ---- open a file straight into a tool: pick the file, then land on that tab ---- */
-  let want = null, wantAt = 0;
-  $$("#quick .tool").forEach(b => { b.onclick = () => { want = b.dataset.pane; wantAt = Date.now(); $("#file").click(); }; });
-  $("#file").addEventListener("cancel", () => { want = null; });
-  document.addEventListener("studio-table", () => {
-    const pane = want; want = null; if (!pane || Date.now() - wantAt > 180000) return;      // only for the file chosen from that tile
-    const ex = $("#v-explore"), tab = $(`#ptabs button[data-t="${pane}"]`);
-    if (ex && tab) { ex.click(); tab.click(); }
-  });
-  document.addEventListener("studio-document", () => { want = null; });
   /* ---- example questions: asked as if typed ---- */
   $$("#quick .askchip").forEach(b => { b.onclick = () => { const q = $("#fc-q"); q.value = b.textContent; $("#fc-form").requestSubmit(); }; });
 })();

@@ -171,7 +171,6 @@ function render(keepChat) {
   Desk.show(T, keepChat);
   $("#results").replaceChildren(); buildTools();
   if (typeof FileChat !== "undefined") FileChat.onTable(keepChat);
-  if (!keepChat) document.dispatchEvent(new CustomEvent("studio-table"));                               // a table was opened (home.js sends it to the tool that was asked for)
   if (!keepChat) $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 

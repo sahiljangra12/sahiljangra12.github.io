@@ -151,22 +151,14 @@
   @keyframes field-in { from { opacity:0; transform:scaleX(.94) } }
 }
 
-/* the home screen's quick starts: open a file straight into a tool, or ask an example question */
+/* under the composer on the home screen: one line on what can be opened, and example questions */
 #quick { display:none }
-.studio:not(.has-file) #quick { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; width:var(--home-width); max-width:none; margin:30px auto 0; padding:0 }
-#quick-label { grid-column:1/-1; display:flex; align-items:center; gap:14px; font:500 13px/1.4 var(--body); color:var(--ink2) }
-#quick-label::after { content:""; flex:1; height:1px; background:var(--line2) }
-#quick .tool { display:grid; gap:4px; justify-items:start; align-content:start; min-width:0; padding:16px 16px 15px; text-align:left; border:1px solid var(--line2); border-radius:16px; background:color-mix(in srgb, var(--panel) 60%, var(--bg)); color:var(--ink); cursor:pointer; transition:background .15s, border-color .15s, transform .15s }
-#quick .tool:hover { background:var(--panel); border-color:var(--ink3); transform:translateY(-1px) }
-#quick .tool svg { color:var(--ink2); margin-bottom:6px }
-#quick .tool b { font:600 15px/1.3 var(--body); letter-spacing:-.01em }
-#quick .tool span { font:400 12.5px/1.45 var(--body); color:var(--ink3) }
-#quick-ask { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-top:6px }
+.studio:not(.has-file) #quick { display:grid; gap:14px; justify-items:center; width:var(--home-width); max-width:none; margin:26px auto 0; padding:0 }
+#quick-line { margin:0; max-width:640px; text-align:center; font:400 14px/1.6 var(--body); color:var(--ink2); text-wrap:balance }
+#quick-ask { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px }
 #quick-ask>span { font:400 12.5px var(--body); color:var(--ink3); margin-right:2px }
 #quick .askchip { border:1px solid var(--line2); background:none; color:var(--ink2); border-radius:999px; padding:6px 13px; font:500 13px var(--body); cursor:pointer }
 #quick .askchip:hover { background:var(--wash); color:var(--ink) }
 #quick button:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
-@media (max-width:900px) { .studio:not(.has-file) #quick { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:22px } #quick .tool { padding:13px 14px } }
-@media (max-width:740px) { #quick .tool b { font-size:14px } #quick .tool span { font-size:12px } #quick .tool svg { width:20px; height:20px; margin-bottom:3px } }
-@media (max-height:720px) { .studio:not(.has-file) #quick { margin-top:14px; gap:8px } #quick .tool { padding:10px 12px } #quick .tool span { display:none } #quick-ask { margin-top:2px } }
+@media (max-width:740px) { .studio:not(.has-file) #quick { margin-top:18px; gap:12px } #quick-line { font-size:13px } }
 @media (max-height:640px) and (max-width:740px) { #quick-ask { display:none } }

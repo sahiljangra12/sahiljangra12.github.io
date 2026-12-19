@@ -24,8 +24,8 @@ with sync_playwright() as pw:
     page.click("#profile-clear")
     page.reload()
     assert not page.is_visible("#profile") and "Mira" not in page.inner_text(".greet")
-    # The home screen: four tool tiles, example questions, and waves that move behind the logo.
-    assert page.locator("#quick .tool").count() == 4 and page.locator("#quick .askchip").count() == 3 and page.locator("#samples").count() == 0
+    # The home screen: one line on what opens, example questions, and waves that move behind the logo.
+    assert page.locator("#quick .tool").count() == 0 and "any format" in page.inner_text("#quick-line") and page.locator("#quick .askchip").count() == 3 and page.locator("#samples").count() == 0
     d0 = page.get_attribute(".studio-signature svg path", "d"); page.wait_for_timeout(400)
     assert page.get_attribute(".studio-signature svg path", "d") != d0, "the waves behind the logo should move"
     page.click("#analysis-settings")
@@ -98,11 +98,8 @@ with sync_playwright() as pw:
     assert "4" in page.locator("#fc-thread .aitext").last.inner_text()
     page.click("#side-open")
     page.click("#side-new")
-    # a tool tile: choose a file and land straight in that tool
-    with page.expect_file_chooser() as fc: page.click('#quick .tool[data-pane="pane-sheet"]')
-    fc.value.set_files(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "data-ai-studio", "data", "sample-shop-sales.csv"))
-    page.wait_for_selector("#pane-sheet .sh-c")
-    assert page.get_attribute('#ptabs button[data-t="pane-sheet"]', "aria-pressed") == "true"
+    page.set_input_files("#file", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "data-ai-studio", "data", "sample-shop-sales.csv"))
+    page.wait_for_function("() => T && T.n > 3000")
     page.click("#v-explore")
     page.click('[data-t="pane-rows"]')
     page.click("#rows-next")
