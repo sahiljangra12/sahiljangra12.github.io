@@ -24,4 +24,5 @@ python3 tools/data-ai-studio/browser/test_sheet.py; l=$?     # the spreadsheet: 
 python3 tools/data-ai-studio/browser/test_code.py; m=$?      # Stata, R and Python consoles
 python3 tools/data-ai-studio/browser/test_dash.py; n=$?      # dashboards and cross-filtering
 python3 tools/data-ai-studio/browser/test_doc_friendly.py; o=$?  # a document chat without AI still answers kindly
-exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o ))
+python3 tools/data-ai-studio/browser/test_learn.py; q=$?     # learning on the device: taught words, thumbs, remembered questions
+exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q ))

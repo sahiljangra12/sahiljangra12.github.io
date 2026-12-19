@@ -1063,6 +1063,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (S.kind === "document" && S.doc.picture) return [];
     if (S.kind === "document") return /^(Code file|Jupyter)/.test(S.doc.format) ? ["Explain what this code does", "Are there bugs or risks in it?", "How could it be simpler or faster?", "Write a short README for it"] : KINDS[docKind(S.doc)].ask;
     const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike).sort((a, b) => rank(b.name) - rank(a.name)), G = T.cols.filter(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 40), D = T.cols.find(c => c.kind === "date" || (c.kind === "num" && c.p.yearLike)), miss = T.cols.some(c => c.missing), out = [smart ? "Run a full analysis" : "Summarise this data"];
+    if (typeof Learn !== "undefined") out.push(...Learn.suggest(T));       // questions this person liked or keeps asking on tables like this
     if (smart && N[0] && D && D.kind === "date") out.push(`Show ${N[0].name} month by month, with the trend`);
     if (N[0] && G[0]) out.push(`Average ${N[0].name} by ${G[0].name}`);
     if (!smart && N[0]) out.push(`Top 5 rows by ${N[0].name}`);
@@ -1104,6 +1105,31 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (!Chats.shouldSave(S.chat)) return;
     Chats.save({ id: S.chat.id, created: S.chat.created, updated: Date.now(), title: S.log[0].q.slice(0, 90), name: S.chat.name, kind: S.chat.kind, source: S.chat.source, turns: S.log });
   }
+  /* "Teach me": when a question about a table cannot be answered, say which word means which column, once. The studio
+     offers its best guess by meaning; the choice is kept in this browser (learn.js) and the question is asked again. */
+  function teachBox(host, question, quiet) {                               // quiet: under an answer that was given; speak up only on a confident guess
+    if (typeof Learn === "undefined" || !T) return;
+    const words = Learn.unknown(question, T); if (!words.length) return;
+    const box = el("div", "teach"), table = T;
+    const learn = (w, c) => { Learn.teach(w, c); box.replaceChildren(el("p", "", `Got it: "${w}" means ${c}. I will remember that.`)); setTimeout(() => { if (T === table && !S.busy) ask(question); }, 250); };
+    const manual = () => {
+      const row = el("div", "teach-row"), ws = el("select"), cs = el("select"), ok = el("button", "primary", "Remember this"); ok.type = "button";
+      ws.setAttribute("aria-label", "A word in your question"); cs.setAttribute("aria-label", "The column it means");
+      ws.append(...words.map(w => new Option(`"${w}"`, w))); cs.append(...T.cols.map(c => new Option(c.name, c.name)));
+      ok.onclick = () => learn(ws.value, cs.value);
+      row.append(el("span", "", "Teach me:"), ws, el("span", "", "means the column"), cs, ok); box.append(row);
+    };
+    if (!quiet) host.append(box);
+    Learn.guess(question, T).then(g => {
+      if (quiet) { if (T !== table || !host.isConnected || !g || g.score < 0.5) return; host.append(box); scrollDown(); }
+      if (T !== table || !box.isConnected) return;
+      if (!g) return manual();
+      const row = el("div", "teach-row"), yes = el("button", "primary", "Yes, remember that"), no = el("button", "", "No"); yes.type = no.type = "button";
+      const p = el("span"); p.append(document.createTextNode(`By "${g.phrase}", did you mean the column `), el("b", "", g.column), document.createTextNode("?"));
+      yes.onclick = () => learn(g.phrase, g.column); no.onclick = () => { box.replaceChildren(); manual(); };
+      row.append(p, yes, no); box.append(row);
+    }).catch(() => { if (!quiet) manual(); });
+  }
   /* Copy and Regenerate under an answer, as chat apps have them */
   function actions(ai, turn, used) {
     thread().querySelectorAll(".mact .regen").forEach(b => b.remove());      // only the latest answer can be asked again
@@ -1115,6 +1141,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (!changed && !turn.study && turn.how !== "none") { const again = el("button", "regen"); again.type = "button"; again.innerHTML = icon("M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5") + "<span>Regenerate</span>"; again.setAttribute("aria-label", "Ask this again for a fresh answer");
       again.onclick = () => { if (S.busy || S.log[S.log.length - 1] !== turn) return; const ms = [...thread().querySelectorAll(".msg")]; ms.slice(-2).forEach(m => m.remove()); S.log.pop(); S.memory = S.memory.slice(0, -2); S.turns = Math.max(0, S.turns - 1); ask(turn.q); };
       row.append(again); }
+    if (typeof Learn !== "undefined" && turn.how !== "none") {             // thumbs: kept in this browser, they shape what is suggested next time
+      const thumb = (up, d, label) => { const t = el("button", "thumb"); t.type = "button"; t.innerHTML = icon(d); t.setAttribute("aria-label", label); t.title = label; t.setAttribute("aria-pressed", "false");
+        t.onclick = () => { row.querySelectorAll(".thumb").forEach(x => x.setAttribute("aria-pressed", String(x === t))); Learn.vote(turn.q, S.kind === "table" ? T : null, up);
+          let n = row.parentNode.querySelector(".thumbnote"); if (!n) { n = el("p", "thumbnote"); row.after(n); }
+          n.textContent = up ? (S.kind === "table" ? "Thanks. I will suggest this for tables like this one." : "Thanks, noted.") : "Thanks, noted. I will not suggest this again.";
+          if (!up && S.kind === "table" && !row.parentNode.querySelector(".teach")) { const holder = el("div"); n.after(holder); teachBox(holder, turn.q); } };
+        return t; };
+      row.append(thumb(true, "M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.5 2.5V10h5a1.5 1.5 0 0 1 1.5 1.8l-1.3 6.6A2 2 0 0 1 16.7 20H7", "Good answer"), thumb(false, "M7 13V4H4v9zM7 13l4 7c1.5 0 2.5-1 2.5-2.5V14h5a1.5 1.5 0 0 0 1.5-1.8l-1.3-6.6A2 2 0 0 0 16.7 4H7", "Not helpful"));
+    }
     ai.col.append(row);
   }
   /* a saved chat, opened again: read the file afresh, then replay each answer's steps on it. No AI call. */
@@ -1468,6 +1503,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   }
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
+    const said = question; let taught = [];                             // words this person taught the studio are read as their columns (learn.js)
+    if (S.kind === "table" && typeof Learn !== "undefined") { const r = Learn.rewrite(question, T); question = r.q; taught = r.used; }
     let study=null;
     // An attached table supplies context without turning a definition into a column query.
     const withTable=!DATA_AI_URL && S.kind==="table";
@@ -1483,7 +1520,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
     const answering = S.chat;
     S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
-    S.lastQ = question; watchScroll(); const me = bubble("user"); me.b.append(el("p", "you", question)); scrollDown(true);
+    S.lastQ = said; watchScroll(); const me = bubble("user"); me.b.append(el("p", "you", said)); scrollDown(true);
     const ai = bubble("ai"), wait = typing(), viz = el("div", "vizzes"), text = el("div", "aitext"); ai.b.classList.add("roomy"); ai.b.append(wait, viz, text); scrollDown();
     const say = s => { const last = wait.querySelector("li.run:last-child"); wait.lastChild.textContent = last && String(last.textContent).replace(/[.…\s]+$/, "") === String(s).replace(/[.…\s]+$/, "") ? "" : s; wait.hidden = false; scrollDown(); }, used = { reads: [], usd: 0, box: viz, say, wait };
     const ty = typer(s => { text.classList.add("typing"); text.replaceChildren(mdLite(s)); scrollDown(); }), live = s => { ty.set(s); if (s) wait.hidden = true; };
@@ -1575,13 +1612,16 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add
       wait.hidden = true; if (study || auditOnly) ty.stop(); else await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
-      text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); if (res.cloudAsk) text.append(cloudChoice(question)); linkCites(text, used.papers); if (res.after) text.append(res.after);
+      if (taught.length && how !== "none") res.text += `\n\n_Read ${taught.map(([w, c]) => `"${w}" as **${c}**`).join(" and ")}, as you taught me._`;
+      text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); if (res.cloudAsk) text.append(cloudChoice(said)); if (res.cloudAsk && S.kind === "table") teachBox(text, said);
+      else if (S.kind === "table" && how === "builtin" && !taught.length && !study) teachBox(text, said, true);   // answered, but a word may have been missed linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (how === "hosted" && used.reads.length) { try { const fc = checkFigures(text, used, question); if (fc) text.after(fc); } catch (e) { console.warn("figure check", e); } }
       if (note.startsWith("Cloud analysis unavailable") && how==="builtin") how="fallback";
       if (note) ai.b.prepend(el("p", "ainote", note));
       if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : (how === "builtin" && S.kind === "document" && S.doc.picture ? "Read from the text found in your picture, on this device. Nothing left this device." : HOW_NOTE[how] || HOW_NOTE.builtin)));
-      evidence(ai.col, used); chips(ai.b, (res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 5) : []).filter(x => String(x).trim().toLowerCase() !== question.trim().toLowerCase()).slice(0, 3));
-      const turn = { q: question, study, a: res.text, provider: used.provider, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
+      evidence(ai.col, used); chips(ai.b, (res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 5) : []).filter(x => String(x).trim().toLowerCase() !== said.trim().toLowerCase()).slice(0, 3));
+      if (S.kind === "table" && typeof Learn !== "undefined" && how !== "none" && !res.cloudAsk) Learn.asked(said, T);
+      const turn = { q: said, study, a: res.text, provider: used.provider, how, note, picture: S.kind === "image" || used.reads.some(x => x.name === "make_table"), code: used.reads.filter(x => x.name === "run_python" && !x.r.error).map(x => String(x.args.code || "").trim()), steps: used.reads.filter(x => !x.r.error).map(x => (x.name === "search_papers" ? { name: x.name, args: x.args, r: { query: x.r.searched, matches: x.r.matches, papers: (x.r.papers || []).map(({ abstract, ...p }) => p) } } : { name: x.name, args: x.args })), papers: (used.papers || []).map(p => ({ title: p.title, authors: p.authors, year: p.year, link: p.link })) };
       if (answering !== S.chat) return;
       S.log.push(turn); actions(ai, turn, used); persist();
     } catch (e) {

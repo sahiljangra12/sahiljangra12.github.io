@@ -48,3 +48,18 @@ Tables can be exported as CSV, Excel and other formats. Text documents and optic
 | `tools/data-ai-studio/` (repository root) | Checks: headless-browser tests against a stand-in service (`bash tools/data-ai-studio/browser/run.sh`) the Python engine under Node (`node tools/data-ai-studio/check_engine.mjs`), and the file readers against pandas (`python3 tools/data-ai-studio/check_readers.py`) |
 
 No build step: GitHub Pages serves this folder as it is. The main site's `tools/build_pages.py` does not touch it.
+
+## Learning on the device
+
+`assets/learn.js` lets the studio get better for the person using it without sending anything anywhere. It keeps, in this
+browser's storage only (`studio-learn-v1`):
+
+- **Taught words.** "income means the column revenue". From then on "average income by region" is read as "average revenue
+  by region" on any table that has that column, and the answer says so. When a table question cannot be answered, or an
+  answer gets a thumbs down, a "Teach me" box offers the likeliest word and column by meaning (the on-device search model)
+  or lets the person pick both.
+- **Thumbs up and down** on answers, and how often each question is asked on tables with the same columns. Liked and
+  repeated questions come back first in the suggestions; disliked ones never do.
+
+Everything is listed under **Memory**, where single words or all of it can be erased. No file contents are stored: only
+the question text, column names and the rating. Checked by `tools/data-ai-studio/browser/test_learn.py`.

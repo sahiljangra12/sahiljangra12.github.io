@@ -591,3 +591,17 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 .fc-sheet{flex:0 1 auto;max-width:220px;min-width:0;font:500 12.5px/1.2 var(--body);color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 24px 3px 8px;text-overflow:ellipsis;cursor:pointer}
 .fc-sheet:focus-visible{outline:2px solid var(--ink2);outline-offset:1px}
 .fc-sheet[hidden]{display:none}
+
+/* learning on this device (learn.js): thumbs under answers, the "teach me" box, and the list under Memory */
+.mact .thumb{padding:6px 7px}
+.mact .thumb[aria-pressed="true"]{color:var(--ink);background:var(--wash)}
+.thumbnote{margin:6px 0 0;font:12.5px/1.4 var(--body);color:var(--ink3)}
+.teach{margin-top:12px;padding:11px 13px;border:1px dashed var(--line2);border-radius:12px;font:13.5px/1.5 var(--body);color:var(--ink2)}
+.teach:empty{display:none}
+.teach p{margin:0}
+.teach-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.teach-row select{max-width:200px;font:13px var(--body);padding:5px 8px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--ink)}
+.teach-row button{border:1px solid var(--line2);background:none;color:var(--ink);border-radius:8px;padding:5px 12px;font:550 13px var(--body);cursor:pointer}
+.teach-row button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.learnbox{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.learnbox h3{margin:0 0 4px;font:600 14px var(--body);color:var(--ink)}
