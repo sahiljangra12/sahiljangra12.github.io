@@ -63,14 +63,23 @@
     pane.inert = drawer;
     side.inert = root.classList.contains('ns-off');
     if (drawer && !side.contains(document.activeElement)) document.querySelector('#side-close').focus();
-    if (viewport && viewport.scale === 1 && matchMedia('(pointer:coarse)').matches) {
+    if (viewport && Math.abs(viewport.scale - 1) < 0.02 && matchMedia('(pointer:coarse)').matches) {
       root.style.setProperty('--screen', viewport.height + 'px');
       root.style.setProperty('--offset', viewport.offsetTop + 'px');
-      root.classList.toggle('typing-mobile', innerHeight - viewport.height > 120);
+      // The keyboard is up when the visible height has dropped well below the tallest seen at this width (some phone
+      // browsers shrink innerHeight along with it, so that alone cannot tell), or, on a phone, when a text box has focus.
+      if (viewport.width !== tallestAt) { tallestAt = viewport.width; tallest = 0; }
+      tallest = Math.max(tallest, viewport.height, innerHeight);
+      const typingIn = document.activeElement && pane.contains(document.activeElement) && document.activeElement.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range])');
+      const keyboard = tallest - viewport.height > 120;
+      root.classList.toggle('typing-mobile', keyboard);
+      // A phone that does not report its keyboard: after a moment, lift the box to the top of the screen instead.
+      if (keyboard || !typingIn || viewport.width > 740) { clearTimeout(lift); lift = 0; root.classList.remove('typing-lifted'); }
+      else if (!lift && !root.classList.contains('typing-lifted')) lift = setTimeout(() => { lift = 0; if (!root.classList.contains('typing-mobile') && document.activeElement && pane.contains(document.activeElement)) root.classList.add('typing-lifted'); }, 600);
     } else {
       root.style.removeProperty('--screen');
       root.style.removeProperty('--offset');
-      root.classList.remove('typing-mobile');
+      root.classList.remove('typing-mobile'); root.classList.remove('typing-lifted');
     }
   }
   function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(layout); }
@@ -79,6 +88,9 @@
   new MutationObserver(schedule).observe(tabs, {attributes:true, attributeFilter:['hidden']});
   new MutationObserver(schedule).observe(root, {attributes:true, attributeFilter:['class']});
   new ResizeObserver(schedule).observe(pane);
+  let tallest = 0, tallestAt = 0, lift = 0;
+  const soon = () => { schedule(); setTimeout(schedule, 120); setTimeout(schedule, 350); setTimeout(schedule, 700); };   // the keyboard slides in after the focus event
+  document.addEventListener('focusin', soon); document.addEventListener('focusout', soon);
   viewport?.addEventListener('resize', schedule);
   viewport?.addEventListener('scroll', schedule);
   layout();

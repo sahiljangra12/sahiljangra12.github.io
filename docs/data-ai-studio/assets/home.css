@@ -143,8 +143,10 @@
 @media (pointer:coarse) {
   .typing-mobile .studio:not(.has-file):has(#pastebox:not([hidden])) #fc-form { display:none }
   .typing-mobile .studio:not(.has-file) { padding:8px 0; justify-content:flex-end }
+  .typing-lifted .studio:not(.has-file) { padding:8px 0; justify-content:flex-start }      /* keyboard not reported: the box goes to the top, clear of it */
   .typing-mobile .studio:not(.has-file) .welcome.drop, .typing-mobile .studio:not(.has-file) #quick,
-  .typing-mobile .studio .analysis-info { display:none }
+  .typing-mobile .studio .analysis-info, .typing-lifted .studio:not(.has-file) .welcome.drop, .typing-lifted .studio:not(.has-file) #quick,
+  .typing-lifted .studio:not(.has-file) .analysis-info { display:none }
 }
 @media (prefers-reduced-motion:no-preference) {
   .studio-signature svg { animation:field-in .6s ease-out }
