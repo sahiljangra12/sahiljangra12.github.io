@@ -21,13 +21,15 @@ const OWN = (() => {
     return S.loading;
   }
   const usable = m => !!(m && m.published && m.model_url && m.model_id && m.webllm_base && Array.isArray(m.graduated) && m.graduated.length);
-  const models = () => ((S.card && S.card.models) || []).filter(usable);
+  const here = m => !(typeof LOCAL !== "undefined" && LOCAL.S && LOCAL.S.mode === "cpu" && !m.gguf_url);   // no WebGPU: only versions with a GGUF copy
+  const models = () => ((S.card && S.card.models) || []).filter(m => usable(m) && here(m));
 
   /* the on-device entry: WebLLM's program for the base model, with Sahil Lab's weights */
   function entry(m) {
     const pct = x => (typeof x === "number" ? Math.round(x * 100) + "%" : "–");
     return {
       id: m.model_id, key: m.key, name: m.label, own: true, licence: m.licence || "Apache 2.0", size: m.download || "", memory: m.memory || "", version: m.version, trained: m.trained || "",
+      ...(m.gguf_url ? { gguf: m.gguf_url, ggufSize: m.gguf_download || m.download || "", ggufMemory: String(m.memory || "").replace(/ of graphics memory/, " of memory") } : {}),
       graduated: m.graduated, skills: m.skills || {}, exam: m.exam || {},
       note: `Sahil Lab's own model. Passed ${pct(m.exam && m.exam.accuracy)} of its exam; trusted with ${m.graduated.length} of ${Object.keys(m.skills || {}).length} kinds of question.`,
       appConfig: lib => {
@@ -41,7 +43,8 @@ const OWN = (() => {
   async function install(L) {
     await card();
     if (!L || S.installed) return models().length;
-    const list = models().map(entry).sort((a, b) => (b.exam.accuracy || 0) - (a.exam.accuracy || 0));
+    const how = L.mode ? await L.mode() : "gpu";                         // without WebGPU, only versions that have a GGUF copy can run here
+    const list = models().map(entry).filter(e => how !== "cpu" || e.gguf).map(e => (how === "cpu" && L.cpuView ? L.cpuView(e) : e)).sort((a, b) => (b.exam.accuracy || 0) - (a.exam.accuracy || 0));
     for (const e of list.reverse()) if (!L.MODELS.some(x => x.id === e.id)) L.MODELS.unshift(e);
     S.installed = true; return list.length;
   }

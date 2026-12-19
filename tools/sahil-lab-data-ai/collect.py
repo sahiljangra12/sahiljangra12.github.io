@@ -87,7 +87,7 @@ def publish(m, entry, mlc: Path, cfg):
     return user
 
 
-RUN_FILES = ("run.json", "exam.json", "exam_base.json", "train_log.json")
+RUN_FILES = ("run.json", "exam.json", "exam_base.json", "train_log.json", "gguf.json")
 
 
 def seen_versions():
@@ -191,7 +191,9 @@ def process_run(out: Path, cfg, may_publish: bool, already_published_by: str = "
         published = True
     elif not entry["graduated"]:
         print("No skill reached the graduation rule yet, so this version is not published; the studio keeps what it had.")
-    entry = scorecard.build(cfg, m, exam, base, log, run["version"], hf_user, published)
+    gf = next((f for f in (out / "mlc" / "gguf.json", out / "gguf.json") if f.exists()), None)        # Kaggle: in mlc/; Colab: beside the exams
+    gguf = json.loads(gf.read_text()) if gf and published else None
+    entry = scorecard.build(cfg, m, exam, base, log, run["version"], hf_user, published, gguf)
     if published or not CARD.exists() or not any(x.get("key") == key and x.get("published") for x in json.loads(CARD.read_text()).get("models", [])):
         scorecard.merge(CARD, cfg, entry)
     print(f"{m['label']} {run['version']} ({run.get('where', 'kaggle')}): {entry['exam']['accuracy']} overall; "

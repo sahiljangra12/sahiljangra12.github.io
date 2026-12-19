@@ -12,8 +12,10 @@
    Needs ask.js (AI, TOOLS, TOOL_SAYS, hintFor, nextFor, parse). Sets AI.local. */
 const LOCAL = (() => {
   const MODELS = [
-    { id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 0.5B", licence: "Apache 2.0", size: "about 400 MB", memory: "about 1 GB of graphics memory", note: "Lightweight option for simple questions." },
-    { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 1.5B", licence: "Apache 2.0", size: "about 1 GB", memory: "about 2 GB of graphics memory", note: "Quick. Fine for reading figures and short answers." },
+    { id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 0.5B", licence: "Apache 2.0", size: "about 400 MB", memory: "about 1 GB of graphics memory", note: "Lightweight option for simple questions.",
+      gguf: "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf", ggufSize: "about 490 MB", ggufMemory: "about 1 GB of memory" },
+    { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 1.5B", licence: "Apache 2.0", size: "about 1 GB", memory: "about 2 GB of graphics memory", note: "Quick. Fine for reading figures and short answers.",
+      gguf: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf", ggufSize: "about 1.1 GB", ggufMemory: "about 2 GB of memory" },
     { id: "Phi-3.5-mini-instruct-q4f16_1-MLC", name: "Phi-3.5 mini", licence: "MIT", size: "about 2.2 GB", memory: "about 4 GB of graphics memory", note: "Slower to download and to answer, steadier with longer questions." },
   ];
   const SYSTEM = `You are Data AI, the assistant of Open Data Company, a website of open datasets. You run on the visitor's own device.
@@ -36,10 +38,56 @@ Rules:
 - When you have the values, write the answer: the direct answer first, under 100 words, plain text. Put ** around key numbers. No headings.
 - If the tools have nothing on the topic, answer in two or three sentences starting with "From general knowledge, not this site's data:".`;
 
-  const S = { engine: null, model: null, loading: null, progress: null, error: "" };
+  const S = { engine: null, model: null, loading: null, progress: null, error: "", backend: null, mode: null };
   const stoppedErr = () => Object.assign(new Error("Stopped by the visitor"), { reason: "stopped" });
-  const supported = () => typeof navigator !== "undefined" && !!navigator.gpu;
+  /* Two ways to run a model here. With WebGPU (the graphics chip): WebLLM, as below. Without it (many phones, older
+     laptops, some Safari versions): wllama (vendor/wllama/, llama.cpp in WebAssembly) runs a GGUF copy of the same model on
+     the processor. Slower, but the question and the file still stay on this device. A model can run on the processor only
+     if it names a GGUF copy (gguf). */
+  const wasm = () => typeof WebAssembly === "object" && typeof Worker === "function";
+  let gpuCheck = null;
+  const gpuWorks = () => gpuCheck || (gpuCheck = (async () => {
+    if (typeof window !== "undefined" && window.WEBLLM_STAND_IN) return true;             // the test suite's scripted WebLLM
+    try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (e) { return false; }
+  })());
+  const supported = () => typeof navigator !== "undefined" && (!!navigator.gpu || wasm());
+  /* "gpu" or "cpu", once known. On the processor, only models with a GGUF copy are offered, with the GGUF's size. */
+  const cpuView = m => (m.gguf ? Object.assign(m, { size: m.ggufSize || m.size, memory: (m.ggufMemory || "some memory") + "; runs on the processor, so answers come more slowly" }) : m);
+  const mode = () => gpuWorks().then(g => {
+    S.mode = g ? "gpu" : wasm() ? "cpu" : "none";
+    if (S.mode === "cpu") for (let i = MODELS.length - 1; i >= 0; i--) { if (!MODELS[i].gguf) MODELS.splice(i, 1); else cpuView(MODELS[i]); }
+    return S.mode;
+  });
+  const fits = m => S.mode !== "cpu" || !!m.gguf;                                         // own-model.js asks before adding a model
   const ready = () => !!S.engine;
+
+  /* wllama behind the same small interface as WebLLM's engine: chat.completions.create (streamed), interruptGenerate, unload */
+  const WL = typeof document !== "undefined" ? new URL("vendor/wllama/", document.baseURI).href : "";
+  async function wllamaLib() { return window.WLLAMA_STAND_IN || await import("../vendor/wllama/wllama.min.mjs"); }
+  function newWllama(lib) {
+    const w = new lib.Wllama({ default: WL + "wllama.wasm" }, { logger: lib.LoggerWithoutDebug, suppressNativeLog: true, allowOffline: true, parallelDownloads: 3 });
+    if (w.setCompat) w.setCompat({ wasm: WL + "compat/wllama.wasm" });                    // Safari and others without JSPI: the compat build, from this site, not a CDN
+    return w;
+  }
+  async function cpuEngine(m, onProgress) {
+    const lib = await wllamaLib(), w = newWllama(lib), started = Date.now();
+    await w.loadModelFromUrl(m.gguf, { n_ctx: 4096, n_gpu_layers: 0, progressCallback: ({ loaded, total }) => {
+      const f = total ? loaded / total : 0; if (onProgress) onProgress({ progress: f, timeElapsed: (Date.now() - started) / 1000, text: f < 1 ? `Downloading ${m.name}: ${Math.round(f * 100)}% (runs on this device's processor, as this browser has no WebGPU)` : `Starting ${m.name} on this device's processor.` });
+    } });
+    let ctrl = null;
+    return {
+      backend: "cpu",
+      chat: { completions: { create: async o => {
+        ctrl = new AbortController(); const c = ctrl;
+        const it = await w.createChatCompletion({ messages: o.messages, stream: true, temperature: o.temperature === undefined ? 0 : o.temperature, max_tokens: o.max_tokens || 420, abortSignal: c.signal });
+        return (async function* () { try { for await (const ch of it) yield ch; } catch (e) { if (c.signal.aborted || (e && e.name === "AbortError")) return; throw e; } })();
+      } } },
+      interruptGenerate() { try { if (ctrl) ctrl.abort(); } catch (e) { /* nothing running */ } },
+      async unload() { try { await w.exit(); } catch (e) { /* gone either way */ } }
+    };
+  }
+  async function cpuCached(m) { try { const lib = await wllamaLib(), list = await newWllama(lib).cacheManager.list(); return list.some(e => e.metadata && e.metadata.originalURL === m.gguf && e.size > 0); } catch (e) { return false; } }
+  async function cpuRemove(m) { try { const lib = await wllamaLib(); await newWllama(lib).cacheManager.delete(m.gguf); return true; } catch (e) { return false; } }
 
   /* ---------- the model ---------- */
   async function load(modelId, onProgress) {
@@ -47,20 +95,41 @@ Rules:
     if (S.loading) return S.loading;
     S.error = "";
     S.loading = (async () => {
+      const m = MODELS.find(x => x.id === modelId), report = r => { S.progress = r; if (onProgress) onProgress(r); };
       try {
-        if (!supported() && !window.WEBLLM_STAND_IN) throw Object.assign(new Error("This browser has no WebGPU"), { reason: "nogpu" });
-        const lib = window.WEBLLM_STAND_IN || await import("../vendor/web-llm.js");                    // the test suite puts a scripted stand-in here
+        const how = await mode();
         if (S.engine) { try { await S.engine.unload(); } catch (e) { /* the old model is dropped either way */ } S.engine = null; }
-        const engine = await lib.CreateMLCEngine(modelId, { appConfig: configFor(modelId, lib), initProgressCallback: r => { S.progress = r; if (onProgress) onProgress(r); } });
-        S.engine = engine; S.model = modelId; return true;
+        if (how === "gpu") {
+          try {
+            const lib = window.WEBLLM_STAND_IN || await import("../vendor/web-llm.js");                    // the test suite puts a scripted stand-in here
+            S.engine = await lib.CreateMLCEngine(modelId, { appConfig: configFor(modelId, lib), initProgressCallback: report }); S.backend = "gpu";
+          } catch (e) {                                                       // the graphics chip refused it (memory, a lost device): the processor, if there is a GGUF copy
+            if (!m || !m.gguf || window.WEBLLM_STAND_IN || /quota|storage/i.test(String(e && e.message))) throw e;
+            console.warn("WebGPU could not run the model; trying the processor", e);
+            S.engine = await cpuEngine(m, report); S.backend = "cpu";
+          }
+        } else if (how === "cpu" && m && m.gguf) { S.engine = await cpuEngine(m, report); S.backend = "cpu"; }
+        else throw Object.assign(new Error("This browser has no WebGPU"), { reason: "nogpu" });
+        S.model = modelId; return true;
       } catch (e) { console.warn("on-device model not loaded", e); S.error = e.reason === "nogpu" ? "nogpu" : /quota|storage/i.test(String(e && e.message)) ? "space" : /memory|device lost|adapter/i.test(String(e && e.message)) ? "memory" : "failed"; S.engine = null; S.model = null; return false; }
       finally { S.loading = null; S.progress = null; }
     })();
     return S.loading;
   }
-  async function unload() { const e = S.engine; S.engine = null; S.model = null; if (e) { try { await e.unload(); } catch (x) { /* gone either way */ } } }
-  async function cached(modelId) { try { if (window.WEBLLM_STAND_IN) return !!window.WEBLLM_STAND_IN.cached; const lib = await import("../vendor/web-llm.js"); return await lib.hasModelInCache(modelId, configFor(modelId, lib)); } catch (e) { return false; } }
-  async function remove(modelId) { await unload(); try { const lib = window.WEBLLM_STAND_IN || await import("../vendor/web-llm.js"); if (lib.deleteModelAllInfoInCache) await lib.deleteModelAllInfoInCache(modelId, configFor(modelId, lib)); return true; } catch (e) { console.warn(e); return false; } }
+  async function unload() { const e = S.engine; S.engine = null; S.model = null; S.backend = null; if (e) { try { await e.unload(); } catch (x) { /* gone either way */ } } }
+  async function cached(modelId) {
+    try {
+      if (window.WEBLLM_STAND_IN) return !!window.WEBLLM_STAND_IN.cached;
+      const m = MODELS.find(x => x.id === modelId);
+      if (await mode() === "cpu") return m && m.gguf ? await cpuCached(m) : false;
+      const lib = await import("../vendor/web-llm.js"); return await lib.hasModelInCache(modelId, configFor(modelId, lib));
+    } catch (e) { return false; }
+  }
+  async function remove(modelId) {
+    await unload(); const m = MODELS.find(x => x.id === modelId);
+    if (m && m.gguf && S.mode === "cpu") return cpuRemove(m);
+    try { const lib = window.WEBLLM_STAND_IN || await import("../vendor/web-llm.js"); if (lib.deleteModelAllInfoInCache) await lib.deleteModelAllInfoInCache(modelId, configFor(modelId, lib)); return true; } catch (e) { console.warn(e); return false; }
+  }
   /* A model that is not in WebLLM's own list (Sahil Lab Data AI, added by own-model.js) brings its own address. */
   function configFor(modelId, lib) { const m = MODELS.find(x => x.id === modelId); return m && typeof m.appConfig === "function" ? m.appConfig(lib) : undefined; }
 
@@ -149,7 +218,8 @@ Rules:
     return { text, used, cost: { usd: 0, rounds, cached: 0 }, next };
   }
 
-  const api = { MODELS, S, supported, ready, load, unload, cached, remove, turn, generate, check, ungrounded, numbers, parseCall };
+  const api = { MODELS, S, supported, mode, fits, cpuView, ready, load, unload, cached, remove, turn, generate, check, ungrounded, numbers, parseCall };
+  if (typeof window !== "undefined") mode();                           // find out early, so the model list is right when it is first shown
   AI.local = api;
   return api;
 })();

@@ -813,6 +813,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         say((SAYS[call.tool] || (() => "Reading the file"))(call.args) + "."); const res = await runTool(call.tool, call.args, used), js = JSON.stringify(res); if (!res.error) reads.push(js);
         messages.push({ role: "assistant", content: "CALL " + JSON.stringify(call) }, { role: "user", content: `RESULT ${js.slice(0, 1800)}\nIf this is enough, write the answer now. Otherwise send one more CALL line.` }); continue; }
       const text = outText.replace(/^```\w*|```$/g, "").trim(); if (!text) break;
+      if (used.needsData && !reads.length) throw Object.assign(new Error("Answered without reading the table"), { reason: "check" });   // a question about the data, answered without looking at it
       const loose = reads.length ? L.ungrounded(text, question + " " + reads.join(" ") + " " + (S.brief || "")) : (L.numbers(text).some(([x, d]) => !(d === 0 && (x <= 12 || (x >= 1800 && x <= 2100)))) ? ["?"] : []);
       if (!loose.length) { S.memory = [...S.memory, { role: "user", content: question }, { role: "assistant", content: text }].slice(-6); return { text, next: [] }; }
       if (fixes-- <= 0) throw Object.assign(new Error("Figures not matched"), { reason: "check" });
@@ -1414,7 +1415,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       else if (brain === "hosted") { try { res = await hostedTurn(question, used, say, live); how = "hosted"; } catch (e) { if (e.reason === "stopped") throw e; if (e.reason === "budget" || e.reason === "off") S.can = Promise.resolve(false);
           if (S.kind === "image" || S.kind === "none") { viz.replaceChildren(); text.replaceChildren(); const what = S.kind === "image" ? "a picture can only be read by it" : "questions without a file need it"; res = { text: e.reason === "budget" ? `The AI's allowance for today is used up, and ${what}. Please try again tomorrow.` : "The AI could not answer just now. Please try again in a moment.", next: [] }; how = "none"; }
           else { note = e.reason === "budget" ? "The AI's allowance for today is used up, so this was read straight from your file." : "The AI could not answer just now, so this was read straight from your file."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); if (AI.local && AI.local.ready()) { try { res = await guardedFileTurn(question, used, say, live); how = "local"; note = ""; } catch (x) { if (x.reason === "stopped") throw x; } } } }
-      } else if (brain === "own") { try { res = await guardedFileTurn(question, used, say, live); how = "own"; } catch (e) { if (e.reason === "stopped") throw e;
+      } else if (brain === "own") { try { used.needsData = true; res = await guardedFileTurn(question, used, say, live); how = "own"; } catch (e) { if (e.reason === "stopped") throw e;
           viz.replaceChildren(); used.reads = []; text.replaceChildren();               // it could not back every figure: the hosted AI answers instead
           if (!DATA_AI_URL) note = "Sahil Lab Data AI could not back every figure with your file, so this was read straight from it.";
           else if (await serviceCan()) { try { say("Asking the hosted AI instead."); res = await hostedTurn(question, used, say, live); how = "hosted"; note = "Sahil Lab Data AI could not back every figure with your file, so the hosted AI answered this one."; } catch (x) { if (x.reason === "stopped") throw x; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } } }
@@ -1481,6 +1482,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (!ownMode) $("#device-options").open = true;
     const sel = $("#fc-model"), note = $("#fc-device-note"), goB = $("#fc-device-go"), bar = $("#fc-bar"), later = $("#fc-device-later");
     const list = ownMode ? L.MODELS.filter(m => m.own) : !DATA_AI_URL && (!S.kind || S.kind === "none") ? L.MODELS.filter(m => !m.own) : L.MODELS;
+    if (!list.length) { box.hidden = true; return; }                   // nothing that can run in this browser (yet)
     if ([...sel.options].map(o => o.value).join() !== list.map(m => m.id).join()) { const keep = sel.value; sel.replaceChildren(...list.map(m => new Option(`${m.name} (${m.size})`, m.id))); if (list.some(m => m.id === keep)) sel.value = keep; }
     const selected = () => {
       const model = list.find(m => m.id === sel.value);

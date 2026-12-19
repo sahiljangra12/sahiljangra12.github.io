@@ -5,6 +5,7 @@ updates the studio's scorecard.
     HF_TOKEN=... python colab_finish.py /content/out
 """
 import json
+import shutil
 import os
 import sys
 from pathlib import Path
@@ -42,6 +43,8 @@ def main(out: Path):
         api.create_repo(repo, repo_type="model", exist_ok=True, private=False)
         print("No skill reached 90% yet, so the model is not published; the studio keeps using the hosted AI.")
     (out / "run.json").write_text(json.dumps(run, indent=1))
+    if (out / "mlc" / "gguf.json").exists() and run["published"]:     # the collector reads where the GGUF copy is from here
+        shutil.copy(out / "mlc" / "gguf.json", out / "gguf.json")
     for f in collect.RUN_FILES:
         if (out / f).exists():
             api.upload_file(path_or_fileobj=str(out / f), path_in_repo=f"runs/{run['version']}/{f}", repo_id=repo,

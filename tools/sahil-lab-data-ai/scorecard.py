@@ -22,7 +22,7 @@ SKILL_NAMES = {"stat": "Single figures (total, average, median, lowest, highest)
                "two_step": "Two-step questions", "no_column": "Saying when a column is not there"}
 
 
-def build(cfg, m, exam, base, train_log, version, hf_user, published):
+def build(cfg, m, exam, base, train_log, version, hf_user, published, gguf=None):
     rule = cfg["graduation"]
     s, b = exam["summary"], (base or {}).get("summary")
     # The baseline can be a smaller sample. Compare only identical questions,
@@ -51,6 +51,9 @@ def build(cfg, m, exam, base, train_log, version, hf_user, published):
         "model_id": f"Sahil-Lab-Data-AI-{m['key'].upper()}-{version}-q4f16_1-MLC",
         "model_url": f"https://huggingface.co/{hf_user}/{m['hf_repo']}/resolve/{version}/" if hf_user else None,
         "published": bool(published and hf_user),
+        # the same model as one GGUF file (export_gguf.py), for browsers without WebGPU: run on the processor with wllama
+        **({"gguf_url": f"https://huggingface.co/{hf_user}/{m['hf_repo']}/resolve/{version}/{gguf['file']}", "gguf_download": gguf.get("download", ""),
+            "gguf_quant": gguf.get("quant", "")} if gguf and gguf.get("file") and hf_user else {}),
         "trained": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "trained_on": (train_log or {}).get("examples"), "training_minutes": (train_log or {}).get("minutes"),
         "exam": {"tests": s["n"], "accuracy": s["accuracy"], "right_tool": s["right_tool"], "new_kinds_of_table": s["new_kinds_of_table"],

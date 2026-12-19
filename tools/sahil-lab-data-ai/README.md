@@ -35,7 +35,8 @@ make_data.py ──► train.py ──► evaluate.py ──► export_webllm.py
 5. **Graduation** (`config.json`): a skill graduates when the trained model passes at least **90%** of at least 20 questions of that skill,
    at least **85%** of at least 10 of them on real tables, **and** beats the untrained model. Only graduated skills are answered by Sahil Lab Data AI; everything else still goes to the hosted AI.
    A new version replaces the old one only if it scores at least as well overall.
-6. **In the studio** (`docs/data-ai-studio/assets/own-model.js`): a table chat offers to download Sahil Lab Data AI (the size that fits the
+6. **A GGUF copy** (`export_gguf.py`): after the WebLLM conversion, the run also makes one GGUF file (Q4_K_M with llama.cpp's own converter and quantizer at a pinned commit; Q8_0 if the quantizer cannot be built) and publishes it beside the WebLLM files. The scorecard gets its address (`gguf_url`), and browsers without WebGPU run it on the processor with wllama. This step is optional: if it fails, the WebLLM copy is published as usual and `run.json` says why (`gguf_error`).
+7. **In the studio** (`docs/data-ai-studio/assets/own-model.js`): a table chat offers to download Sahil Lab Data AI (the size that fits the
    device: 0.5B on a phone, 1.5B on a computer) and shows its exam; a visitor who downloaded it before gets it back on by itself. Once it is
    on, a question in a graduated skill is answered on the device; if any figure in its answer cannot be matched to the file, the built-in
    reader (or the hosted AI, where there is one) answers instead and says so.
@@ -104,6 +105,7 @@ python check_protocol.py                          # from the repository root; ne
 | `train.py` | LoRA / QLoRA fine-tuning, then merging |
 | `evaluate.py` | The exam, through the studio's own turn loop |
 | `scorecard.py` | The graduation rule, and the studio's scorecard |
+| `export_gguf.py` | One GGUF copy of the merged model (Q4_K_M, or Q8_0), for browsers without WebGPU, with `gguf.json` describing it |
 | `export_webllm.py` | Conversion to WebLLM's 4-bit format: WebLLM's own package for the base model, with the trained weights compressed into it (checked byte for byte against the official weights on GitHub) |
 | `kaggle_job.py`, `requirements-train.txt` | One training run on Kaggle |
 | `collect.py` | Collects a finished run (Kaggle, or Colab via Hugging Face), publishes, updates the scorecard |

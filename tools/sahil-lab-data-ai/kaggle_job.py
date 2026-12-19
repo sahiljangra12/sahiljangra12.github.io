@@ -116,6 +116,14 @@ try:
     step("converting for the browser")
     sh(f"{sys.executable} export_webllm.py --model {run / 'merged'} --base {m['webllm_base']} --out {OUT / 'mlc'}", cwd=here)
     status["ok"] = True
+
+    step("a GGUF copy for browsers without WebGPU")                  # optional: the WebLLM copy above is what matters
+    try:
+        sh(f"{sys.executable} export_gguf.py --model {run / 'merged'} --out {OUT / 'mlc'} --name sahil-lab-data-ai-{MODEL_KEY}", cwd=here)
+        status["gguf"] = json.loads((OUT / "mlc" / "gguf.json").read_text())
+    except Exception as e:
+        status["gguf_error"] = str(e)[:500]
+        print("The GGUF copy could not be made; the WebLLM copy is published as usual:", e, flush=True)
 except Exception as e:                                              # the collector reads this and reports it
     status["ok"] = False
     status["error"] = str(e)[:2000]
