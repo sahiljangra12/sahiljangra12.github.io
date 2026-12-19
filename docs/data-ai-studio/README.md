@@ -1,67 +1,20 @@
 # Data AI Studio
 
-A [Sahil Lab](https://sahiljangra12.github.io/) project.
+[Open Data AI Studio](https://sahiljangra12.github.io/data-ai-studio/) · [Sahil Lab](https://sahiljangra12.github.io/)
 
-**Chat with your data.** Attach a spreadsheet, a PDF, a picture or a code file and ask anything, typed or spoken. Data AI
-writes the analysis, a Python engine inside the browser runs it on the whole table, and the answer comes with its chart
-and the code that produced it. Tables and documents stay in the browser; nothing is stored.
+Upload a table and ask a question. Simple calculations, charts, missing-value checks, model fitting and exports run in the browser. Open Explore to inspect columns or run a statistical analysis. For prediction, review the outcome, available inputs and validation split before fitting a model.
 
-Live: https://sahiljangra12.github.io/data-ai-studio/
+## Optional cloud analysis
 
-A sister project of [Open Data Company](https://sahiljangra12.github.io/open-data-company/), where Data AI answers
-questions about the world's open data. The studio started there as the "Your data" page and now lives in Sahil's main website, in this folder
-(`docs/data-ai-studio/` of the `sahiljangra12.github.io` repository).
+Enable **Cloud help** in **Privacy & help** for this session. Ask for a full analysis, an interpretation of a model or a comparison. **Deep** requests cloud interpretation even for a simple calculation when cloud help is on. Uncheck Cloud help or reload to turn it off.
 
-## Research and Deep
+The service receives the question, column names, profiles, category labels, calculated results and limited previous cloud context. Even aggregate results may identify individuals in small groups. Avoid sensitive data. The spreadsheet, file name, memory notes and document contents are excluded from the table request. Chats and files may be kept locally unless saving is disabled.
 
-Two switches sit in the message box and are remembered in the browser. **Research** makes Data AI search published papers (OpenAlex) before it answers, at least twice, and cite only what it found. **Deep** lets it take up to 14 steps instead of 7, check its own work and write a fuller answer; when the service has `DATA_AI_DEEP_MODEL` set, Deep questions go to that stronger model (priced by `DATA_AI_DEEP_PRICE_IN` and `DATA_AI_DEEP_PRICE_OUT`, per million tokens). While it works, the answer shows a timer and each step as it starts and ends; afterwards one line says how long it worked and how many steps it took.
+The shared Data AI endpoint accepts file-mode requests. The browser permits only column summaries, aggregates, statistical tests and charts. It does not run model-generated code for this integration. A question can use up to three model requests with no automatic retries. Limits or outages leave local analysis available. Numerical results should be checked before use.
 
-## What it does
+## Local tools
 
-- **Reads** tables (CSV and other text tables, Excel, OpenDocument, Numbers, dBase, JSON, GeoJSON, Parquet, SPSS, Stata,
-  and any of them gzipped), documents (PDF, Word .docx, text, Markdown, HTML, RTF), code files and Jupyter notebooks, and
-  pictures (photos, screenshots, scans).
-- **Answers** in a chat. Simple questions use quick built-in tools: totals, averages and figures by group, top rows,
-  filters, correlation, group comparisons, trends, cross-tables, regressions and charts. Everything else runs as Python:
-  the AI writes pandas code and the browser runs it on the full table (pandas, numpy, scipy, statsmodels, scikit-learn),
-  so it can clean and reshape data, compute growth and rolling figures, fit models, find outliers and chart the result.
-- **Shows its work.** Every answer lists the steps taken and, for Python steps, the code and its output.
-- **Changes the table when asked.** Cleaning or adding columns updates the working table, with Undo.
-- **Saves** the table as CSV, Excel, OpenDocument, tab-separated text, JSON or Stata; any chart as PNG or SVG; any result
-  table as CSV or Excel; and the conversation as PDF, Word or Markdown (with the code).
-- **Pictures**: describes them, reads their text and numbers, and can turn a table in a picture into a real table.
-- **Works like an app.** A sidebar of saved chats with search and New chat; Chat and Explore views in one frame; Copy and Regenerate under each answer; installs on a phone or computer (web app manifest and a service worker, `sw.js`) and opens offline. Chats and their files stay in the browser.
-- **Researches.** With or without a file, Data AI can search the published literature (`search_papers`, run in the browser against [OpenAlex](https://openalex.org), an open index of scholarly works). The papers found appear as a Sources card, and each [n] in the answer links to its paper. Only the search words are sent to OpenAlex.
-- **Runs a full analysis.** One click asks for a senior data scientist's pass over a table: data quality, distributions, relationships, trends, group differences with tests, three to five charts, and ranked findings.
-- **Explore view**, one tab from the chat: a profile of every column and nine analysis tools that pick the right test.
-
-## Who answers
-
-| Choice | What it is | What leaves the browser |
-|---|---|---|
-| Data AI (default) | Claude, through the Data AI service run by Open Data Company (`open-data-ai.netlify.app`, its `ai/` folder, `mode: "file"`) | A brief of the file (column profiles and four sample rows, or a document's opening and outline; a short document whole), then only what each tool or Python step returns. A picture is the exception: it is sent whole, because reading it needs the model, and the page says so first |
-| Sahil Lab Data AI (in Data AI mode, once turned on) | The studio's own model: an open Qwen2.5 model fine-tuned by Sahil Lab (`tools/sahil-lab-data-ai/`), run by WebLLM on the device's GPU. It answers only the kinds of question it passed its exam on (`model/scorecard.json`); the hosted AI answers the rest, and any answer whose figures do not match the file | Nothing, for the questions it answers |
-| On this device | A small open model run by WebLLM on the device's GPU (Sahil Lab Data AI first, when published) | Nothing |
-| Built-in, no AI | Rules over the file for common questions; BM25 search for documents | Nothing |
-
-The model never sees the table. It asks for tools (`describe_columns`, `aggregate`, `get_rows`, `run_test`, `show_chart`,
-`run_python`, `search_papers`, `search_document`, `read_pages`, and `make_table` for pictures); the browser runs each one and sends back
-only its result. If the hosted service is resting or its daily allowance is used, the on-device model answers when it is
-on, otherwise the built-in reader, with a note saying so. The Python engine and pictures need the hosted AI. The service
-is shared with Open Data Company and paid from its daily budget.
-
-## The Python engine
-
-`assets/py-worker.js` loads [Pyodide](https://pyodide.org) (CPython compiled to WebAssembly, in `vendor/pyodide/`) in a web
-worker, then `assets/engine.py`. The open table becomes the DataFrame `df`. `run_python` runs the model's code there and
-returns what it printed and the value of its last line; `show()` and `chart()` put tables and charts in the chat. The
-engine starts in the background when a table opens (about 17 MB, cached by the browser afterwards); scipy, statsmodels
-and scikit-learn are fetched the first time some code imports them.
-
-The code is written by an AI model from a question and a description of the file, so it is treated as untrusted:
-`engine.py` refuses imports outside the analysis libraries and names such as `eval`, `open` and `getattr`; the worker
-answers `fetch` only for the engine's own files and removes the other network interfaces. This is defence in depth for the
-visitor's data, not a formal sandbox. A run is stopped after a minute, or when the visitor presses Stop.
+Tables can be exported as CSV, Excel and other formats. Text documents and optical character recognition use the local reader. For an external literature search, use Research without a file. The optional on-device model uses a separate download.
 
 ## Layout
 
