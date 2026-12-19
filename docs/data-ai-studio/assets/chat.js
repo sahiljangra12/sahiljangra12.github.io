@@ -20,7 +20,7 @@
 const AI = { local: null, memory: [], stop: null };                       // brain-local.js expects this object
 const FileChat = (() => {
   const CODE_EXT = /\.(py|ipynb|r|rmd|qmd|sql|do|sas|sps|jl|m|js|ts|c|cpp|java|go|rs|sh|tex|ya?ml|toml|ini|cfg|log)$/i, IMG_EXT = /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i;
-  const DOC_EXT = /\.(pdf|docx|md|markdown|html?|rtf|txt|text|py|ipynb|r|rmd|qmd|sql|do|sas|sps|jl|m|js|ts|c|cpp|java|go|rs|sh|tex|ya?ml|toml|ini|cfg|log)$/i;
+  const DOC_EXT = /\.(pdf|docx|pptx|odt|md|markdown|html?|rtf|txt|text|py|ipynb|r|rmd|qmd|sql|do|sas|sps|jl|m|js|ts|c|cpp|java|go|rs|sh|tex|ya?ml|toml|ini|cfg|log)$/i;
   const isImage = f => !!f && (IMG_EXT.test(f.name || "") || /^image\//.test(f.type || ""));
   const isDocument = f => !!f && DOC_EXT.test(f.name || "") && !/\.(txt|text)$/i.test(f.name || "");    // .txt is tried as a table first
   const S = { kind: null, doc: null, img: null, memory: [], log: [], busy: false, brain: "auto", can: null, caps: {}, turns: 0, chat: null, restoring: null };   // chat: { id, created, name, kind, source } of the conversation on screen
@@ -62,6 +62,16 @@ const FileChat = (() => {
       const xml = new DOMParser().parseFromString(new TextDecoder().decode(entry.content), "application/xml"), W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
       const paras = []; const walk = node => { for (const ch of node.children) { if (ch.localName === "p" && ch.namespaceURI === W) paras.push([...ch.getElementsByTagNameNS(W, "t")].map(t => t.textContent).join("")); else if (ch.localName === "tr" && ch.namespaceURI === W) paras.push([...ch.getElementsByTagNameNS(W, "tc")].map(c => [...c.getElementsByTagNameNS(W, "t")].map(t => t.textContent).join("")).join(" | ")); else walk(ch); } };
       walk(xml.documentElement); pages = split(paras.filter(p => p.trim()).join("\n"));
+    } else if (ext === "pptx" || ext === "odt") {
+      const pp = ext === "pptx"; format = pp ? "PowerPoint deck" : "OpenDocument text"; label = pp ? "slide" : "part";
+      if (typeof XLSX === "undefined") await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("The reader could not be loaded. Check the connection and try again.")); document.head.append(s); });
+      const zip = XLSX.CFB.read(new Uint8Array(await file.arrayBuffer()), { type: "array" }), num = n => +((/(\d+)\.xml$/.exec(n) || [, 0])[1]);
+      const parts = zip.FullPaths.map((n, i) => [n, zip.FileIndex[i]]).filter(([n]) => pp ? /ppt\/(slides\/slide|notesSlides\/notesSlide)\d+\.xml$/i.test(n) : /(^|\/)content\.xml$/i.test(n));
+      if (!parts.length) throw new Error(pp ? "That PowerPoint file has no slides with text." : "That document has no text part.");
+      const text = c => { const x = new DOMParser().parseFromString(new TextDecoder().decode(c), "application/xml"), out = []; for (const el of x.getElementsByTagName("*")) if (pp ? el.localName === "p" && /drawingml/.test(el.namespaceURI) : (el.localName === "p" || el.localName === "h")) { const t = el.textContent.trim(); if (t) out.push(t); } return out.join("\n"); };
+      if (pp) { const slides = parts.filter(([n]) => /slides\/slide/i.test(n)).sort((a, b) => num(a[0]) - num(b[0])), notes = new Map(parts.filter(([n]) => /notesSlide/i.test(n)).map(([n, e]) => [num(n), text(e.content)]));
+        pages = slides.map(([n, e]) => { const k = num(n), nt = (notes.get(k) || "").replace(/^\d+$/m, "").trim(); return text(e.content) + (nt ? "\n[speaker notes]\n" + nt : ""); }); }
+      else pages = split(text(parts[0][1].content));
     } else {
       let text = await file.text();
       if (/^html?$/.test(ext)) { format = "Web page"; const d = new DOMParser().parseFromString(text, "text/html"); d.querySelectorAll("script,style,noscript,svg").forEach(n => n.remove()); d.querySelectorAll("p,div,li,h1,h2,h3,h4,h5,h6,tr,br,section,article").forEach(n => n.append("\n")); text = d.body ? d.body.textContent : ""; }
@@ -1561,6 +1571,13 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     $("#fc-file").textContent = name; $("#fc-file").title = name; $("#fc-q").placeholder = kind === "none" ? "Ask a follow-up, or attach a file" : `Ask anything about ${name.length > 40 ? "your " + (kind === "table" ? "table" : kind) : name}`;
     const vt = $("#viewtabs"); if (vt) { vt.hidden = !(kind === "table" || kind === "document"); const ex = $("#v-explore"); if (ex) ex.lastChild.textContent = kind === "document" ? "Document" : "Explore"; ex.setAttribute("aria-label", ex.lastChild.textContent); }
     const py = $("#fc-py"); if (py && kind !== "table") py.hidden = true;
+    let pick = $("#fc-sheet");                                            // a file with several sheets or tables: choose one here too
+    const many = kind === "table" && T && T.sheets && T.sheets.length > 1;
+    if (many && !pick) { pick = document.createElement("select"); pick.id = "fc-sheet"; pick.className = "fc-sheet"; pick.onchange = () => open(T.file, { sheet: pick.value }); $("#fc-file").after(pick); }
+    if (pick) {
+      pick.hidden = !many;
+      if (many) { const what = /excel|spreadsheet|opendocument|numbers|sheet/i.test(T.format) ? "Sheet" : "Table"; pick.setAttribute("aria-label", what); pick.replaceChildren(...T.sheets.map(n => new Option(n, n, false, n === T.sheet))); pick.title = `${what} in this file`; }
+    }
   }
   function warmPython() {                                                // fetch the Python engine while the visitor reads, so the first analysis is quick
     const py = $("#fc-py"); if (!py || !Py.supported() || S.brain !== "auto" || (navigator.connection && navigator.connection.saveData)) return;

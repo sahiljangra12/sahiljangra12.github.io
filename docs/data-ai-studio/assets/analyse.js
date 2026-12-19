@@ -92,15 +92,28 @@ const shown = (c, i) => (c.kind === "num" ? (isNaN(c.v[i]) ? "" : c.v[i]) : c.ki
 
 /* ---------- opening a file ---------- */
 function status(text, bad) { const s = $("#status"); s.hidden = !text; s.textContent = text || ""; s.classList.toggle("blocked", !!bad); }
+/* a TIFF with map tags (GeoTIFF) is data, not a picture: its first image directory holds tag 33550, 33922 or 34264 */
+async function geoTiff(file) {
+  if (!/\.(tiff?|geotiff)$/i.test(file.name || "")) return false;
+  try {
+    const u8 = new Uint8Array(await file.slice(0, 1 << 20).arrayBuffer()), d = new DataView(u8.buffer), le = u8[0] === 0x49;
+    if (!(u8[0] === u8[1] && (u8[0] === 0x49 || u8[0] === 0x4D))) return false;
+    const big = d.getUint16(2, le) === 43, at = big ? Number(d.getBigUint64(8, le)) : d.getUint32(4, le);
+    const n = big ? Number(d.getBigUint64(at, le)) : d.getUint16(at, le), step = big ? 20 : 12, start = at + (big ? 8 : 2);
+    for (let i = 0; i < n && start + i * step + 2 <= u8.length; i++) if ([33550, 33922, 34264, 34735].includes(d.getUint16(start + i * step, le))) return true;
+  } catch (e) { /* not a readable TIFF header: treat it as a picture */ }
+  return false;
+}
 async function open(file, opt = {}) {
   const chat = typeof FileChat !== "undefined" ? FileChat : null;
-  if (chat && !opt.table && !opt.sheet && chat.isImage(file)) return chat.openImage(file);              // a photo, screenshot or scan: the AI looks at it
-  if (chat && !opt.table && !opt.sheet && chat.isDocument(file)) return chat.openDocument(file);        // a PDF, Word, text or code file: read for the chat
+  if (chat && !opt.table && !opt.sheet && chat.isImage(file) && !(await geoTiff(file))) return chat.openImage(file);              // a photo, screenshot or scan: the AI looks at it
+  const tableFirst = typeof Formats !== "undefined" && Formats.tableFirst(file.name || "");             // HTML, SQL, YAML: a table if one is in it, else read as a document
+  if (chat && !opt.table && !opt.sheet && chat.isDocument(file) && !tableFirst) return chat.openDocument(file);        // a PDF, Word, text or code file: read for the chat
   status(`Reading ${file.name || "the table"}.`); await pause();
   try {
     const t0 = performance.now();
     let raw;
-    try { raw = opt.table || await Readers.read(file, opt); } catch (e) { if (chat && /\.(txt|text)$/i.test(file.name || "")) return chat.openDocument(file); throw e; }
+    try { raw = opt.table || await Readers.read(file, opt); } catch (e) { if (chat && (tableFirst || /\.(txt|text)$/i.test(file.name || ""))) return chat.openDocument(file); throw e; }
     if (chat && !opt.table && /\.(txt|text)$/i.test(file.name || "") && raw.columns.length < 2) return chat.openDocument(file);   // plain prose, not a table
     status(`Working out what each of the ${raw.columns.length} columns holds.`); await pause();
     const colsOut = raw.columns.map((name, j) => { const col = new Array(raw.rows.length); for (let i = 0; i < raw.rows.length; i++) col[i] = raw.rows[i][j]; const c = typeColumn(name, col, raw.labels && raw.labels[name]); profile(c); return c; });
@@ -132,7 +145,7 @@ function mini(c) {
 function render(keepChat) {
   $("#work").hidden = false; $("#drop").classList.add("small");
   const bar = $("#filebar"); bar.replaceChildren(el("strong", "", T.name), el("span", "", [T.format, T.bytes ? size(T.bytes) : "", T.edited ? "changed in the chat" : "", `read in ${T.ms < 1000 ? Math.round(T.ms) + " ms" : (T.ms / 1000).toFixed(1) + " s"}`].filter(Boolean).join(", ")));
-  if (T.sheets && T.sheets.length > 1) { const s = el("select"); s.setAttribute("aria-label", "Sheet"); T.sheets.forEach(n => s.append(new Option(`Sheet: ${n}`, n, false, n === T.sheet))); s.onchange = () => open(T.file, { sheet: s.value }); bar.append(s); }
+  if (T.sheets && T.sheets.length > 1) { const s = el("select"), what = /excel|spreadsheet|opendocument|numbers|sheet/i.test(T.format) ? "Sheet" : "Table"; s.setAttribute("aria-label", what); T.sheets.forEach(n => s.append(new Option(`${what}: ${n}`, n, false, n === T.sheet))); s.onchange = () => open(T.file, { sheet: s.value }); bar.append(s); }
   const formats = el("details", "table-formats"), toggle = el("summary", "", "Export table"), exp = el("div", "exports");
   EXPORTS.forEach(([k, t]) => {
     const b = el("button", "link", t);

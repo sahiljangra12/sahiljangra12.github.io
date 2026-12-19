@@ -107,9 +107,9 @@ const SQL = (() => {
     if (typeof v === "object") { try { return JSON.stringify(v, (k, x) => (typeof x === "bigint" ? x.toString() : x)); } catch (e) { return String(v); } }
     return v;
   }
-  async function run(sql, limit = LIMIT) {
+  async function run(sql, limit = LIMIT, own = false) {                 // own: a query on an attached file, with no open table to copy in
     const s = clean(sql);
-    await syncTable();
+    if (!own) await syncTable();
     const { conn } = await init(), t0 = performance.now();
     const wrap = /^(select|with|from|values|table|pivot|unpivot)\b/i.test(s);
     let total = null;
@@ -138,7 +138,21 @@ const SQL = (() => {
     return out;
   }
 
-  return { run, addFile, dropTable, tables, examples, looksLike, clean, ready, syncTable, LIMIT, quote: q };
+  /* a .duckdb file: attached read-only under its own name, so its tables can be listed and one opened */
+  async function attach(fname, u8, want) {
+    const { db, conn } = await init(), virt = "studio_attached_" + Date.now() + ".duckdb";
+    await db.registerFileBuffer(virt, u8);
+    try {
+      await conn.query(`ATTACH '${virt}' AS studio_file (READ_ONLY)`);
+      const tables = (await conn.query("SELECT schema_name, table_name, estimated_size FROM duckdb_tables() WHERE database_name = 'studio_file' ORDER BY estimated_size DESC, table_name")).toArray()
+        .map(r => (String(r.schema_name) === "main" ? "" : String(r.schema_name) + ".") + String(r.table_name));
+      if (!tables.length) throw new Error("This DuckDB database holds no tables.");
+      const table = tables.includes(want) ? want : tables[0], ref = "studio_file." + table.split(".").map(q).join(".");
+      const r = await run(`SELECT * FROM ${ref}`, 500000, true);
+      return { tables, table, columns: r.columns, rows: r.rows, total: r.total };
+    } finally { try { await conn.query("DETACH studio_file"); } catch (e) { /* not attached */ } try { await db.dropFile(virt); } catch (e) { /* gone */ } }
+  }
+  return { attach, run, addFile, dropTable, tables, examples, looksLike, clean, ready, syncTable, LIMIT, quote: q };
 })();
 
 /* the SQL tab in Explore */

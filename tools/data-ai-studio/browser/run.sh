@@ -19,4 +19,5 @@ python3 tools/data-ai-studio/browser/test_cpu_model.py; g=$?  # the on-device mo
 python3 tools/data-ai-studio/browser/test_charts.py; h=$?    # charts drawn with Vega-Lite
 python3 tools/data-ai-studio/browser/test_report.py; i=$?    # typeset reports (Typst)
 python3 tools/data-ai-studio/browser/test_cloud_choice.py; j=$?  # choosing cloud AI when a question needs it
-exit $(( a || b || c || d || e || f || g || h || i || j ))
+python3 tools/data-ai-studio/browser/test_formats.py; k=$?   # every kind of data file opens
+exit $(( a || b || c || d || e || f || g || h || i || j || k ))

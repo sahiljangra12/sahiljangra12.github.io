@@ -9,7 +9,7 @@ const Readers = (() => {
   const hooks = {};                                                       // tests swap in their own loaders
   const ext = name => (/\.([a-z0-9]+)$/i.exec(name) || [, ""])[1].toLowerCase();
   const SHEETS = new Set("xlsx xlsm xlsb xls xlw ods fods numbers dbf slk sylk dif wk1 wk3 wks 123 wq1 wq2 qpw prn".split(" "));
-  const NOT_YET = { sas7bdat: "SAS data files", xpt: "SAS transport files", rds: "R data files", rdata: "R workspaces", rda: "R workspaces", feather: "Feather files", arrow: "Arrow files", sqlite: "SQLite databases", db: "database files", mdb: "Access databases", accdb: "Access databases", pdf: "PDF files", docx: "Word documents", zip: "zip archives", "7z": "archives", rar: "archives" };
+  const NOT_YET = { pdf: "PDF files", docx: "Word documents" };   // documents: read for the chat, not as tables
 
   /* ---------- helpers ---------- */
   function decode(u8, notes) {
@@ -316,10 +316,27 @@ const Readers = (() => {
     return { columns: cols, rows, labels, format: `Stata (format ${ver})` };
   }
 
+  /* ---------- a DuckDB database: opened by the SQL engine, one table at a time ---------- */
+  async function duckdbFile(file, u8, opt) {
+    if (typeof SQL === "undefined" || !SQL.attach) throw new Error("The database engine could not be loaded, so this DuckDB file cannot be opened.");
+    const t = await SQL.attach(file.name, u8, opt.sheet);
+    return { columns: t.columns, rows: t.rows, labels: {}, format: "DuckDB database", sheets: t.tables.length > 1 ? t.tables : undefined, sheet: t.table, name: file.name,
+      notes: [t.tables.length > 1 ? `${t.tables.length} tables in this database; showing ${t.table}.` : `Table ${t.table}.`].concat(t.total > t.rows.length ? [`The first ${t.rows.length.toLocaleString("en-US")} of ${t.total.toLocaleString("en-US")} rows.`] : []) };
+  }
   /* ---------- entry point ---------- */
   async function read(file, opt = {}) {
     let name = file.name || "pasted table", u8 = new Uint8Array(await file.arrayBuffer()); const notes = [];
     if (!u8.length) throw new Error("The file is empty.");
+    if (typeof Formats !== "undefined") {                                  // everything else (databases, science, geo, models, archives): formats.js
+      const head = String.fromCharCode(...u8.subarray(0, 16));
+      const sniffed = /^SQLite format 3/.test(head) ? "x.sqlite" : /^\x89HDF/.test(head) ? "x.h5" : /^Obj\x01/.test(head) ? "x.avro" : /^ORC/.test(head) ? "x.orc" : /^ARROW1/.test(head) ? "x.arrow" : /^CDF[\x01\x02]/.test(head) ? "x.nc" : /^SIMPLE  =/.test(head) ? "x.fits" : null;
+      if (Formats.ext(name) === "duckdb" || /^.{8}DUCK/s.test(head)) return duckdbFile(file, u8, opt);
+      if (Formats.handles(name) || (sniffed && !SHEETS.has(ext(name)) && !/^(csv|tsv|txt|json|jsonl|ndjson|dta|sav|parquet)$/.test(ext(name)))) {
+        const out = await Formats.read(sniffed && !Formats.handles(name) ? new File([u8], name.replace(/(\.[^.]*)?$/, "") + "." + Formats.ext(sniffed)) : file, opt, u8);
+        if (!out.columns || !out.columns.length) throw new Error("No table was found in the file.");
+        return Object.assign({ labels: {}, notes: [] }, out, { name: file.name || name });
+      }
+    }
     if (u8[0] === 0x1f && u8[1] === 0x8b) { u8 = await pipe(u8, "gzip"); name = name.replace(/\.gz$/i, ""); notes.push("Unpacked from gzip."); }
     const e = ext(name), magic = String.fromCharCode(...u8.subarray(0, 4)), zip = magic === "PK\u0003\u0004", ole = u8[0] === 0xD0 && u8[1] === 0xCF && u8[2] === 0x11 && u8[3] === 0xE0;
     let out;

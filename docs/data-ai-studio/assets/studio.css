@@ -586,3 +586,8 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 .cloudask button.primary{background:var(--ink);color:var(--on-accent);border-color:var(--ink)}
 .cloudask button:disabled{opacity:.5;cursor:progress}
 .cloudask p{margin:9px 0 0;color:var(--ink3);font:12.5px/1.5 var(--body)}
+
+/* a file with several sheets or tables: the picker beside its name */
+.fc-sheet{flex:0 1 auto;max-width:220px;min-width:0;font:500 12.5px/1.2 var(--body);color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 24px 3px 8px;text-overflow:ellipsis;cursor:pointer}
+.fc-sheet:focus-visible{outline:2px solid var(--ink2);outline-offset:1px}
+.fc-sheet[hidden]{display:none}
