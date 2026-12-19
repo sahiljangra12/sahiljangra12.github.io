@@ -20,7 +20,7 @@
   // 3. Stats under the intro
   var copy=home.querySelector('.home-copy');
   if(copy){var groups=home.querySelectorAll('.home-group').length,st=el('div');st.id='cine-stats';
-    st.innerHTML='<span><b>'+items.length+'</b> projects</span>'+(groups>1?'<span><b>'+groups+'</b> regions</span>':'')+'<span>Evidence before conclusions</span>';
+    st.innerHTML='<span><b>'+items.length+'</b> projects</span>'+(groups>1?'<span><b>'+groups+'</b> kinds</span>':'')+'<span>Evidence before conclusions</span>';
     var act=copy.querySelector('.hero-actions');copy.insertBefore(st,act?act.nextSibling:null)}
   // 4. Spotlight on the newest projects
   var work=home.querySelector('.home-work'),firstGroup=work&&work.querySelector('.home-group');
