@@ -171,8 +171,8 @@ const Desk = (() => {
     checks(table.worth);
     $("#rowtable").replaceChildren();
     columns(table);
-    panel("pane-cols");
-    $("#explore").scrollTop = 0;
+    const was = keep ? panelButtons.find(b => b.getAttribute("aria-pressed") === "true") : null;      // a change made inside a tab (Sheet, Code, SQL) keeps that tab open
+    if (was && was.dataset.t !== "pane-cols") was.click(); else { panel("pane-cols"); $("#explore").scrollTop = 0; }
     const current = $("#fc-thread .dataset-start");
     if (keep && current) preview(current, table);
   }

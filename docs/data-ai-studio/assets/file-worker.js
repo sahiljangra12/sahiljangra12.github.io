@@ -12,14 +12,14 @@ const note = text => postMessage({ status: text });
 /* the packages each kind of file needs (Pyodide names); anything missing is loaded when Python asks for it */
 const NEED = [
   [/^(pkl|pickle|pck|pcl|joblib)$/, ["joblib", "pyarrow"]], [/^(mat|mtx)$/, ["scipy"]], [/^(orc|feather|arrow|ipc|arrows)$/, ["pyarrow"]],
-  [/^(h5|hdf5|he5|loom|h5mu|nwb|h5ad)$/, ["h5py"]], [/^(nc|nc4|cdf|netcdf)$/, ["netcdf4", "xarray", "h5py", "scipy"]],
+  [/^(h5|hdf5|he5|loom|h5mu|nwb|h5ad)$/, ["h5py"]], [/^(nc|nc4|cdf|netcdf)$/, ["xarray", "h5py", "scipy"]],
   [/^gpkg$/, ["shapely"]], [/^gpx$/, ["lxml"]], [/^(fgb|topojson|gml|geojson|shp|zip)$/, ["geopandas", "fiona", "pyshp"]],
   [/^(tif|tiff|geotiff|img|jp2|vrt|dem|grib|grb|grb2|grib2|hgt|bil|asc|hdf)$/, ["rasterio"]],
   [/^(fasta|fa|fna|faa|fastq|fq|pdb|cif|mmcif)$/, ["biopython"]], [/^(vcf|bcf|sam|bam|cram)$/, ["pysam"]],
   [/^(fits|fit|fts)$/, ["astropy"]], [/^(xml|rss|atom|xbrl|pmml|svg|xsd|plist|rdf|gexf|graphml|mzml|mzxml|kml|html|htm|xhtml)$/, ["lxml"]],
-  [/^(yaml|yml)$/, ["pyyaml"]], [/^(msgpack|mpk)$/, ["msgpack"]], [/^(zst)$/, ["zstandard"]], [/^(lz4)$/, ["lz4"]], [/^(rds|rda|rdata)$/, [BASE + "rdata-1.1.0-py3-none-any.whl", "xarray", "typing-extensions"]],
+  [/^(yaml|yml)$/, ["pyyaml"]], [/^(dcm|dicom)$/, [BASE + "pydicom-3.0.2-py3-none-any.whl"]], [/^(msgpack|mpk)$/, ["msgpack"]], [/^(zst)$/, ["zstandard"]], [/^(lz4)$/, ["lz4"]], [/^(rds|rda|rdata)$/, [BASE + "rdata-1.1.0-py3-none-any.whl", "xarray", "typing-extensions"]],
 ];
-const MODULE_TO_PACKAGE = { rdata: BASE + "rdata-1.1.0-py3-none-any.whl", typing_extensions: "typing-extensions", sklearn: "scikit-learn", Bio: "biopython", yaml: "pyyaml", netCDF4: "netcdf4", PIL: "pillow", shapefile: "pyshp", lz4: "lz4", zstandard: "zstandard" };
+const MODULE_TO_PACKAGE = { pydicom: BASE + "pydicom-3.0.2-py3-none-any.whl", rdata: BASE + "rdata-1.1.0-py3-none-any.whl", typing_extensions: "typing-extensions", sklearn: "scikit-learn", Bio: "biopython", yaml: "pyyaml", netCDF4: "netcdf4", PIL: "pillow", shapefile: "pyshp", lz4: "lz4", zstandard: "zstandard" };
 let py = null;
 function lockDown() {
   const real = self.fetch.bind(self);

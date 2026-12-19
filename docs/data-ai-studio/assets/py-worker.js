@@ -26,11 +26,14 @@ function boot() {
   return booting || (booting = (async () => {
     note("Starting the Python engine");
     const source = await (await fetch(new URL("engine.py", import.meta.url))).text();
+    const stataSource = await (await fetch(new URL("stata.py", import.meta.url))).text();   // Stata commands (the Code tab), run in the same namespace
     py = await loadPyodide({ indexURL: BASE, stdout() {}, stderr() {} });
     note("Loading pandas");
     await py.loadPackage(["numpy", "pandas"], { messageCallback() {}, errorCallback() {} });
     lockDown();
     py.runPython(source);
+    py.globals.set("_stata_src", stataSource);                          // in a module of its own, so its helpers never replace the engine's
+    py.runPython("import types as _t\n_stata = _t.ModuleType('stata')\n_stata.__dict__.update(NS=NS, STATE=STATE, _finger=_finger, _tidy=_tidy)\nexec(compile(_stata_src, 'stata.py', 'exec'), _stata.__dict__)\nstata_run = _stata.stata_run\ndel _stata_src, _t");
     return true;
   })());
 }
@@ -47,6 +50,15 @@ const HANDLERS = {
     try { await py.loadPackagesFromImports(m.code, { messageCallback: t => { const names = /^Loading (.+)$/.exec(t), big = names ? names[1].split(", ").filter(n => /^(scipy|statsmodels|scikit-learn)$/.test(n)) : []; if (big.length) note("Loading " + big.join(", ")); }, errorCallback() {} }); } catch (e) { /* an unknown module: engine.py reports it */ }
     note("Running the analysis");
     const t0 = performance.now(), r = JSON.parse(fn("run")(m.code)); r.ms = Math.round(performance.now() - t0);
+    if (r.table_changed) { const t = table(); r.table = t.out; return { r, transfer: t.transfer }; }
+    return { r };
+  },
+  stata: async m => {                                                     // Stata commands from the Code tab
+    if (/\b(reg\w*|logi\w*|prob\w*|pois\w*|anova|oneway|ttest|pwcorr|test|predict)\b|,\s*(d|de|det|deta|detai|detail)\b|chi2|normal\(|ttail|summ?\w*\s.*,\s*d/.test(m.code)) {
+      note("Loading the statistics library"); await py.loadPackage(["scipy", "statsmodels"], { messageCallback() {}, errorCallback() {} });
+    }
+    note("Running");
+    const r = JSON.parse(fn("stata_run")(m.code));
     if (r.table_changed) { const t = table(); r.table = t.out; return { r, transfer: t.transfer }; }
     return { r };
   },

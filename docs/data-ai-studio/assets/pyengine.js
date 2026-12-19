@@ -41,5 +41,11 @@ const Py = (() => {
   }
   async function undo() { await sync(); const m = await call("undo", null, null, 60000); return m.r; }
   async function bytes(fmt) { await sync(); return (await call("bytes", { fmt }, null, 120000)).bytes; }
-  return { run, undo, bytes, warm, stop, raw, supported, isSynced: () => synced === T, adopt: () => { synced = T; }, started: () => !!w };
+  /* Stata commands (stata.py) on the open table: { out, graphs, error, table_changed, table } */
+  async function stata(text, status) {
+    if (!supported()) throw new Error("This browser cannot run the Python engine.");
+    onStatus = status || null;
+    try { await sync(); const m = await call("stata", { code: text }, null, 120000); return m.r; } finally { onStatus = null; }
+  }
+  return { run, stata, undo, bytes, warm, stop, raw, supported, isSynced: () => synced === T, adopt: () => { synced = T; }, started: () => !!w };
 })();

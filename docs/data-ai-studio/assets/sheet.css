@@ -1,0 +1,61 @@
+/* The Sheet tab: a spreadsheet over the open table (sheet.js) */
+#pane-sheet { display:grid; gap:8px; min-width:0 }
+#pane-sheet[hidden] { display:none }
+.sh-bar { display:flex; flex-wrap:wrap; align-items:center; gap:5px }
+.sh-bar button { border:1px solid var(--line2); background:none; color:var(--ink); border-radius:8px; padding:5px 10px; font:550 12.5px var(--body); cursor:pointer; white-space:nowrap }
+.sh-bar button:hover:not(:disabled) { background:var(--wash) }
+.sh-bar button:disabled { opacity:.4; cursor:default }
+.sh-bar button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink) }
+.sh-bar button.primary { background:var(--ink); color:var(--bg); border-color:var(--ink) }
+.sh-bar button.primary:disabled { background:none; color:var(--ink3); border-color:var(--line2) }
+.sh-bar button:focus-visible, .sh-fx input:focus-visible { outline:2px solid var(--ink2); outline-offset:1px }
+.sh-sep { width:1px; height:20px; background:var(--line); margin:0 3px }
+.sh-grow { flex:1 }
+.sh-fx { display:flex; align-items:stretch; border:1px solid var(--line2); border-radius:9px; overflow:hidden; background:var(--bg) }
+.sh-fx #sh-name { width:108px; border:0; border-right:1px solid var(--line); padding:6px 9px; font:600 12.5px ui-monospace,"SF Mono",Menlo,Consolas,monospace; color:var(--ink2); background:var(--panel) }
+.sh-fxl { display:flex; align-items:center; padding:0 9px; font:italic 600 13px Georgia,serif; color:var(--ink3); border-right:1px solid var(--line) }
+.sh-fx #sh-fxin { flex:1; min-width:0; border:0; padding:6px 10px; font:13px ui-monospace,"SF Mono",Menlo,Consolas,monospace; color:var(--ink); background:none }
+.sh-grid { position:relative; overflow:auto; height:min(62vh,620px); min-height:280px; border:1px solid var(--line2); border-radius:10px; background:var(--bg); outline:none; font:13px/28px var(--body) }
+.sh-grid:focus-visible { box-shadow:0 0 0 2px var(--ink2) }
+.sh-inner { position:relative }
+.sh-head { position:sticky; top:0; z-index:3 }
+.sh-hrow, .sh-frow { display:flex; height:28px }
+.sh-corner { position:sticky; left:0; z-index:4; flex:0 0 64px; background:var(--panel); border-right:1px solid var(--line); border-bottom:1px solid var(--line); cursor:pointer }
+.sh-corner.f { font:600 10.5px/28px var(--body); text-transform:uppercase; letter-spacing:.06em; color:var(--ink3); text-align:center; cursor:default }
+.sh-h { position:relative; flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:0 8px; background:var(--panel); border-right:1px solid var(--line); border-bottom:1px solid var(--line); overflow:hidden; white-space:nowrap; cursor:pointer; user-select:none }
+.sh-h.on { background:color-mix(in srgb, var(--ink) 9%, var(--panel)) }
+.sh-h .sh-l { font:600 10.5px ui-monospace,"SF Mono",Menlo,monospace; color:var(--ink3) }
+.sh-h .sh-n { font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis }
+.sh-h.calc .sh-n::after { content:" ƒ"; font-style:italic; color:var(--ink3); font-weight:500 }
+.sh-grip { position:absolute; right:-3px; top:0; bottom:0; width:7px; cursor:col-resize }
+.sh-f { flex:0 0 auto; height:28px; border:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:0 8px; background:var(--bg); color:var(--ink); font:12.5px var(--body) }
+.sh-f::placeholder { color:var(--ink3) }
+.sh-f:focus { outline:2px solid var(--ink2); outline-offset:-2px }
+.sh-body { position:absolute; left:0 }
+.sh-row { display:flex }
+.sh-rh { position:sticky; left:0; z-index:2; flex:0 0 64px; padding:0 8px; text-align:right; background:var(--panel); border-right:1px solid var(--line); border-bottom:1px solid var(--line); color:var(--ink3); font:12px/28px ui-monospace,"SF Mono",Menlo,monospace; cursor:pointer; user-select:none }
+.sh-rh.on { color:var(--ink); background:color-mix(in srgb, var(--ink) 9%, var(--panel)) }
+.sh-c { flex:0 0 auto; padding:0 8px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--ink); cursor:cell; user-select:none }
+.sh-c.num { text-align:right; font-variant-numeric:tabular-nums }
+.sh-c.f { color:var(--ink) ; background:color-mix(in srgb, var(--s1, #2f6fdd) 5%, transparent) }
+.sh-c.err { color:var(--s4, #d64545); font-weight:600 }
+.sh-c.in { background:color-mix(in srgb, var(--s1, #2f6fdd) 14%, transparent) }
+.sh-c.cur { box-shadow:inset 0 0 0 2px var(--s1, #2f6fdd) }
+.sh-edit { position:absolute; z-index:5; box-sizing:border-box; border:2px solid var(--s1, #2f6fdd); padding:0 6px; font:13px ui-monospace,"SF Mono",Menlo,monospace; background:var(--bg); color:var(--ink); outline:none; box-shadow:0 6px 18px rgba(0,0,0,.18) }
+.sh-foot { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; font:12.5px var(--body); color:var(--ink3); min-height:20px }
+.sh-foot #sh-msg { flex:1; color:var(--ink2) }
+.sh-foot #sh-msg.bad { color:var(--s4, #d64545) }
+.sh-foot #sh-sum { font-variant-numeric:tabular-nums; color:var(--ink2) }
+.sh-pivot { border:1px solid var(--line2); border-radius:10px; padding:10px 12px; display:grid; gap:10px; background:var(--panel) }
+.sh-pivot[hidden] { display:none }
+.sh-pvrow { display:flex; flex-wrap:wrap; gap:10px }
+.sh-pvrow label { display:grid; gap:3px; font:600 11px var(--body); text-transform:uppercase; letter-spacing:.05em; color:var(--ink3) }
+.sh-pvrow select { min-width:150px; font:13px var(--body); padding:5px 8px; border:1px solid var(--line2); border-radius:8px; background:var(--bg); color:var(--ink); text-transform:none; letter-spacing:0 }
+.sh-pt { border-collapse:collapse; font:13px var(--body) }
+.sh-pt th, .sh-pt td { padding:5px 12px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap }
+.sh-pt .num { text-align:right; font-variant-numeric:tabular-nums }
+.sh-pt thead th { font-weight:600; color:var(--ink2); border-bottom:1px solid var(--line2) }
+#pv-out .tablewrap { max-height:340px; overflow:auto }
+.sh-pvbar { display:flex; gap:6px; margin-top:8px }
+.sh-pvbar button { border:1px solid var(--line2); background:none; color:var(--ink); border-radius:8px; padding:5px 10px; font:550 12.5px var(--body); cursor:pointer }
+@media (max-width:600px) { .sh-sep, .sh-grow { display:none } .sh-grid { height:56vh } }

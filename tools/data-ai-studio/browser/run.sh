@@ -20,4 +20,8 @@ python3 tools/data-ai-studio/browser/test_charts.py; h=$?    # charts drawn with
 python3 tools/data-ai-studio/browser/test_report.py; i=$?    # typeset reports (Typst)
 python3 tools/data-ai-studio/browser/test_cloud_choice.py; j=$?  # choosing cloud AI when a question needs it
 python3 tools/data-ai-studio/browser/test_formats.py; k=$?   # every kind of data file opens
-exit $(( a || b || c || d || e || f || g || h || i || j || k ))
+python3 tools/data-ai-studio/browser/test_sheet.py; l=$?     # the spreadsheet: formulas, fill, sort, filter, pivot
+python3 tools/data-ai-studio/browser/test_code.py; m=$?      # Stata, R and Python consoles
+python3 tools/data-ai-studio/browser/test_dash.py; n=$?      # dashboards and cross-filtering
+python3 tools/data-ai-studio/browser/test_doc_friendly.py; o=$?  # a document chat without AI still answers kindly
+exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o ))

@@ -75,7 +75,11 @@ def _frame(df, notes, index=False):
     """a pandas DataFrame -> columns, rows (capped), total"""
     import pandas as pd
     if index and not isinstance(df.index, pd.RangeIndex):
-        df = df.reset_index()
+        ix = df.index
+        plain = ix.name is None and not isinstance(ix, pd.MultiIndex) and len(ix) and (
+            (pd.api.types.is_integer_dtype(ix) and (list(ix) == list(range(len(ix))) or list(ix) == list(range(1, len(ix) + 1))))
+            or [str(v) for v in ix] == [str(k) for k in range(1, len(ix) + 1)])          # R's default row names 1..n: not data
+        df = df.reset_index(drop=True) if plain else df.reset_index()
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = [" ".join(str(x) for x in c if str(x) != "") for c in df.columns]
     total = len(df)
@@ -518,13 +522,92 @@ def r_h5ad(path, choice, notes):
     return _multi("AnnData (.h5ad)", tables, choice, notes)
 
 
+def r_netcdf4(path, choice, notes):
+    """NetCDF-4 through h5py: each variable becomes a table with one row per cell and its dimensions as columns
+    (time decoded from 'days since …', fill values as empty, scale_factor and add_offset applied)"""
+    import h5py, numpy as np, pandas as pd
+    f = h5py.File(path, "r")
+    txt = lambda v: v.decode("utf-8", "replace") if isinstance(v, bytes) else (str(v[0].decode("utf-8", "replace")) if isinstance(v, np.ndarray) and v.dtype.kind == "S" and v.size == 1 else str(v))
+    attrs = {k: txt(v) for k, v in f.attrs.items() if not k.startswith("_")}
+    if attrs:
+        notes.append("Attributes: " + "; ".join(f"{k} = {v[:80]}" for k, v in list(attrs.items())[:6]) + ".")
+    variables = []
+    def visit(name, obj):
+        if isinstance(obj, h5py.Dataset): variables.append(obj)
+    f.visititems(visit)
+    is_scale = lambda d: txt(d.attrs.get("CLASS", b"")) == "DIMENSION_SCALE"
+    only_dim = lambda d: "This is a netCDF dimension but not a netCDF variable" in txt(d.attrs.get("NAME", b""))
+
+    def decode(d, values):
+        a = np.asarray(values)
+        if a.dtype.kind in "SO":
+            return np.array([x.decode("utf-8", "replace") if isinstance(x, bytes) else x for x in a.ravel()], dtype=object).reshape(a.shape)
+        if a.dtype.kind in "iuf":
+            out = a.astype("float64")
+            for key in ("_FillValue", "missing_value"):
+                if key in d.attrs:
+                    out[a == np.asarray(d.attrs[key]).ravel()[0]] = np.nan
+            if "scale_factor" in d.attrs: out = out * float(np.asarray(d.attrs["scale_factor"]).ravel()[0])
+            if "add_offset" in d.attrs: out = out + float(np.asarray(d.attrs["add_offset"]).ravel()[0])
+            units = txt(d.attrs.get("units", b""))
+            m = _re_since(units)
+            if m:
+                unit = {"second": "s", "minute": "m", "hour": "h", "day": "D", "millisecond": "ms"}.get(m[0].rstrip("s"))
+                try:
+                    if unit:
+                        return (pd.Timestamp(m[1]) + pd.to_timedelta(out.ravel(), unit=unit)).values.reshape(out.shape)
+                except Exception:
+                    pass
+            return out
+        return a
+
+    def table(d):
+        name = d.name.split("/")[-1]
+        dims = []
+        if "DIMENSION_LIST" in d.attrs:
+            for k, ref in enumerate(d.attrs["DIMENSION_LIST"]):
+                sc = f[ref[0]] if len(ref) else None
+                if sc is None or only_dim(sc):
+                    dims.append((sc.name.split("/")[-1] if sc is not None else f"dim_{k}", np.arange(d.shape[k])))
+                else:
+                    dims.append((sc.name.split("/")[-1], decode(sc, sc[...])))
+        else:
+            dims = [(f"dim_{k}", np.arange(n)) for k, n in enumerate(d.shape)]
+        data = decode(d, d[...])
+        if not dims:
+            return pd.DataFrame({name: np.asarray(data).ravel()})
+        idx = pd.MultiIndex.from_product([v for _, v in dims], names=[n for n, _ in dims])
+        return pd.DataFrame({name: np.asarray(data).ravel()}, index=idx).reset_index()
+    tables = {}
+    for d in variables:
+        if is_scale(d): continue
+        dn = []
+        if "DIMENSION_LIST" in d.attrs:
+            for k, ref in enumerate(d.attrs["DIMENSION_LIST"]):
+                dn.append(f"{f[ref[0]].name.split('/')[-1]} {d.shape[k]}" if len(ref) else f"dim_{k} {d.shape[k]}")
+        label = d.name.lstrip("/")
+        tables[f"{label} ({' × '.join(dn)})" if dn else label] = (lambda d=d: table(d))
+    if not tables:
+        for d in variables:
+            if not only_dim(d): tables[d.name.lstrip("/")] = (lambda d=d: table(d))
+    if not tables:
+        raise Unreadable("The NetCDF file holds no variables.")
+    return _multi("NetCDF", tables, choice, notes)
+
+
+def _re_since(units):
+    import re
+    m = re.match(r"^\s*(\w+)\s+since\s+(.+?)\s*$", units or "")
+    return (m.group(1).lower(), m.group(2)) if m else None
+
+
 def r_netcdf(path, choice, notes, ext):
     import xarray as xr
     classic = open(path, "rb").read(3) == b"CDF"                          # NetCDF-3: read in pure Python (scipy), NetCDF-4 is HDF5 underneath
     if classic:
         ds = xr.open_dataset(path, engine="scipy", decode_timedelta=True)
     else:
-        ds = xr.open_dataset(path, engine="netcdf4", decode_timedelta=True)
+        return r_netcdf4(path, choice, notes)                              # NetCDF-4 is HDF5: read with h5py (the netCDF4 library overflows the stack in a browser)
     if ds.attrs:
         notes.append("Attributes: " + "; ".join(f"{k} = {_cell(v)}" for k, v in list(ds.attrs.items())[:6]) + ".")
     tables = {}
@@ -1288,6 +1371,219 @@ def r_vector_many(paths, choice, notes):
     return out
 
 
+# ---------------------------------------------------------------- SAS transport (XPORT), versions 5 and 8, read directly
+def _ibm(b):
+    """an IBM 370 floating point number (as SAS stores numbers in XPORT) -> float; SAS missing values -> None"""
+    if len(b) < 8:
+        b = b + bytes(8 - len(b))
+    if b[1:] == bytes(7) and (b[0:1] in (b".", b"_") or 65 <= b[0] <= 90):
+        return None
+    hi, lo = int.from_bytes(b[:4], "big"), int.from_bytes(b[4:], "big")
+    if hi == 0 and lo == 0:
+        return 0.0
+    sign = -1.0 if hi & 0x80000000 else 1.0
+    exp = ((hi >> 24) & 0x7F) - 64
+    frac = ((hi & 0x00FFFFFF) * 4294967296 + lo) / float(1 << 56)
+    return sign * frac * 16.0 ** exp
+
+
+def r_xport(path, choice, notes):
+    import pandas as pd
+    data = open(path, "rb").read()
+    rec = lambda i: data[i * 80:(i + 1) * 80]
+    if not data.startswith(b"HEADER RECORD*******LIB"):
+        raise Unreadable("This is not a SAS transport (XPORT) file.")
+    v8 = data[20:25] == b"LIBV8"
+    members, i = {}, 3
+    while i * 80 < len(data):
+        r = rec(i)
+        if not (r.startswith(b"HEADER RECORD*******MEMB")):
+            i += 1
+            continue
+        nslen = int(r[74:78] or b"140")
+        name_rec = rec(i + 2)
+        mname = (name_rec[8:40] if v8 else name_rec[8:16]).decode("latin-1").strip() or f"member {len(members) + 1}"
+        i += 4                                                     # member header, descriptor header, two member records
+        nh = rec(i)
+        if not nh.startswith(b"HEADER RECORD*******NAM"):
+            raise Unreadable("The XPORT file's variable list could not be found.")
+        nvar = int(nh[54:58])
+        start = (i + 1) * 80
+        names, lens, kinds, labels = [], [], [], []
+        for k in range(nvar):
+            ns = data[start + k * nslen: start + (k + 1) * nslen]
+            ntype, nlng = int.from_bytes(ns[0:2], "big"), int.from_bytes(ns[4:6], "big")
+            short, label = ns[8:16].decode("latin-1").strip(), ns[16:56].decode("latin-1").strip()
+            longname = ns[88:120].decode("latin-1").strip() if v8 and len(ns) >= 120 else ""
+            names.append(longname or short); lens.append(nlng); kinds.append(ntype); labels.append(label)
+        end = start + nvar * nslen
+        end += (-end) % 80
+        j = end // 80
+        while j * 80 < len(data) and not rec(j).startswith(b"HEADER RECORD*******OBS"):
+            j += 1                                                 # long labels (LABELV8 / LABELV9) are skipped
+        obs_start = (j + 1) * 80
+        nxt = data.find(b"HEADER RECORD*******MEMB", obs_start)
+        obs_end = nxt if nxt >= 0 else len(data)
+        width = sum(lens)
+        rows = []
+        if width:
+            body = data[obs_start:obs_end]
+            n = len(body) // width
+            for k in range(n):
+                o = body[k * width:(k + 1) * width]
+                if o.strip(b" ") == b"" and k >= n - 80 // max(width, 1) - 1:
+                    break                                          # padding at the end
+                row, p = [], 0
+                for ln, kd in zip(lens, kinds):
+                    piece = o[p:p + ln]; p += ln
+                    row.append(_ibm(piece) if kd == 1 else piece.decode("latin-1").rstrip())
+                rows.append(row)
+                if len(rows) >= MAX_ROWS:
+                    break
+        df = pd.DataFrame(rows, columns=names)
+        members[mname] = df
+        if any(labels):
+            notes.append("Labels: " + "; ".join(f"{n} = {l}" for n, l in zip(names, labels) if l)[:600] + ".")
+        i = obs_end // 80
+        if nxt < 0:
+            break
+    if not members:
+        raise Unreadable("No data set was found in the XPORT file.")
+    return _multi(f"SAS transport (XPORT {'v8' if v8 else 'v5'})", members if len(members) > 1 else {"": next(iter(members.values()))}, choice, notes)
+
+
+# ---------------------------------------------------------------- BSON and CBOR, decoded here
+def _bson_doc(b, i=0):
+    import struct, datetime
+    size = struct.unpack_from("<i", b, i)[0]
+    end, i, out = i + size - 1, i + 4, {}
+    while i < end:
+        t = b[i]; i += 1
+        j = b.index(0, i); key = b[i:j].decode("utf-8", "replace"); i = j + 1
+        if t == 0x01: v = struct.unpack_from("<d", b, i)[0]; i += 8
+        elif t in (0x02, 0x0D, 0x0E): n = struct.unpack_from("<i", b, i)[0]; v = b[i + 4:i + 3 + n].decode("utf-8", "replace"); i += 4 + n
+        elif t in (0x03, 0x04): v, n = _bson_doc(b, i); i += n; v = list(v.values()) if t == 0x04 else v
+        elif t == 0x05: n = struct.unpack_from("<i", b, i)[0]; v = f"(binary, {n} bytes)"; i += 5 + n
+        elif t == 0x07: v = b[i:i + 12].hex(); i += 12
+        elif t == 0x08: v = bool(b[i]); i += 1
+        elif t == 0x09: ms = struct.unpack_from("<q", b, i)[0]; v = (datetime.datetime(1970, 1, 1) + datetime.timedelta(milliseconds=ms)).isoformat(); i += 8
+        elif t in (0x0A, 0x06, 0x7F, 0xFF): v = None
+        elif t == 0x0B: j = b.index(0, i); k2 = b.index(0, j + 1); v = "/" + b[i:j].decode() + "/"; i = k2 + 1
+        elif t == 0x10: v = struct.unpack_from("<i", b, i)[0]; i += 4
+        elif t == 0x11: v = struct.unpack_from("<Q", b, i)[0]; i += 8
+        elif t == 0x12: v = struct.unpack_from("<q", b, i)[0]; i += 8
+        elif t == 0x13: v = f"(decimal128 {b[i:i + 16].hex()})"; i += 16
+        else: raise Unreadable(f"Unknown BSON type {t:#x}.")
+        out[key] = v
+    return out, size
+
+
+def r_bson(path, choice, notes):
+    import struct
+    b = open(path, "rb").read()
+    docs, i = [], 0
+    while i + 5 <= len(b) and len(docs) < MAX_ROWS:
+        d, n = _bson_doc(b, i); docs.append(d); i += n
+    notes.append(f"{len(docs):,} BSON documents (a mongodump file holds one per row).")
+    return _multi("BSON", {"": _records(docs)}, choice, notes)
+
+
+def _cbor(b, i=0):
+    import struct
+    ib = b[i]; mt, ai = ib >> 5, ib & 31; i += 1
+    def arg(ai, i):
+        if ai < 24: return ai, i
+        n = {24: 1, 25: 2, 26: 4, 27: 8}.get(ai)
+        if n is None: return None, i
+        return int.from_bytes(b[i:i + n], "big"), i + n
+    if mt == 7:
+        if ai == 20: return False, i
+        if ai == 21: return True, i
+        if ai in (22, 23): return None, i
+        if ai == 25:
+            return struct.unpack(">e", b[i:i + 2])[0], i + 2
+        if ai == 26: return struct.unpack(">f", b[i:i + 4])[0], i + 4
+        if ai == 27: return struct.unpack(">d", b[i:i + 8])[0], i + 8
+        return None, i
+    n, i = arg(ai, i)
+    if mt == 0: return n, i
+    if mt == 1: return -1 - n, i
+    if mt in (2, 3):
+        if n is None:                                              # indefinite length: chunks until 0xff
+            parts = []
+            while b[i] != 0xFF: v, i = _cbor(b, i); parts.append(v)
+            i += 1
+            return ("".join(parts) if mt == 3 else f"(binary, {sum(len(p) for p in parts)} bytes)"), i
+        raw = b[i:i + n]
+        return (raw.decode("utf-8", "replace") if mt == 3 else f"(binary, {n} bytes)"), i + n
+    if mt == 4:
+        out = []
+        if n is None:
+            while b[i] != 0xFF: v, i = _cbor(b, i); out.append(v)
+            return out, i + 1
+        for _ in range(n): v, i = _cbor(b, i); out.append(v)
+        return out, i
+    if mt == 5:
+        out = {}
+        if n is None:
+            while b[i] != 0xFF: k, i = _cbor(b, i); v, i = _cbor(b, i); out[str(k)] = v
+            return out, i + 1
+        for _ in range(n): k, i = _cbor(b, i); v, i = _cbor(b, i); out[str(k)] = v
+        return out, i
+    if mt == 6:
+        v, i = _cbor(b, i)
+        return v, i
+    raise Unreadable("This CBOR file could not be decoded.")
+
+
+def r_cbor(path, choice, notes):
+    b = open(path, "rb").read()
+    items, i = [], 0
+    while i < len(b) and len(items) < MAX_ROWS:
+        v, i = _cbor(b, i); items.append(v)
+    obj = items[0] if len(items) == 1 else items
+    return _multi("CBOR", _object(obj, notes), choice, notes)
+
+
+def _records(docs):
+    import pandas as pd
+    flat = pd.json_normalize(docs, max_level=2)
+    return flat
+
+
+# ---------------------------------------------------------------- DICOM (medical images): the header, and the image's numbers
+def r_dicom(path, choice, notes):
+    import pandas as pd
+    import pydicom
+    ds = pydicom.dcmread(path, force=True)
+    rows = []
+    for el in ds.iterall():
+        if el.tag == (0x7FE0, 0x0010):
+            continue
+        v = el.value
+        if isinstance(v, (bytes, bytearray)):
+            v = f"({len(v)} bytes)"
+        elif isinstance(v, pydicom.sequence.Sequence):
+            v = f"(sequence of {len(v)})"
+        rows.append({"tag": f"({el.tag.group:04X},{el.tag.element:04X})", "name": el.name, "vr": el.VR, "value": str(v)[:300]})
+    tables = {"header": pd.DataFrame(rows)}
+    if "PixelData" in ds:
+        try:
+            import numpy as np
+            a = ds.pixel_array.astype("float64")
+            if a.ndim == 2:
+                h, w = a.shape
+                step = max(1, int((h * w / 250000) ** 0.5))
+                ys, xs = np.mgrid[0:h:step, 0:w:step]
+                tables["pixels (x, y, value)"] = pd.DataFrame({"x": xs.ravel(), "y": ys.ravel(), "value": a[::step, ::step].ravel()})
+                notes.append(f"A {w} × {h} image" + (f", every {step}th pixel in the pixels table." if step > 1 else "."))
+            tables["pixels (summary)"] = pd.DataFrame([{"shape": " × ".join(map(str, a.shape)), "min": float(a.min()), "max": float(a.max()), "mean": float(a.mean()), "std": float(a.std())}])
+        except Exception as e:
+            notes.append(f"The image itself is compressed in a way that cannot be decoded here ({type(e).__name__}); the header is complete.")
+    notes.append("DICOM files can hold patient details. They stay on this device.")
+    return _multi("DICOM", tables, choice, notes)
+
+
 # ---------------------------------------------------------------- dispatch
 GEO = {"gpkg": "GeoPackage", "fgb": "FlatGeobuf", "gpx": "GPX track", "topojson": "TopoJSON", "gml": "GML", "geojson": "GeoJSON"}
 RASTER = ("tif", "tiff", "geotiff", "img", "jp2", "vrt", "dem", "grib", "grb", "grb2", "grib2", "hgt", "bil", "nc_raster")
@@ -1314,9 +1610,14 @@ def read_any(path, name, choice=None):
     if ext == "orc": return r_columnar(path, "orc", choice, notes)
     if ext in ("feather", "arrow", "ipc", "arrows"): return r_columnar(path, ext, choice, notes)
     if ext == "avro": return r_avro(path, choice, notes)
-    if ext in ("sas7bdat", "xpt"):
+    if ext == "xpt" or head.startswith(b"HEADER RECORD*******LIB"):
+        return r_xport(path, choice, notes)
+    if ext == "sas7bdat":
         import pandas as pd
-        return _multi("SAS data" if ext == "sas7bdat" else "SAS transport (XPORT)", {"": pd.read_sas(path, format="sas7bdat" if ext == "sas7bdat" else "xport", encoding="latin-1")}, choice, notes)
+        return _multi("SAS data", {"": pd.read_sas(path, format="sas7bdat", encoding="latin-1")}, choice, notes)
+    if ext == "bson": return r_bson(path, choice, notes)
+    if ext == "cbor": return r_cbor(path, choice, notes)
+    if ext in ("dcm", "dicom") or open(path, "rb").read(132)[128:132] == b"DICM": return r_dicom(path, choice, notes)
     if ext in ("rds", "rda", "rdata"):
         import rdata
         conv = rdata.conversion.convert(rdata.parser.parse_file(path), default_encoding="utf-8")

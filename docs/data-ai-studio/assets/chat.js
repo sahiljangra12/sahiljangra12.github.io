@@ -717,21 +717,104 @@ const FileChat = (() => {
     if (M.length) { const c = M[0], o = colProfile(c); return { text: c.kind === "num" ? `**${c.name}**: ${o.filled.toLocaleString("en-US")} values from **${sig(o.min)}** to **${sig(o.max)}**, middle value **${sig(o.median)}**, average **${sig(o.mean)}**.` : c.kind === "date" ? `**${c.name}** runs from ${o.from} to ${o.to}.` : `**${c.name}** has ${o.distinct} different values. Most common: ${(o.most_common || []).slice(0, 5).map(([k, n]) => `${k} (${n})`).join(", ")}.` }; }
     return null;
   }
+  /* ---- reading a document without an AI: what kind it is, its key sentences, its dates and amounts ---- */
+  const DSTOP = new Set("the a an and or but of to in on at for with by from as is are was were be been being this that these those it its your you we our us i my me he she they them their his her will would shall should can could may might must have has had do does did not no yes if then than so such any all each per into over under about after before between during also please dear sincerely regards".split(" "));
+  const KINDS = {
+    letter: { name: "a letter", ask: ["Summarise this letter", "Who is it from and to?", "List the key dates and amounts", "What do I need to do?"] },
+    paper: { name: "a research paper", ask: ["Summarise this document", "What are the main findings?", "What does it say about the methods?", "List the key numbers it reports"] },
+    contract: { name: "an agreement", ask: ["Summarise this agreement", "What are the main terms?", "List the key dates and amounts", "What are my obligations?"] },
+    invoice: { name: "an invoice or receipt", ask: ["Summarise this document", "What is the total?", "List the key dates and amounts", "Who is it from and to?"] },
+    resume: { name: "a résumé", ask: ["Summarise this résumé", "What experience does it list?", "What skills does it mention?", "List the key dates"] },
+    other: { name: "a document", ask: ["Summarise this document", "What are the main points?", "List the key dates and amounts", "Who or what is it about?"] },
+  };
+  function docKind(d) {
+    if (d._kind) return d._kind;
+    const t = d.pages.join("\n"), l = t.toLowerCase(), n = re => (l.match(re) || []).length;
+    const score = {
+      letter: (/\bdear\b/.test(l) ? 3 : 0) + (/\b(sincerely|regards|yours (truly|faithfully)|best wishes)\b/.test(l) ? 3 : 0) + (/\b(pleased to|writing to|on behalf of|to whom it may concern)\b/.test(l) ? 2 : 0) + (d.words < 900 ? 1 : 0),
+      paper: (/\babstract\b/.test(l) ? 3 : 0) + (/\b(references|bibliography)\b/.test(l) ? 2 : 0) + n(/\b(methods?|methodology|results|discussion|conclusion|et al\.)\b/g) * 0.5 + (d.words > 2500 ? 1 : 0),
+      contract: n(/\b(agreement|hereby|herein|party|parties|shall|terminat\w+|governing law|liabilit\w+)\b/g) * 0.4,
+      invoice: (/\b(invoice|receipt)\b/.test(l) ? 3 : 0) + n(/\b(subtotal|amount due|balance due|total due|qty|quantity|unit price|tax)\b/g) * 0.8,
+      resume: (/\b(curriculum vitae|résumé|resume)\b/.test(l) ? 2 : 0) + n(/\b(education|experience|skills|projects|certifications|languages)\b/g) * 0.6 + (/\blinkedin\b/.test(l) ? 1 : 0),
+    };
+    const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
+    return (d._kind = best[1] >= 3 ? best[0] : "other");
+  }
+  function sentences(d) {
+    if (d._sent) return d._sent;
+    const out = [];
+    d.pages.forEach((page, pi) => {
+      const safe = page.replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|No|Inc|Ltd|Co|vs|etc|e\.g|i\.e|Fig|Eq|approx|Dept|Univ)\./g, "$1\u2024").replace(/(\d)\.(\d)/g, "$1\u2024$2");
+      safe.split(/\n+/).forEach(line => line.split(/(?<=[.!?])\s+(?=["“(\[]?[A-Z0-9])/).forEach(x => { const t = x.replace(/\u2024/g, ".").replace(/\s+/g, " ").trim(); if (t.length >= 25 && /[a-z]/i.test(t)) out.push({ text: t, page: pi + 1, at: out.length }); }));
+    });
+    return (d._sent = out);
+  }
+  const toks = t => (t.toLowerCase().match(/[a-zà-ÿ][a-zà-ÿ'-]{2,}/g) || []).filter(w => !DSTOP.has(w));
+  function gist(d, n = 4, budget = 620) {
+    const S2 = sentences(d); if (!S2.length) return [];
+    const tf = new Map(); S2.forEach(x => toks(x.text).forEach(w => tf.set(w, (tf.get(w) || 0) + 1)));
+    const scored = S2.map(x => { const w = toks(x.text); let sc = 0; new Set(w).forEach(k => { sc += Math.log(1 + tf.get(k)); }); sc /= Math.sqrt(Math.max(6, w.length));
+      if (x.at < 3) sc *= 1.5 - x.at * 0.12; if (/\d/.test(x.text)) sc *= 1.15; if (/\b(pleased|offer|conclude|find|found|show|result|agree|must|require|due|deadline|total|appoint|award|approve)/i.test(x.text)) sc *= 1.2; if (x.text.length > 320) sc *= 0.7; if (/^(dear|sincerely|regards|yours)\b/i.test(x.text)) sc = 0;
+      return { ...x, sc }; }).sort((a, b) => b.sc - a.sc);
+    const pick = []; let used = 0;
+    for (const x of scored) { if (pick.length >= n || x.sc <= 0) break; if (used + x.text.length > budget && pick.length >= 2) continue; if (pick.some(p => overlap(p.text, x.text) > 0.6)) continue; pick.push(x); used += x.text.length; }
+    return pick.sort((a, b) => a.at - b.at);
+  }
+  const overlap = (a, b) => { const A = new Set(toks(a)), B = toks(b); return B.length ? B.filter(w => A.has(w)).length / B.length : 0; };
+  /* who a letter is to and from, and its date, read from its usual places */
+  function parties(d) {
+    const t = d.pages.join("\n"), out = {};
+    const to = /\bdear\s+([^,:\n]{2,60})[,:]/i.exec(t); if (to) out.to = to[1].trim();
+    const from = /\b(?:sincerely|regards|best regards|kind regards|yours truly|yours faithfully|yours sincerely|best wishes|respectfully)\s*,?\s*\n*\s*([^\n]{2,70})(?:\n\s*([^\n]{2,90}))?/i.exec(t); if (from) { out.from = from[1].trim(); if (from[2] && !/^(cc|enclosure|encl)\b/i.test(from[2].trim())) out.role = from[2].trim(); }
+    const org = /\bon behalf of ([^,.\n]{4,120})/i.exec(t); if (org) out.org = org[1].trim();
+    const date = /\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4})\b/i.exec(t); if (date) out.date = date[1];
+    return out;
+  }
+  /* dates, money, percentages and other figures, each with the sentence it sits in */
+  function figures(d, cap = 12) {
+    const RX = /(?:[$€£₹]|\b(?:usd|inr|eur|gbp|rs\.?)\s?)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand|lakh|crore|k|m|bn))?(?:\s?(?:per|\/|an|a)\s?(?:hour|hr|day|week|month|year|annum))?|\b\d[\d,]*(?:\.\d+)?\s?%|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b|\b\d[\d,]*(?:\.\d+)?\s?(?:hours?|hrs?|days?|weeks?|months?|years?|credits?|percent|people|participants|km|kg|miles?|°c|°f)(?:\s?(?:per|\/|a)\s?(?:hour|day|week|month|year))?\b|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d+\.\d+\b/gi;
+    const out = [], seen = new Set();
+    for (const s2 of sentences(d)) { const m = s2.text.match(RX); if (!m) continue; for (const f of m) { const k = f.toLowerCase().replace(/\s+/g, " "); if (seen.has(k)) continue; seen.add(k); out.push({ figure: f.trim(), text: s2.text, page: s2.page }); if (out.length >= cap) return out; } }
+    return out;
+  }
+  const clip = (t, n = 200) => (t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : t);
   function builtinDoc(q) {
-    const d = S.doc, l = q.toLowerCase();
+    const d = S.doc, l = q.toLowerCase().trim().replace(/[?!.]+$/, ""), kind = docKind(d), K = KINDS[kind], code = /^(Code file|Jupyter)/.test(d.format);
+    const where = x => (d.pages.length > 1 ? ` (${d.label} ${x.page})` : "");
+    // small talk: answer like a person would, and point at what can be done with the file
+    if (/^(hi+|hello+|hey+|hey there|yo|hola|namaste|good (morning|afternoon|evening|day))( there| studio| ai| buddy)?$/.test(l)) return { casual: true, text: `Hi! 👋 I have **${d.name}** open and ready. Want a quick summary, or is there something specific you are looking for in it?`, next: K.ask.slice(0, 3) };
+    if (/^(how are you( doing)?( today)?|how('s| is) it going|how do you do|what'?s up|sup|how have you been|you good|are you (ok|okay|there))$/.test(l)) return { casual: true, text: `I'm doing well, thanks for asking! 😊 I've read **${d.name}** and I'm ready when you are. I can give you the gist, pull out the dates and amounts, or find what it says on any topic.`, next: K.ask.slice(0, 3) };
+    if (/^(thanks?( you)?( so much| a lot| very much)?|thx|ty|great|nice|cool|awesome|perfect|ok(ay)?|got it|good|wow|appreciate it)( thanks?| thank you)?$/.test(l)) return { casual: true, text: /thank|thx|ty|appreciate/.test(l) ? "You're welcome! Anything else you would like to know about this document?" : "Glad that helps! Ask me anything else about this document whenever you like.", next: K.ask.slice(1, 4) };
+    if (/^(bye|goodbye|see you|good night|that'?s all|that is all)$/.test(l)) return { casual: true, text: "Take care! Your file and this chat stay in this browser if you want to come back to them.", next: [] };
+    if (/^(who are you|what are you|what can you do|help|what can i ask|what do you do)$/.test(l)) return { casual: true, text: `I'm Data AI Studio, by Sahil Lab. With **${d.name}** open I can:\n\n- give you the **gist** of it\n- list its **dates, amounts and other figures**\n- **find** what it says about any topic, and show you the exact passage\n- show the **full text**, or save it\n\nEverything is read on this device.`, next: K.ask };
+
     if (/\b(show|read|give|copy|print|list|extract|what is|what's)\b.{0,20}\b(all|whole|full|entire)?\s*(the )?(text|words|writing)\b|^(ocr|transcribe)/.test(l)) {
       const all = d.pages.map((t, i) => (d.pages.length > 1 ? `[${d.label} ${i + 1}]\n` : "") + t).join("\n\n"), cut = all.length > 12000, fence = "```";
       return { text: `${d.picture || /Scanned/.test(d.format) ? "The text I read" : "The text"} of **${d.name}**${cut ? " (the first 12,000 characters; save the text for all of it)" : ""}:\n\n${fence}text\n${(cut ? all.slice(0, 12000) + "\n…" : all).split(fence).join("~~~")}\n${fence}`, passages: [] };
     }
-
-    if (/\b(summar\w*|overview|what is (this|it) about|tl;?dr|main points|key points|gist)\b/.test(l)) {
-      const counts = new Map(); d.chunks.forEach(c => c.w.forEach(w => { if (w.length > 3 && !/^\d+$/.test(w)) counts.set(w, (counts.get(w) || 0) + 1); }));
-      const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
-      return { text: `**${d.name}**: ${d.format}, ${plural(d.pages.length, d.label)}, ${d.words.toLocaleString("en-US")} words. Words it uses most: ${top.join(", ")}.\n\nIt opens: "${d.pages[0].replace(/\s+/g, " ").slice(0, 320)}…"\n\nA written summary needs the AI; without it, ask about a topic and I will show the passages that match.`, passages: [] };
+    const tail = "\n\n_These are the document's own sentences, picked out on this device. For an answer written in plain words, turn on the on-device AI model under **Privacy & help**._";
+    if (!code && /\b(summar\w*|overview)\b|\b(what('s| is| does) (this|it|the (document|letter|file|paper)) (about|say)$|tl;?dr|main points|key points|gist|in short|brief(ly)?|explain (this|it|the (document|letter|file))$)/.test(l)) {
+      const g = gist(d), P = kind === "letter" ? parties(d) : {};
+      if (!g.length) return { text: `**${d.name}** is ${K.name} of ${d.words.toLocaleString("en-US")} words, but I could not pick out full sentences from it. Ask about a topic and I will show the matching passage.`, passages: [] };
+      const facts = [P.from && `**From:** ${P.from}${P.role ? `, ${P.role}` : ""}`, P.org && !P.role && `**For:** ${P.org}`, P.to && `**To:** ${P.to}`, P.date && `**Date:** ${P.date}`].filter(Boolean);
+      return { text: `Here is the gist of **${d.name}** (${K.name}, ${d.pages.length > 1 ? plural(d.pages.length, d.label) + ", " : ""}${d.words.toLocaleString("en-US")} words):\n\n${facts.length ? facts.join(" · ") + "\n\n" : ""}${g.map(x => `- ${clip(x.text, 260)}${where(x)}`).join("\n")}${tail}`, passages: [], next: K.ask.slice(1) };
+    }
+    if (!code && /\b(key|main|important|all the|list|what are the)\b.{0,25}\b(numbers?|figures?|dates?|amounts?|statistics|stats|values|deadlines?)\b|\b(how much|what (is|are) the (total|amount|rate|salary|pay|wage|price|cost|fee|deadline|date)s?)\b|^(numbers|dates|amounts|figures)$/.test(l)) {
+      const f = figures(d);
+      if (!f.length) return { text: `I did not find dates, amounts or other figures in **${d.name}**.`, passages: [], next: K.ask.slice(0, 2) };
+      return { text: `The dates, amounts and other figures in **${d.name}**:\n\n${f.map(x => `- **${x.figure}**: ${clip(x.text, 170)}${where(x)}`).join("\n")}${f.length >= 12 ? "\n\nThere may be more; ask about a specific one and I will find it." : ""}`, passages: [], next: K.ask.filter(a => !/dates|numbers/i.test(a)).slice(0, 3) };
+    }
+    if (!code && /\bwho\b.{0,30}\b(from|sent|wrote|written|signed|sender|author|to|for|addressed|recipient)\b|\b(sender|recipient|author)\b/.test(l)) {
+      const P = parties(d), lines = [P.from && `- **From:** ${P.from}${P.role ? `, ${P.role}` : ""}`, P.org && `- **On behalf of:** ${P.org}`, P.to && `- **To:** ${P.to}`, P.date && `- **Dated:** ${P.date}`].filter(Boolean);
+      if (lines.length) return { text: `Here is who **${d.name}** is from and to:\n\n${lines.join("\n")}`, passages: [], next: K.ask.filter(a => !/who is it/i.test(a)).slice(0, 3) };
+    }
+    if (!code && /\b(what (do|should|must) i (need to |have to )?do|next steps?|action items?|my obligations?|what is (required|expected)|to-?do)\b/.test(l)) {
+      const acts = sentences(d).filter(x => /\b(please|must|should|shall|need to|required|expected to|have to|kindly|by (signing|returning)|sign|return|submit|complete|contact|reply|respond|confirm|accept|no later than|deadline|due)\b/i.test(x.text)).slice(0, 6);
+      if (acts.length) return { text: `What **${d.name}** asks or expects, in its own words:\n\n${acts.map(x => `- ${clip(x.text, 240)}${where(x)}`).join("\n")}${tail}`, passages: [], next: K.ask.slice(0, 3) };
     }
     const hits = search(d, q, 3);
-    if (!hits.length) return { text: "No passage in the document matches those words. Try other words, the exact term the document uses, or a shorter question.", passages: [] };
-    return { text: `The ${hits.length === 1 ? "passage" : plural(hits.length, "passage")} that best match${hits.length === 1 ? "es" : ""} your question:`, passages: hits, terms: words(q) };
+    if (!hits.length) return { casual: true, text: `I could not find that in **${d.name}**. Without an AI model I look for the words of your question in the text, so it helps to use a word the document itself uses. Here are some things I can do right away:`, passages: [], next: K.ask };
+    return { text: `Here is what **${d.name}** says about that:`, passages: hits, terms: words(q) };
   }
 
   /* ================= the hosted AI ================= */
@@ -954,7 +1037,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (!DATA_AI_URL && S.kind === "image") return [];
     if (S.kind === "image") return ["Describe this image", "Read all the text in it", "Turn the table in it into data", "What does this chart show?"];
     if (S.kind === "document" && S.doc.picture) return [];
-    if (S.kind === "document") return /^(Code file|Jupyter)/.test(S.doc.format) ? ["Explain what this code does", "Are there bugs or risks in it?", "How could it be simpler or faster?", "Write a short README for it"] : ["Summarise this document", "What are the main findings?", "What does it say about the methods?", "List the key numbers it reports"];
+    if (S.kind === "document") return /^(Code file|Jupyter)/.test(S.doc.format) ? ["Explain what this code does", "Are there bugs or risks in it?", "How could it be simpler or faster?", "Write a short README for it"] : KINDS[docKind(S.doc)].ask;
     const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike).sort((a, b) => rank(b.name) - rank(a.name)), G = T.cols.filter(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 40), D = T.cols.find(c => c.kind === "date" || (c.kind === "num" && c.p.yearLike)), miss = T.cols.some(c => c.missing), out = [smart ? "Run a full analysis" : "Summarise this data"];
     if (smart && N[0] && D && D.kind === "date") out.push(`Show ${N[0].name} month by month, with the trend`);
     if (N[0] && G[0]) out.push(`Average ${N[0].name} by ${G[0].name}`);
@@ -1448,14 +1531,14 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           viz.replaceChildren(); used.reads = []; text.replaceChildren();               // it could not back every figure: the hosted AI answers instead
           if (!DATA_AI_URL) note = "Sahil Lab Data AI could not back every figure with your file, so this was read straight from it.";
           else if (await serviceCan()) { try { say("Asking the hosted AI instead."); res = await hostedTurn(question, used, say, live); how = "hosted"; note = "Sahil Lab Data AI could not back every figure with your file, so the hosted AI answered this one."; } catch (x) { if (x.reason === "stopped") throw x; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } } }
-      } else if (brain === "local") { try { res = await guardedFileTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
+      } else if (brain === "local") { try { res = await guardedFileTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = S.kind === "document" ? "The on-device model was not sure of its answer, so this comes straight from the document." : "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
       if (!res) {
         if (S.brain === "local" && !(AI.local && AI.local.ready())) note = "The on-device model is not turned on yet, so this was read straight from your file.";
         const b = S.kind === "table" ? (!DATA_AI_URL ? exact || (ownSkill ? builtinTable(question, viz) : null) : builtinTable(question, viz)) : builtinDoc(question);
-        const basic = !DATA_AI_URL && (!b || b.passages?.length === 0) ? Everyday.answer(question,S.deep) : null;
+        const basic = !DATA_AI_URL && (!b || (b.passages?.length === 0 && !b.next && S.kind !== "document")) ? Everyday.answer(question,S.deep) : null;
         how = "builtin";
         if (basic !== null) { res = {text:basic}; how = "instant"; note = ""; }
-        else if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
+        else if (b) { res = { text: b.text, next: b.next || [] }; if (b.casual) note = ""; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
         else if (S.kind === "table" && !DATA_AI_URL && (cloudAuto() || S.forceCloud) && navigator.onLine) {
           const was = S.forceCloud; S.forceCloud = true;
           try { const reply = await tableTurn(question, used, say, null); if (reply) { res = { text: reply }; how = "hosted"; } } catch (e) { if (e.reason === "stopped") throw e; } finally { S.forceCloud = was; }
@@ -1600,7 +1683,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
     if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
     if (kind === "document" && S.doc.picture) { const im = el("img", "thumb"); im.src = S.doc.picture.url; im.alt = `The picture ${name}`; w.b.append(im); }
-    const hello = !DATA_AI_URL && kind === "image" ? "I found no text in this picture to read. Attach a clearer photo, a scan with text, or a spreadsheet." : kind === "document" && S.doc.picture ? `I read the text in **${name}** on this device${S.doc.picture.languages && S.doc.picture.languages.length > 1 ? ` (in ${S.doc.picture.languages.join(" and ")})` : ""}: ${S.doc.words.toLocaleString("en-US")} words, about ${S.doc.picture.confidence}% sure of them. Ask about it, see all of it, or save it.${S.doc.picture.table ? " It looks like a table, too: I can turn it into data you can analyse." : ""}` : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
+    const hello = !DATA_AI_URL && kind === "image" ? "I found no text in this picture to read. Attach a clearer photo, a scan with text, or a spreadsheet." : kind === "document" && S.doc.picture ? `I read the text in **${name}** on this device${S.doc.picture.languages && S.doc.picture.languages.length > 1 ? ` (in ${S.doc.picture.languages.join(" and ")})` : ""}: ${S.doc.words.toLocaleString("en-US")} words, about ${S.doc.picture.confidence}% sure of them. Ask about it, see all of it, or save it.${S.doc.picture.table ? " It looks like a table, too: I can turn it into data you can analyse." : ""}` : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : `It looks like ${KINDS[docKind(S.doc)].name}. Ask me anything about it: the gist, ${docKind(S.doc) === "letter" ? "who it is from, its dates and amounts" : docKind(S.doc) === "paper" ? "its findings, its methods" : "its dates and amounts"}, or what it says on any topic.`}`
       : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
       : "**Dataset ready**";
     const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);

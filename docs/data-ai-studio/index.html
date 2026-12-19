@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/site.css?v=7e9bee61"><link rel="stylesheet" href="assets/studio.css?v=d80f94fb">
 <script>(function(){var t="dark",s="on",r=document.documentElement;try{t=localStorage.getItem("studio-theme")||"dark";s=localStorage.getItem("studio-side")||"on"}catch(e){}r.dataset.theme=t==="light"?"light":"dark";r.classList.add(s==="off"||!matchMedia("(min-width: 901px)").matches?"ns-off":"ns-on")})()</script>
 <link rel="stylesheet" href="assets/workspace.css?v=9007bfa5"><link rel="stylesheet" href="assets/projects.css?v=6f162b25">
-<link rel="stylesheet" href="assets/home.css?v=412fb6e7"><link rel="stylesheet" href="assets/desk.css?v=226d76ac"><link rel="stylesheet" href="assets/vl.css?v=ea536123"><link rel="stylesheet" href="assets/report.css?v=bfa8713d"><link rel="stylesheet" href="assets/sql.css?v=99683430"></head><body>
+<link rel="stylesheet" href="assets/home.css?v=412fb6e7"><link rel="stylesheet" href="assets/desk.css?v=f601199e"><link rel="stylesheet" href="assets/vl.css?v=ea536123"><link rel="stylesheet" href="assets/report.css?v=bfa8713d"><link rel="stylesheet" href="assets/sql.css?v=99683430"><link rel="stylesheet" href="assets/sheet.css?v=f884ae12"><link rel="stylesheet" href="assets/code.css?v=4149be1f"><link rel="stylesheet" href="assets/dash.css?v=acacdd57"></head><body>
 <a class="skip" href="#fc-q">Skip to the question box</a>
 <aside class="navside" id="side" aria-label="Chats">
 <div class="ns-top"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><button class="iconbtn" id="side-close" type="button" aria-label="Close the sidebar" title="Close the sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13M15.5 10l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -151,7 +151,10 @@
   <div id="ptabs" role="group" aria-label="Explore table">
     <button type="button" data-t="pane-cols">Columns</button>
     <button type="button" data-t="pane-rows">Rows</button>
+    <button type="button" data-t="pane-sheet">Sheet</button>
     <button type="button" data-t="pane-sql">SQL</button>
+    <button type="button" data-t="pane-code">Stata · R · Python</button>
+    <button type="button" data-t="pane-dash">Dashboard</button>
     <button type="button" data-t="analyse">Analysis</button>
     <button type="button" data-t="projects">Projects</button>
   </div>
@@ -171,6 +174,9 @@
     </div>
     <div class="tablewrap" tabindex="0" role="region" aria-label="Data rows"><table id="rowtable"></table></div>
   </div>
+  <div id="pane-sheet" hidden></div>
+  <div id="pane-code" hidden></div>
+  <div id="pane-dash" hidden></div>
   <div id="pane-sql" hidden>
     <p class="sql-lead">Ask your table in SQL. It runs with DuckDB inside this browser, so nothing is uploaded. Your table is called <code>data</code>.</p>
     <div class="sql-tables" id="sql-tables" aria-label="Tables you can query"></div>
@@ -218,6 +224,6 @@
 </main>
 
 </div>
-<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=e3910c12"></script><script src="assets/vl.js?v=199d7809"></script><script src="assets/readers.js?v=108a7bde"></script><script src="assets/formats.js?v=660f5851"></script><script src="assets/pyengine.js?v=4d4a2736"></script><script src="assets/analyse.js?v=fd84432b"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=6fb4f8c8"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=532a000b"></script><script src="assets/own-model.js?v=db210ecd"></script><script src="assets/ocr.js?v=c996ca7e"></script>
+<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=e3910c12"></script><script src="assets/vl.js?v=199d7809"></script><script src="assets/readers.js?v=55fe33af"></script><script src="assets/formats.js?v=b8cce703"></script><script src="assets/pyengine.js?v=d9e1ca74"></script><script src="assets/analyse.js?v=fd84432b"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=b151da87"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=532a000b"></script><script src="assets/own-model.js?v=db210ecd"></script><script src="assets/ocr.js?v=c996ca7e"></script>
 <script src="assets/workspace.js?v=d4272e60"></script><script src="assets/projects.js?v=b4343642"></script>
-<script src="assets/home.js?v=6a5415a1"></script><script src="assets/desk.js?v=7a3cdc3a"></script><script src="assets/sql.js?v=68bfbd34"></script><script src="assets/report.js?v=bec51213"></script><script src="assets/profile.js?v=cc72e44c"></script></body></html>
+<script src="assets/home.js?v=6a5415a1"></script><script src="assets/desk.js?v=68c849aa"></script><script src="assets/sql.js?v=1ad872a0"></script><script src="assets/formula.js?v=edfefea7"></script><script src="assets/sheet.js?v=bceb3db7"></script><script src="assets/code.js?v=9d459bff"></script><script src="assets/dash.js?v=357d066c"></script><script src="assets/report.js?v=bec51213"></script><script src="assets/profile.js?v=cc72e44c"></script></body></html>

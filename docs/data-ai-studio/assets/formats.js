@@ -8,15 +8,13 @@ const Formats = (() => {
   const PY = new Set(("pkl pickle pck pcl joblib npy npz mat mtx sqlite sqlite3 db db3 s3db sl3 sql orc feather arrow ipc arrows avro sas7bdat xpt rds rda rdata " +
     "h5 hdf5 he5 hdf loom h5mu nwb h5ad nc nc4 cdf netcdf fits fit fts gpkg fgb gpx kml kmz topojson gml shp asc tif tiff geotiff img jp2 vrt dem grib grb grb2 grib2 hgt bil " +
     "fasta fa fna faa fastq fq vcf bcf sam bam cram bed gff gff3 gtf pdb cif mmcif mzml mzxml ofx qfx qbo xml rss atom xbrl pmml svg xsd plist rdf gexf graphml html htm xhtml " +
-    "yaml yml toml msgpack mpk ics edi x12 pcap cap las edf nii nii.gz onnx safetensors gguf pt pth ckpt keras tfrecord tfrecords " +
+    "yaml yml toml msgpack mpk ics edi x12 pcap cap las edf nii nii.gz bson cbor dcm dicom onnx safetensors gguf pt pth ckpt keras tfrecord tfrecords " +
     "zip tar tgz tar.gz tar.bz2 tar.xz tar.zst bz2 xz zst lz4").split(" "));
   const MEDIA = /^(wav|mp3|flac|ogg|oga|m4a|aac|opus|weba|mp4|m4v|mov|webm|mkv|avi)$/;
   /* formats a browser cannot open, and how to get the data out of them */
   const NO = {
     mdb: "Microsoft Access databases cannot be read in a browser. In Access, choose External Data → Export → Excel or Text File for each table, then open that file here.",
     accdb: "Microsoft Access databases cannot be read in a browser. In Access, choose External Data → Export → Excel or Text File for each table, then open that file here.",
-    "7z": "7-Zip archives cannot be unpacked here yet. Unpack it, or re-pack the files as .zip, and open that.",
-    rar: "RAR archives cannot be unpacked here yet. Unpack it, or re-pack the files as .zip, and open that.",
     bak: "A SQL Server backup has to be restored in SQL Server first. Export the tables as CSV (or a .sql script of INSERT statements) and open those.",
     gdb: "A File Geodatabase is a folder. Zip the whole .gdb folder and open the zip.",
     zarr: "A Zarr store is a folder. Convert it to NetCDF (in Python: xarray.open_zarr(path).to_netcdf('data.nc')) and open that.",
@@ -25,20 +23,44 @@ const Formats = (() => {
     por: "SPSS portable files (.por) are not read here. In SPSS or the free PSPP, open it and save as .sav, which opens here.",
     evtx: "Windows event logs are read by Windows. In Event Viewer choose Save All Events As → CSV, then open that file.",
     tsm: "InfluxDB storage files are internal to InfluxDB. Query the data out as CSV (influx query … --raw) and open that.",
-    laz: "Compressed point clouds (.laz) are not read here yet. Decompress to .las (LAStools: laszip -i file.laz -o file.las), which opens here.",
     tflite: "TensorFlow Lite models are not read here yet. ONNX, safetensors, GGUF, Keras and PyTorch models open here and list their layers and weights.",
     pb: "TensorFlow .pb graphs are not read here yet. ONNX, safetensors, GGUF, Keras and PyTorch models open here and list their layers and weights.",
     snappy: "Raw Snappy files are not read here yet; Snappy-compressed Parquet and Avro files open as usual.",
-    bson: "BSON is not read here yet. Export the collection as JSON (mongoexport --jsonArray) and open that.",
-    cbor: "CBOR is not read here yet. Convert it to JSON and open that.",
     doc: "Old Word documents (.doc) are not read here. Save as .docx (or PDF) and open that.",
     ppt: "Old PowerPoint files (.ppt) are not read here. Save as .pptx and open that.",
-    dcm: "DICOM images are not read here yet.",
     shx: "A .shx file is an index for a shapefile. Zip the .shp, .shx, .dbf and .prj together and open the zip.",
     prj: "A .prj file only names a map projection. Zip it with the shapefile's .shp, .shx and .dbf and open the zip.",
     cpg: "A .cpg file only names a shapefile's text encoding. Zip it with the .shp, .shx and .dbf and open the zip.",
   };
-  const handles = name => PY.has(ext(name)) || MEDIA.test(ext(name)) || !!NO[ext(name)];
+  const ARCH = /^(rar|7z|cab|iso|lha|lzh|arj|cpio|xar|ar|deb|rpm)$/;              // archives unpacked here by libarchive (WebAssembly)
+  const handles = name => PY.has(ext(name)) || MEDIA.test(ext(name)) || ARCH.test(ext(name)) || ext(name) === "laz" || !!NO[ext(name)];
+  const DATA = /\.(csv|tsv|tab|txt|dat|psv|xlsx?|xlsm|xlsb|ods|json|jsonl|ndjson|parquet|sav|zsav|dta|sas7bdat|xpt|rds|rda|rdata|feather|arrow|orc|avro|sqlite3?|db|duckdb|h5|hdf5|h5ad|nc|nc4|gpkg|geojson|shp|kml|gpx|fgb|tif|tiff|fits|fasta|fa|fastq|fq|vcf|bam|bed|gff|gtf|xml|yaml|yml|toml|pkl|pickle|joblib|npy|npz|mat|zip|gz|tar|tgz)$/i;
+  /* an archive this page unpacks itself: list what is inside, open the data file (the largest, or the one chosen) */
+  async function unarchive(file, opt, status) {
+    status("Unpacking the archive");
+    const { Archive } = await import("../vendor/libarchive/libarchive.mjs");
+    const archive = await Archive.open(file);
+    if (await archive.hasEncryptedData()) throw new Error("This archive is protected with a password, so it cannot be unpacked here. Unpack it with its password and open the file inside.");
+    const entries = (await archive.getFilesArray()).map(e => ({ path: (e.path || "") + e.file.name, file: e.file })).filter(e => !/(^|\/)(__MACOSX|\.)/.test(e.path));
+    if (!entries.length) throw new Error("The archive is empty.");
+    const data = entries.filter(e => DATA.test(e.path)), pool = data.length ? data : entries;
+    const pick = pool.find(e => e.path === opt.sheet) || pool.slice().sort((a, b) => (b.file.size || 0) - (a.file.size || 0))[0];
+    const inner = await pick.file.extract();
+    const named = new File([inner], pick.path.split("/").pop());
+    const out = await Readers.read(named, { status });
+    return Object.assign(out, { name: file.name, format: `${out.format || named.name} in ${ext(file.name).toUpperCase()} archive`, notes: [`Opened ${pick.path} from the archive${pool.length > 1 ? `; ${pool.length} data files are inside` : ""}.`].concat(out.notes || []),
+      sheets: pool.length > 1 ? pool.map(e => e.path) : out.sheets, sheet: pool.length > 1 ? pick.path : out.sheet });
+  }
+  /* a LAZ point cloud: decoded here (laz-perf, WebAssembly, through loaders.gl) */
+  async function laz(file, status) {
+    status("Decoding the point cloud");
+    const { LAZPerfLoader, parse } = await import("../vendor/las/las.min.mjs");
+    const r = await parse(await file.arrayBuffer(), LAZPerfLoader, { worker: false, las: { shape: "mesh", fp64: true } });
+    const P = r.attributes.POSITION.value, n = r.header.vertexCount, step = Math.max(1, Math.ceil(n / 500000)), extra = Object.keys(r.attributes).filter(k => k !== "POSITION" && k !== "COLOR_0");
+    const cols = ["x", "y", "z", ...extra, ...(r.loaderData.hasColor ? ["red", "green", "blue"] : [])], rows = [];
+    for (let i = 0; i < n; i += step) { const row = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; for (const k of extra) row.push(r.attributes[k].value[i]); if (r.loaderData.hasColor) { const c = r.attributes.COLOR_0, w = c.size; row.push(c.value[i * w], c.value[i * w + 1], c.value[i * w + 2]); } rows.push(row); }
+    return { columns: cols, rows, format: "LAZ point cloud", labels: {}, name: file.name, notes: [`${n.toLocaleString("en-US")} points${step > 1 ? `; every ${step}th point is shown` : ""}. Coordinates in the file's own units.`] };
+  }
   /* tried as a table first, and opened as a document when it holds no table */
   const tableFirst = name => /^(sql|html?|xhtml|ya?ml|toml)$/.test(ext(name));
 
@@ -73,6 +95,8 @@ const Formats = (() => {
     const e = ext(file.name), status = opt.status || (t => { const s = document.getElementById("status"); if (s) { s.hidden = false; s.textContent = t + "."; } });
     if (NO[e]) throw new Error(NO[e]);
     if (MEDIA.test(e)) return media(file, e);
+    if (ARCH.test(e)) return unarchive(file, opt, status);
+    if (e === "laz") return laz(file, status);
     const bytes = u8 ? u8.slice().buffer : await file.arrayBuffer();
     const r = await worker(file.name, bytes, opt.sheet, status);
     if (!r.ok) throw new Error(r.error || "The file could not be read.");

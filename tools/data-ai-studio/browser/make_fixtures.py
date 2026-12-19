@@ -106,3 +106,62 @@ def pcap(path):
 pcap(P("cap.pcap"))
 df.to_stata(P("x.dta"))
 print("fixtures:", len(os.listdir(D)))
+
+# ---- added with the second round of formats: SAS XPORT v8, BSON, CBOR, DICOM, an R data frame
+import struct as _st
+try:
+    import pyreadstat
+    _df8 = pd.DataFrame({"city": ["Baltimore", "Mumbai", "Pune"], "population": [585708.0, 12442373.0, 3124458.0], "rate": [1.5, 2.25, None]})
+    pyreadstat.write_xport(_df8, P("cities8.xpt"), file_format_version=8, table_name="CITIES")
+except ImportError:
+    pass
+def _bdoc(d):
+    body = b""
+    for k, v in d.items():
+        kb = k.encode() + b"\x00"
+        if isinstance(v, float): body += b"\x01" + kb + _st.pack("<d", v)
+        elif isinstance(v, int): body += b"\x10" + kb + _st.pack("<i", v)
+        elif isinstance(v, str): e = v.encode() + b"\x00"; body += b"\x02" + kb + _st.pack("<i", len(e)) + e
+        elif isinstance(v, dict): body += b"\x03" + kb + _bdoc(v)
+    return _st.pack("<i", len(body) + 5) + body + b"\x00"
+open(P("people.bson"), "wb").write(b"".join(_bdoc({"name": n, "age": a, "score": s, "address": {"city": c}}) for n, a, s, c in [("Ana", 31, 88.5, "Baltimore"), ("Ben", 27, 91.0, "Austin"), ("Cy", 45, 79.25, "Denver")]))
+try:
+    import cbor2
+    open(P("readings.cbor"), "wb").write(cbor2.dumps([{"sensor": "a", "value": 1.5, "ok": True}, {"sensor": "b", "value": 2.25, "ok": False}, {"sensor": "c", "value": -3.0, "ok": True}]))
+except ImportError:
+    pass
+try:
+    import pydicom
+    from pydicom.dataset import FileDataset, FileMetaDataset
+    from pydicom.uid import ExplicitVRLittleEndian, generate_uid
+    meta = FileMetaDataset(); meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"; meta.MediaStorageSOPInstanceUID = generate_uid(); meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    ds = FileDataset(P("scan.dcm"), {}, file_meta=meta, preamble=b"\0" * 128)
+    ds.PatientName = "Test^Phantom"; ds.Modality = "CT"; ds.Rows = 16; ds.Columns = 16; ds.BitsAllocated = 16; ds.BitsStored = 16; ds.HighBit = 15
+    ds.PixelRepresentation = 0; ds.SamplesPerPixel = 1; ds.PhotometricInterpretation = "MONOCHROME2"
+    ds.PixelData = (np.arange(256, dtype="<u2") * 3).tobytes()
+    ds.save_as(P("scan.dcm"), enforce_file_format=True)
+except ImportError:
+    pass
+try:
+    import rdata
+    with pd.option_context("future.infer_string", False):
+        _rdf = pd.DataFrame({"city": pd.array(["Baltimore", "Mumbai", "Pune"], dtype=object), "pop": [585708.0, 12442373.0, 3124458.0], "big": [False, True, True]})
+        rdata.write_rds(P("cities.rds"), _rdf)
+except Exception as e:
+    print("R data frame fixture not written:", e)
+print("fixtures:", len(os.listdir(D)))
+# a 7-Zip archive holding a CSV, and a LAZ point cloud
+try:
+    import py7zr
+    with py7zr.SevenZipFile(P("bundle.7z"), "w") as z:
+        z.writestr(df.to_csv(index=False), "data/sales.csv"); z.writestr("notes", "readme.txt")
+except ImportError:
+    pass
+try:
+    import laspy
+    h = laspy.LasHeader(point_format=3, version="1.2"); h.scales = [0.01, 0.01, 0.01]; h.offsets = [0, 0, 0]
+    las = laspy.LasData(h); n = 200
+    las.x = np.linspace(0, 10, n); las.y = np.linspace(5, 15, n); las.z = np.sin(np.linspace(0, 6, n)) * 3; las.intensity = np.arange(n).astype("u2"); las.classification = (np.arange(n) % 3).astype("u1")
+    las.write(P("cloud.laz"))
+except ImportError:
+    pass

@@ -1,0 +1,63 @@
+"""The Dashboard tab: a first draft made from the columns, charts drawn with Vega-Lite, cross-filtering (click a bar and
+every other card follows; chips undo it), the chart builder, filter boxes, and PNG and standalone-HTML export."""
+import os, csv, tempfile, re
+from playwright.sync_api import sync_playwright
+from lib import BASE, make, check, res
+
+tmp = tempfile.mkdtemp(); F = os.path.join(tmp, "orders.csv")
+rows = [(f"2025-{1 + i % 12:02d}-{1 + i % 27:02d}", ["East", "West", "North"][i % 3], ["web", "shop"][i % 2], 1 + i % 7, round(10 + i * 1.5, 2)) for i in range(180)]
+with open(F, "w", newline="") as fh:
+    w = csv.writer(fh); w.writerow(["date", "region", "channel", "units", "revenue"]); w.writerows(rows)
+tot = sum(r[4] for r in rows); east = sum(r[4] for r in rows if r[1] == "East")
+num = lambda s: float(re.sub(r"[^\d.\-]", "", s))
+with sync_playwright() as pw:
+    b = pw.chromium.launch(); c, p, errs = make(b, public=True)
+    p.goto(BASE); p.set_input_files("#file", F); p.wait_for_function("() => T && T.name === 'orders.csv'", timeout=30000)
+    p.click("#v-explore"); p.click('#ptabs button[data-t="pane-dash"]')
+    p.wait_for_function("() => document.querySelectorAll('#db-grid .db-card svg').length >= 4", timeout=60000)
+    types = p.evaluate("() => Dash.cards().map(c => c.type)")
+    check("a first dashboard is drafted from the columns", types.count("kpi") >= 2 and "bar" in types and ("line" in types or "area" in types) and "hist" in types, types)
+    kpi = p.inner_text(".db-kpis .db-card >> nth=1 >> .db-kpi")
+    check("the total on a number card is right", abs(num(kpi) - tot) < 1, (kpi, tot))
+
+    # cross-filter: click East in the region bar chart
+    card = p.evaluate("() => Dash.cards().find(c => (c.type === 'bar' || c.type === 'pie') && c.x === 'region').id")
+    bar = p.locator(f'.db-card[data-id="{card}"] svg path[aria-label*="East"]').first
+    if bar.count(): bar.click()
+    else: p.evaluate("id => Dash.crossFilter(id, 'region', 'East')", card)
+    p.wait_for_function("() => Dash.filters().length === 1", timeout=20000); p.wait_for_timeout(600)
+    check("clicking a bar adds a filter chip", "region: East" in p.inner_text("#db-chips") and "60 of 180 rows" in p.inner_text("#db-count"), p.inner_text("#db-chips"))
+    kpi = p.inner_text(".db-kpis .db-card >> nth=1 >> .db-kpi")
+    check("every other card follows the filter", abs(num(kpi) - east) < 1, (kpi, east))
+    p.click("#db-chips .db-chip"); p.wait_for_function("() => Dash.filters().length === 0"); p.wait_for_timeout(400)
+    check("the chip removes the filter", abs(num(p.inner_text(".db-kpis .db-card >> nth=1 >> .db-kpi")) - tot) < 1)
+
+    # a filter box
+    p.select_option("#db-ffield", "channel"); p.select_option("#db-fval", "web"); p.wait_for_function("() => Dash.filters().length === 1")
+    check("a filter box filters the whole dashboard", "90 of 180 rows" in p.inner_text("#db-count"), p.inner_text("#db-count"))
+    p.click("#db-chips .db-chip")
+
+    # the builder
+    n = p.locator("#db-grid .db-card").count()
+    p.click("#db-add"); p.select_option("#db-type", "pie"); p.select_option("#db-x", "channel"); p.select_option("#db-y", "units"); p.select_option("#db-agg", "sum")
+    p.wait_for_function("() => document.querySelector('#db-preview svg')", timeout=20000)
+    p.fill("#db-title", "Units by channel"); p.click("#db-form button[type=submit]")
+    p.wait_for_function("n => document.querySelectorAll('#db-grid .db-card').length === n + 1", arg=n, timeout=20000)
+    check("the builder pins a new chart with its title", "Units by channel" in p.inner_text("#db-grid"))
+    p.click("#db-grid > .db-card:last-child button[title='Remove']")
+    check("a card can be removed", p.locator("#db-grid .db-card").count() == n)
+
+    # leaving
+    with p.expect_download() as dl: p.click("#db-html")
+    html = open(dl.value.path()).read()
+    check("HTML export: a standalone page with the charts' data", "vegaEmbed" in html and '"region"' in html and "orders.csv" in html and html.count('class="card') >= 5, len(html))
+    with p.expect_download() as dl: p.click("#db-png")
+    check("PNG export", os.path.getsize(dl.value.path()) > 20000, os.path.getsize(dl.value.path()))
+
+    # kept in this browser for this table
+    p.reload(); p.set_input_files("#file", F); p.wait_for_function("() => T && T.name === 'orders.csv'", timeout=30000)
+    p.click("#v-explore"); p.click('#ptabs button[data-t="pane-dash"]'); p.wait_for_function("() => Dash.cards().length > 0")
+    got = p.evaluate("() => Dash.cards().map(c => c.type)"); check("the dashboard is remembered for this table", got == types, (got, p.evaluate("() => Object.keys(localStorage).filter(k => k.startsWith('studio-dash'))")))
+    check("no page errors", not errs, errs[:3])
+    b.close()
+import sys; print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

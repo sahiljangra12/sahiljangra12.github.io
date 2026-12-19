@@ -76,10 +76,25 @@ const SQL = (() => {
     extras.set(name, { file: file.name, rows: n, virt });
     return { name, rows: n };
   }
+  /* a file too big to read whole into the page: DuckDB reads it from the disk as needed (the view full_file), and the
+     first rows become the open table */
+  async function bigFile(file, cap = 500000) {
+    const ext = ((file.name || "").match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase();
+    const { m, db, conn } = await init(), virt = `studio_big_${Date.now()}.${ext}`;
+    await db.registerFileHandle(virt, file, m.DuckDBDataProtocol.BROWSER_FILEREADER, true);
+    const opts = ext === "tsv" ? ", delim='\\t'" : "";
+    if (extras.has("full_file")) await dropTable("full_file");
+    await conn.query(`CREATE OR REPLACE VIEW full_file AS SELECT * FROM ${READERS[ext]}('${virt}'${opts})`);
+    const n = Number((await conn.query("SELECT count(*) AS n FROM full_file")).toArray()[0].n);
+    extras.set("full_file", { file: file.name, rows: n, virt, view: true });
+    const r = await run(`SELECT * FROM full_file LIMIT ${cap}`, cap, true);
+    return { columns: r.columns, rows: r.rows, total: n };
+  }
+  const canBig = name => !!READERS[((name || "").match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase()];
   async function dropTable(name) {
     const x = extras.get(name); if (!x) return;
     const { db, conn } = await init();
-    await conn.query(`DROP TABLE IF EXISTS ${q(name)}`); try { await db.dropFile(x.virt); } catch (e) { /* already gone */ }
+    await conn.query(x.view ? `DROP VIEW IF EXISTS ${q(name)}` : `DROP TABLE IF EXISTS ${q(name)}`); try { await db.dropFile(x.virt); } catch (e) { /* already gone */ }
     extras.delete(name);
   }
   const tables = () => [...(T ? [{ name: "data", rows: T.n, file: T.name, main: true }] : []), ...[...extras].map(([name, x]) => ({ name, rows: x.rows, file: x.file }))];
@@ -152,7 +167,7 @@ const SQL = (() => {
       return { tables, table, columns: r.columns, rows: r.rows, total: r.total };
     } finally { try { await conn.query("DETACH studio_file"); } catch (e) { /* not attached */ } try { await db.dropFile(virt); } catch (e) { /* gone */ } }
   }
-  return { attach, run, addFile, dropTable, tables, examples, looksLike, clean, ready, syncTable, LIMIT, quote: q };
+  return { attach, bigFile, canBig, run, addFile, dropTable, tables, examples, looksLike, clean, ready, syncTable, LIMIT, quote: q };
 })();
 
 /* the SQL tab in Explore */

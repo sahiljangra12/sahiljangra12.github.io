@@ -324,12 +324,22 @@ const Readers = (() => {
       notes: [t.tables.length > 1 ? `${t.tables.length} tables in this database; showing ${t.table}.` : `Table ${t.table}.`].concat(t.total > t.rows.length ? [`The first ${t.rows.length.toLocaleString("en-US")} of ${t.total.toLocaleString("en-US")} rows.`] : []) };
   }
   /* ---------- entry point ---------- */
+  const BIG = () => (typeof window !== "undefined" && window.STUDIO_BIG_MB ? window.STUDIO_BIG_MB : 150) * 1048576;   // larger delimited, JSON-lines and Parquet files are read by DuckDB from the disk
   async function read(file, opt = {}) {
+    if ((file.size || 0) > BIG() && typeof SQL !== "undefined" && SQL.canBig(file.name)) {
+      if (opt.status) opt.status("Reading a large file with DuckDB"); else if (typeof status === "function") status(`Reading ${file.name} with DuckDB, without loading it all into memory.`);
+      const r = await SQL.bigFile(file);
+      if (!r.columns.length || !r.rows.length) throw new Error("No table was found in the file.");
+      const mb = Math.round(file.size / 1048576).toLocaleString("en-US");
+      return { columns: r.columns, rows: r.rows, labels: {}, name: file.name, format: `${ext(file.name).toUpperCase()} (large, read by DuckDB)`,
+        notes: r.total > r.rows.length ? [`This ${mb} MB file has ${r.total.toLocaleString("en-US")} rows. The first ${r.rows.length.toLocaleString("en-US")} are open here; in the SQL tab, the whole file is the table full_file.`] : [`Read by DuckDB (${mb} MB). In the SQL tab the file is also the table full_file.`] };
+    }
     let name = file.name || "pasted table", u8 = new Uint8Array(await file.arrayBuffer()); const notes = [];
     if (!u8.length) throw new Error("The file is empty.");
     if (typeof Formats !== "undefined") {                                  // everything else (databases, science, geo, models, archives): formats.js
       const head = String.fromCharCode(...u8.subarray(0, 16));
-      const sniffed = /^SQLite format 3/.test(head) ? "x.sqlite" : /^\x89HDF/.test(head) ? "x.h5" : /^Obj\x01/.test(head) ? "x.avro" : /^ORC/.test(head) ? "x.orc" : /^ARROW1/.test(head) ? "x.arrow" : /^CDF[\x01\x02]/.test(head) ? "x.nc" : /^SIMPLE  =/.test(head) ? "x.fits" : null;
+      const dicm = u8.length > 132 && String.fromCharCode(...u8.subarray(128, 132)) === "DICM";
+      const sniffed = dicm ? "x.dcm" : /^Rar!\x1a\x07/.test(head) ? "x.rar" : /^7z\xbc\xaf/.test(head) ? "x.7z" : /^SQLite format 3/.test(head) ? "x.sqlite" : /^\x89HDF/.test(head) ? "x.h5" : /^Obj\x01/.test(head) ? "x.avro" : /^ORC/.test(head) ? "x.orc" : /^ARROW1/.test(head) ? "x.arrow" : /^CDF[\x01\x02]/.test(head) ? "x.nc" : /^SIMPLE  =/.test(head) ? "x.fits" : null;
       if (Formats.ext(name) === "duckdb" || /^.{8}DUCK/s.test(head)) return duckdbFile(file, u8, opt);
       if (Formats.handles(name) || (sniffed && !SHEETS.has(ext(name)) && !/^(csv|tsv|txt|json|jsonl|ndjson|dta|sav|parquet)$/.test(ext(name)))) {
         const out = await Formats.read(sniffed && !Formats.handles(name) ? new File([u8], name.replace(/(\.[^.]*)?$/, "") + "." + Formats.ext(sniffed)) : file, opt, u8);
