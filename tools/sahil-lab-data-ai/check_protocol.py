@@ -161,6 +161,7 @@ def main():
         errs = []
         p.on("pageerror", lambda e: errs.append(str(e)))
         p.goto(f"http://127.0.0.1:{PORT}/")
+        p.click("#profile-skip")
         p.wait_for_function("() => !!document.querySelector('#file')")
         def compare(T, path, domain, k):
             p.set_input_files("#file", path)
