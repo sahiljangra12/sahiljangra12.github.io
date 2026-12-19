@@ -17,6 +17,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         r.abort()
     page.route("**/*",route)
     page.goto(BASE)
+    page.click("#profile-skip")
     page.set_input_files('#file',dict(name='survey.csv',mimeType='text/csv',buffer=csv.encode()))
     page.wait_for_selector('#viewtabs')
     page.get_by_text("Audit this dataset",exact=True).first.click()

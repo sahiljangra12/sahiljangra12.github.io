@@ -7,6 +7,22 @@ with sync_playwright() as pw:
     page = browser.new_page(has_touch=True, viewport={"width":390, "height":844}, service_workers="block")
     page.route("https://**/*", lambda r: r.abort())
     page.goto(BASE)
+    assert page.is_visible("#profile") and page.locator("#portraits input").count() == 6
+    page.fill("#profile-name", "  Mira  ")
+    page.click("#portraits label:nth-child(3)")
+    page.select_option("#profession", label="Researcher")
+    page.click("#profile-save")
+    page.reload()
+    assert not page.is_visible("#profile")
+    hour = page.evaluate("new Date().getHours()")
+    period = "morning" if hour < 12 else "afternoon" if hour < 18 else "evening"
+    assert page.inner_text(".greet") == f"Good {period}, Mira"
+    page.click("#profile-open")
+    assert page.input_value("#profession") == "Researcher"
+    assert page.is_checked("#portraits label:nth-child(3) input")
+    page.click("#profile-clear")
+    page.reload()
+    assert not page.is_visible("#profile") and "Mira" not in page.inner_text(".greet")
     # The preview charts work locally before a file is opened.
     assert page.locator("#samples .preview").count() == 2
     page.press("#s-sales", "ArrowLeft")
@@ -28,7 +44,26 @@ with sync_playwright() as pw:
     page.set_input_files("#file", {"name":"table.csv","mimeType":"text/csv","buffer":b"city,units,price\nAustin,22,44\nDallas,33,55\nDenver,43,45\nMiami,33,83\n"})
     page.wait_for_selector("#viewtabs")
     assert not page.is_visible("#samples") and not page.is_visible("#paste-btn")
-    page.click("#v-explore")
+    page.select_option(".preview-heading select", label="units")
+    assert page.locator(".bins span").count() == 18
+    page.click(".preview-foot button")
+    assert page.is_visible("#column-detail-1") and "Median" in page.inner_text("#column-detail-1")
+    page.click("#column-detail-1 button")
+    assert page.input_value("#toolform select") == "units"
+    page.click("#run")
+    page.wait_for_selector("#results > *")
+    page.click('[data-t="pane-cols"]')
+    page.fill("#col-search", "UNIT")
+    assert page.locator("#coltable tbody:visible").count() == 1
+    page.fill("#col-search", "unmatched")
+    page.click("#col-empty button")
+    page.select_option("#col-type", "num")
+    assert page.locator("#coltable tbody:visible").count() == 2
+    page.click('[data-t="pane-rows"]')
+    assert page.locator("#rowtable tbody tr").count() == 4
+    page.click('[data-t="projects"]')
+    assert page.is_visible("#pr-add")
+    page.click('[data-t="pane-cols"]')
     assert not page.is_visible("#filebar .exports")
     page.click("#filebar summary")
     assert page.locator("#filebar .exports button:visible").count() == 6
@@ -42,6 +77,17 @@ with sync_playwright() as pw:
             page.click("#split-view")
             assert page.is_visible("#explore") and page.is_visible("#filechat")
             assert page.evaluate("document.querySelector('#filechat').getBoundingClientRect().right <= document.querySelector('#explore').getBoundingClientRect().left")
+            if width == 1440:
+                page.select_option("#col-type", "")
+                page.click("#coltable tbody:first-of-type button")
+                assert page.input_value(".preview-heading select") == "0"
+                page.select_option(".preview-heading select", label="price")
+                assert "price" in page.inner_text(".current-column")
+                before = int(page.get_attribute("#divider", "aria-valuenow"))
+                page.press("#divider", "ArrowRight")
+                assert int(page.get_attribute("#divider", "aria-valuenow")) > before
+                page.press("#divider", "Enter")
+                assert int(page.get_attribute("#divider", "aria-valuenow")) == before
         assert page.evaluate("['.ctools','.sbar','.pane'].every(s=>{const e=document.querySelector(s);return e.scrollWidth<=e.clientWidth+1})"), width
         page.click("#v-explore")
         assert not page.is_visible("#filechat")
@@ -51,5 +97,14 @@ with sync_playwright() as pw:
     page.click("#fc-go")
     page.wait_for_function("document.querySelector('#fc-go').dataset.state === 'send' && document.querySelector('#fc-thread .aitext')")
     assert "4" in page.locator("#fc-thread .aitext").last.inner_text()
+    page.click("#side-open")
+    page.click("#side-new")
+    page.click("#s-sales")
+    page.click("#v-explore")
+    page.click('[data-t="pane-rows"]')
+    page.click("#rows-next")
+    assert page.inner_text("#rowtable tbody tr:first-child th") == "51"
+    page.click("#rows-prev")
+    assert page.inner_text("#rowtable tbody tr:first-child th") == "1"
     browser.close()
     print("Workspace checks passed")

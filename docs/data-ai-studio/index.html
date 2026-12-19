@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/site.css?v=7e9bee61"><link rel="stylesheet" href="assets/studio.css?v=6fcfe53d">
 <script>(function(){var t="dark",s="on",r=document.documentElement;try{t=localStorage.getItem("studio-theme")||"dark";s=localStorage.getItem("studio-side")||"on"}catch(e){}r.dataset.theme=t==="light"?"light":"dark";r.classList.add(s==="off"||!matchMedia("(min-width: 901px)").matches?"ns-off":"ns-on")})()</script>
 <link rel="stylesheet" href="assets/workspace.css?v=9007bfa5"><link rel="stylesheet" href="assets/projects.css?v=6f162b25">
-<link rel="stylesheet" href="assets/home.css?v=412fb6e7"></head><body>
+<link rel="stylesheet" href="assets/home.css?v=412fb6e7"><link rel="stylesheet" href="assets/desk.css?v=226d76ac"></head><body>
 <a class="skip" href="#fc-q">Skip to the question box</a>
 <aside class="navside" id="side" aria-label="Chats">
 <div class="ns-top"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><button class="iconbtn" id="side-close" type="button" aria-label="Close the sidebar" title="Close the sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13M15.5 10l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -25,6 +25,28 @@
 <nav class="ns-list" id="side-list" aria-label="Your chats"></nav>
 <div class="ns-foot"><button class="ns-install ns-mem" id="mem-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.5L12 16.5l-6.5 4V5A1.5 1.5 0 0 1 7 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Memory</span><small id="mem-count"></small></button><button class="ns-install" id="install" type="button" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 17.5v2h14v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Install the app</span></button><p class="ns-install-hint" id="install-hint" hidden>In Safari, tap Share, then Add to Home Screen.</p><p><span id="history-state" role="status">Chats and files are saved in this browser.</span></p><button class="linkish" id="privacy-open" type="button" aria-haspopup="dialog">Privacy &amp; help</button><a href="https://sahiljangra12.github.io/open-data-company/">Open Data Company <svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a><a href="/">Sahil Lab <svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a><a href="https://github.com/sahiljangra12/sahiljangra12.github.io/tree/main/docs/data-ai-studio">Source <svg viewBox="0 0 20 20" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a><p class="ns-copy">© 2026 Sahil Lab</p></div>
 </aside>
+<dialog id="profile" aria-labelledby="profile-title">
+<form id="profile-form">
+  <div class="profile-brand"><span class="dmark" aria-hidden="true"></span>Data AI Studio</div>
+  <h2 id="profile-title">Welcome</h2>
+  <label for="profile-name">What should we call you?</label>
+  <input id="profile-name" placeholder="Your preferred name" autocomplete="nickname" maxlength="36" required>
+  <fieldset><legend>Choose an avatar</legend><div id="portraits"></div></fieldset>
+  <label for="profession">Profession</label>
+  <select id="profession" required>
+    <option value="" disabled>Select your profession</option>
+    <option>Student</option><option>Researcher</option><option>Educator</option>
+    <option>Data analyst</option><option>Data scientist</option><option>Engineer</option>
+    <option>Software developer</option><option>Healthcare professional</option>
+    <option>Business analyst</option><option>Finance professional</option>
+    <option>Product manager</option><option>Designer</option><option>Founder</option>
+    <option>Consultant</option><option>Other</option><option>Prefer not to say</option>
+  </select>
+  <p id="profile-note">Saved only in this browser. Edit anytime from your avatar.</p>
+  <div class="profile-actions"><button type="button" id="profile-clear" hidden>Remove profile</button>
+  <button type="button" id="profile-skip">Skip</button><button id="profile-save" type="submit">Get started</button></div>
+</form>
+</dialog>
 <dialog class="memdlg" id="privacy-dialog" aria-labelledby="privacy-title">
 <form method="dialog" class="memhead"><h2 id="privacy-title">Privacy &amp; help</h2><button class="ghost" aria-label="Close privacy and help">✕</button></form>
 <label class="ns-install"><input type="checkbox" id="keep-history" checked> Save chats and files in this browser</label>
@@ -46,8 +68,9 @@
 <div class="scrim" id="scrim" aria-hidden="true"></div>
 <div class="pane">
 <header class="sbar"><div class="brandrow"><button class="iconbtn" id="side-open" type="button" aria-label="Show or hide the sidebar" aria-controls="side" aria-expanded="true" title="Sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><a class="lablink inbar" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><a class="brand" href="./" aria-label="Data AI Studio"><span class="dmark" aria-hidden="true"></span><span>Data AI <b>Studio</b></span></a><span class="byline"><span class="bysep" aria-hidden="true"></span><a class="bylab" href="/" aria-label="A product of Sahil Lab, home"><span class="lablogo mini" role="img" aria-label="Sahil Lab"></span></a></span></div>
-<div class="viewtabs" id="viewtabs" role="tablist" aria-label="View" hidden><button id="v-chat" role="tab" type="button" aria-selected="true" aria-controls="filechat"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h-1A.5.5 0 0 1 5 15.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Chat</span></button><button id="v-explore" role="tab" type="button" aria-selected="false" aria-controls="explore"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Explore</span></button></div>
-<nav class="slinks" aria-label="Site"><button type="button" class="ghost" id="split-view" hidden aria-pressed="false" aria-controls="filechat explore">Split view</button><button class="theme" id="theme" type="button">Dark</button></nav></header>
+<div class="viewtabs" id="view-switch"><div id="viewtabs" role="tablist" aria-label="View" hidden><button id="v-chat" role="tab" type="button" aria-selected="true" aria-controls="filechat"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h-1A.5.5 0 0 1 5 15.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Chat</span></button><button id="v-explore" role="tab" type="button" aria-selected="false" aria-controls="explore"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Explore</span></button></div>
+<button type="button" id="split-view" hidden aria-pressed="false" aria-controls="filechat explore" aria-label="Split view"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3.5 5h17v14h-17zM12 5v14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Split</span></button></div>
+<nav class="slinks" aria-label="Site"><button class="theme" id="theme" type="button">Dark</button><button id="profile-open" type="button" title="Edit profile" aria-label="Edit profile" aria-haspopup="dialog" aria-controls="profile"></button></nav></header>
 <main>
 <section class="studio" id="filechat" aria-labelledby="fc-h" role="tabpanel">
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -59,7 +82,9 @@
 <div class="savewrap"><button class="ghost" id="fc-save" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="fc-savemenu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Save</span></button><div class="savemenu glass" id="fc-savemenu" role="menu" aria-label="Save" hidden></div></div>
 <button class="ghost" id="fc-clear" type="button" title="Start this file's conversation again" aria-label="Clear this conversation"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button></div>
 </header>
+<details id="device-options"><summary>On-device AI options</summary>
 <div class="fc-device" id="fc-device" hidden><p class="hint" id="fc-device-note"></p><label class="pick">Model <select id="fc-model"></select></label><div class="bar" id="fc-bar" hidden><i></i></div><button class="btn" id="fc-device-go" type="button">Download and turn on</button><button class="linkish" id="fc-device-later" type="button" hidden>Not now</button><div class="ownscore" id="fc-own" hidden></div></div>
+</details>
 <div class="stage">
 <div class="welcome drop" id="drop" aria-label="Drop a file anywhere on this page">
 <div class="studio-signature" aria-hidden="true">
@@ -106,6 +131,7 @@
 <div class="dropveil" aria-hidden="true"><div><span class="dmark big" aria-hidden="true"></span><b>Drop to read it</b><span>File analysis runs on this device</span></div></div>
 </section>
 
+<div id="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Resize chat" aria-controls="filechat" title="Drag or use arrow keys to resize. Double-click to reset."></div>
 <div class="wrap explore" id="explore" role="tabpanel" aria-labelledby="v-explore">
 <div id="docwork" hidden>
 <div class="filebar" id="docbar"></div>
@@ -117,10 +143,35 @@
 </div>
 
 <div id="work" hidden>
-<div class="deeper" id="deeper"><h2>Explore this table</h2><p class="lead">Inspect columns, check data quality or run a statistical test.</p></div>
 <div class="filebar" id="filebar"></div>
-<details id="projects">
-<summary>Research projects · Save and rerun analyses</summary>
+<section id="picture" aria-label="Table overview">
+  <div class="tiles" id="tiles"></div>
+  <details id="worth"></details>
+  <div id="ptabs" role="group" aria-label="Explore table">
+    <button type="button" data-t="pane-cols">Columns</button>
+    <button type="button" data-t="pane-rows">Rows</button>
+    <button type="button" data-t="analyse">Analysis</button>
+    <button type="button" data-t="projects">Projects</button>
+  </div>
+  <div id="pane-cols">
+    <div class="column-tools">
+      <label><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+        <input type="search" id="col-search" aria-label="Find a column" placeholder="Find a column" autocomplete="off"></label>
+      <select id="col-type" aria-label="Filter by column type"></select>
+    </div>
+    <table id="coltable"></table>
+    <p id="col-empty" hidden>No matching columns. <button class="linkish" type="button">Clear filters</button></p>
+  </div>
+  <div id="pane-rows" hidden>
+    <div class="row-pager"><span id="rownote" role="status"></span>
+      <button id="rows-prev" type="button" aria-label="Previous rows">←</button>
+      <button id="rows-next" type="button" aria-label="Next rows">→</button>
+    </div>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Data rows"><table id="rowtable"></table></div>
+  </div>
+</section>
+<section id="projects" hidden>
+<h2>Research projects</h2>
 <p>Choose a saved project to compare this table with its last saved version. Projects store column names, group labels, filenames and the last 10 result sets in this browser. Delete them separately from chats.</p>
 <div class="pr-row">
 <label>Project<select id="pr-list"></select></label>
@@ -143,19 +194,9 @@
 <ol id="pr-steps"></ol>
 <p id="pr-message" role="status"></p>
 <div id="pr-output"></div>
-</details>
-<section id="picture">
-<h2>Table overview</h2>
-<div class="tiles" id="tiles"></div>
-<div id="worth"></div>
-<div class="tabs" id="ptabs"><button type="button" class="on" data-t="cols">Column by column</button><button type="button" data-t="rows">The rows</button></div>
-<div id="pane-cols"><div class="tablewrap"><table id="coltable"></table></div></div>
-<div id="pane-rows" hidden><div class="tablewrap"><table id="rowtable"></table></div><p class="legend" id="rownote"></p></div>
 </section>
-<section id="analyse">
-<h2>Analyse it</h2>
-<p class="lead">Start from a suggestion, or choose a tool and the columns yourself. Each tool picks the test that suits the shape of your data and says why.</p>
-<div class="quick" id="suggest"></div>
+<section id="analyse" hidden>
+<details><summary>Suggested analyses</summary><div class="quick" id="suggest"></div></details>
 <div class="tools" id="tooltabs" role="group" aria-label="Analysis tools"></div>
 <div class="toolform" id="toolform"></div>
 <div id="results" aria-live="polite"></div>
@@ -165,6 +206,6 @@
 </main>
 
 </div>
-<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=fdefbc62"></script><script src="assets/readers.js?v=98fbb958"></script><script src="assets/pyengine.js?v=4d4a2736"></script><script src="assets/analyse.js?v=0ea5aee3"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=6ccb51f8"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=083f0f05"></script><script src="assets/own-model.js?v=5741680c"></script><script src="assets/ocr.js?v=c996ca7e"></script>
-<script src="assets/workspace.js?v=690924cd"></script><script src="assets/projects.js?v=b4343642"></script>
-<script src="assets/home.js?v=6a5415a1"></script></body></html>
+<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=fdefbc62"></script><script src="assets/readers.js?v=98fbb958"></script><script src="assets/pyengine.js?v=4d4a2736"></script><script src="assets/analyse.js?v=c60412d5"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=554f57f3"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=083f0f05"></script><script src="assets/own-model.js?v=5741680c"></script><script src="assets/ocr.js?v=c996ca7e"></script>
+<script src="assets/workspace.js?v=d4272e60"></script><script src="assets/projects.js?v=b4343642"></script>
+<script src="assets/home.js?v=6a5415a1"></script><script src="assets/desk.js?v=7a3cdc3a"></script><script src="assets/profile.js?v=cc72e44c"></script></body></html>

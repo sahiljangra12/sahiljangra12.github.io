@@ -22,6 +22,7 @@ with sync_playwright() as pw:
       chat:{completions:{create:async function*(){yield {choices:[{delta:{content:"A local reply."}}]}}}}
     })}; localStorage.setItem('studio-research','on')""")
     page.goto(BASE)
+    page.click("#profile-skip")
     page.set_default_timeout(6500)
     def ask(q, expected):
         page.fill("#fc-q", q)
@@ -127,6 +128,7 @@ with sync_playwright() as pw:
     context = browser.new_context(service_workers="allow")
     page = context.new_page()
     page.goto(BASE)
+    page.click("#profile-skip")
     page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     context.set_offline(True)
     page.reload()

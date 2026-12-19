@@ -131,7 +131,6 @@ function mini(c) {
 }
 function render(keepChat) {
   $("#work").hidden = false; $("#drop").classList.add("small");
-  const K = { num: "Number", date: "Date", cat: "Category", text: "Text" }, cells = T.n * T.cols.length, miss = T.cols.reduce((s, c) => s + c.missing, 0), count = k => T.cols.filter(c => c.kind === k).length;
   const bar = $("#filebar"); bar.replaceChildren(el("strong", "", T.name), el("span", "", [T.format, T.bytes ? size(T.bytes) : "", T.edited ? "changed in the chat" : "", `read in ${T.ms < 1000 ? Math.round(T.ms) + " ms" : (T.ms / 1000).toFixed(1) + " s"}`].filter(Boolean).join(", ")));
   if (T.sheets && T.sheets.length > 1) { const s = el("select"); s.setAttribute("aria-label", "Sheet"); T.sheets.forEach(n => s.append(new Option(`Sheet: ${n}`, n, false, n === T.sheet))); s.onchange = () => open(T.file, { sheet: s.value }); bar.append(s); }
   const formats = el("details", "table-formats"), toggle = el("summary", "", "Export table"), exp = el("div", "exports");
@@ -144,8 +143,6 @@ function render(keepChat) {
   });
   formats.append(toggle, exp);
   bar.append(formats);
-  $("#tiles").replaceChildren(...[[T.n.toLocaleString("en-US"), "rows"], [T.cols.length, "columns"], [[count("num") && `${count("num")} number`, count("cat") && `${count("cat")} category`, count("date") && `${count("date")} date`, count("text") && `${count("text")} text`].filter(Boolean).join(", "), "what the columns hold"],
-    [cells ? (miss / cells * 100).toFixed(miss / cells < 0.01 && miss ? 2 : 1) + "%" : "0%", "of cells are empty"], ...(T.dup === undefined ? [] : [[T.dup.toLocaleString("en-US"), "repeated rows"]])].map(([a, b]) => { const d = el("div"); d.append(el("strong", String(a).length > 9 ? "long" : "", String(a)), el("span", "", b)); return d; }));
   /* worth a look */
   const w = [...T.notes];
   T.cols.forEach(c => c.notes.forEach(x => w.push(`${c.name}: ${x}`)));
@@ -158,27 +155,7 @@ function render(keepChat) {
   const clash = T.cols.filter(c => c.kind === "cat" && c.p.caseClash).map(c => c.name); if (clash.length) w.push(`The same label appears with different capital letters in ${clash.join(", ")}, so it is counted as separate groups.`);
   if (T.dup) w.push(`${plural(T.dup, "row")} repeat${T.dup === 1 ? "s" : ""} an earlier row exactly.`);
   T.worth = w;
-  const box = $("#worth"); box.replaceChildren(); if (w.length) { box.append(el("h3", "", "Worth a look")); const ul = el("ul", "caveats"); w.forEach(x => ul.append(el("li", "", x))); box.append(ul); }
-  /* one row per column */
-  const tb = $("#coltable"); tb.replaceChildren(); const th = el("tr"); ["Column", "Holds", "Filled", "Distinct", "Shape", "In short"].forEach(h => th.append(el("th", "", h))); const thead = el("thead"); thead.append(th); tb.append(thead);
-  const body = el("tbody");
-  T.cols.forEach(c => {
-    const tr = el("tr"), nm = el("td"), p = c.p, fill = el("td", "num", c.n ? Math.round((c.n - c.missing) / c.n * 100) + "%" : "–"), shape = el("td");
-    nm.append(el("b", "", c.name)); if (c.label) nm.append(el("small", "", c.label));
-    shape.append(mini(c));
-    let brief = "";
-    if (!p.n) brief = "No values";
-    else if (c.kind === "num") brief = `${sig(p.min)} to ${sig(p.max)}, middle value ${sig(p.median)}, average ${sig(p.mean)}`;
-    else if (c.kind === "date") brief = `${dateText(p.min)} to ${dateText(p.max)}`;
-    else brief = p.top.slice(0, 3).map(([k, n]) => `${k.length > 28 ? k.slice(0, 27) + "…" : k} (${n.toLocaleString("en-US")})`).join(", ") + (p.unique > 3 ? `, and ${(p.unique - 3).toLocaleString("en-US")} more` : "");
-    const kind = el("td"); kind.append(el("span", `tag k-${c.kind}`, K[c.kind]));
-    tr.append(nm, kind, fill, el("td", "num", p.n ? p.unique.toLocaleString("en-US") : "–"), shape, el("td", "", brief)); body.append(tr);
-  });
-  tb.append(body);
-  /* first rows */
-  const rt = $("#rowtable"), LIM = 100, h2 = el("tr"); rt.replaceChildren(); T.cols.forEach(c => h2.append(el("th", c.kind === "num" ? "num" : "", c.name))); const rh = el("thead"); rh.append(h2); const rb = el("tbody");
-  for (let i = 0; i < Math.min(LIM, T.n); i++) { const tr = el("tr"); T.cols.forEach(c => { const v = shown(c, i); tr.append(el("td", c.kind === "num" ? "num" : "", typeof v === "number" ? sig(v) : String(v).length > 60 ? String(v).slice(0, 59) + "…" : v)); }); rb.append(tr); }
-  rt.append(rh, rb); $("#rownote").textContent = T.n > LIM ? `The first ${LIM} of ${T.n.toLocaleString("en-US")} rows.` : `All ${plural(T.n, "row")}.`;
+  Desk.show(T, keepChat);
   $("#results").replaceChildren(); buildTools();
   if (typeof FileChat !== "undefined") FileChat.onTable(keepChat);
   if (!keepChat) $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -232,9 +209,11 @@ function complete(list) { const idx = []; for (let i = 0; i < T.n; i++) { let ok
 function groupsOf(y, g, minSize = 2) { const m = new Map(); for (let i = 0; i < T.n; i++) { const k = groupKey(g, i); if (k === null || isNaN(y.v[i])) continue; let a = m.get(k); if (!a) m.set(k, a = []); a.push(y.v[i]); } const all = [...m].map(([name, values]) => ({ name, values })); return { used: all.filter(x => x.values.length >= minSize).sort((a, b) => Stats.median(b.values) - Stats.median(a.values)), dropped: all.filter(x => x.values.length < minSize) }; }
 
 /* ---------- the tools ---------- */
+// An ID may repeat across rows. Keep it selectable but avoid suggesting it as a measure.
+const measure = c => !c.p.idLike && !/(^|[_ ])id($|[_ ])/i.test(c.name);
 const TOOLS = [
   { id: "summary", name: "Summary table", when: "The key figures for each number column, overall or for each group.",
-    fields: () => [{ id: "v", label: "Number columns", type: "multi", from: nums, pre: nums().filter(c => !c.p.idLike).slice(0, 12) }, { id: "g", label: "Split by (optional)", type: "one", from: groupers, optional: true }],
+    fields: () => [{ id: "v", label: "Number columns", type: "multi", from: nums, pre: nums().filter(measure).slice(0, 12) }, { id: "g", label: "Split by (optional)", type: "one", from: groupers, optional: true }],
     run(o) {
       if (!o.v.length) return fail("Pick at least one number column.");
       const rows = [], g = o.g, add = (c, name, vals) => { if (!vals.length) return; const s = Float64Array.from(vals).sort(), q = f => Stats.quantile(s, f); rows.push([c.name, ...(g ? [name] : []), s.length, Stats.mean(s), s.length > 1 ? Stats.sd(s) : NaN, s[0], q(0.25), q(0.5), q(0.75), s[s.length - 1]]); };
@@ -320,7 +299,7 @@ const TOOLS = [
       r.done();
     } },
   { id: "corr", name: "Correlations", when: "Which number columns move together? All pairs at a glance.",
-    fields: () => [{ id: "v", label: "Number columns (up to 14)", type: "multi", from: nums, max: 14, pre: nums().filter(c => c.p.unique > 2 && !c.p.idLike && !c.p.yearLike).slice(0, 10) }],
+    fields: () => [{ id: "v", label: "Number columns (up to 14)", type: "multi", from: nums, max: 14, pre: nums().filter(c => c.p.unique > 2 && measure(c) && !c.p.yearLike).slice(0, 10) }],
     run(o) {
       const v = o.v; if (v.length < 2) return fail("Pick at least two number columns.");
       const m = v.map(() => new Array(v.length).fill(1)), cnt = v.map(() => new Array(v.length).fill(0)), pairs = [];
@@ -404,20 +383,22 @@ const TOOLS = [
 
 function buildTools() {
   const tabs = $("#tooltabs"); tabs.replaceChildren();
-  TOOLS.forEach(t => { const ok = t.fields().every(f => f.optional || f.type === "check" || f.type === "pick" || f.from().length > (f.skip || 0) || (f.type === "multi" && f.from().length)); const b = el("button"); b.type = "button"; b.dataset.id = t.id; b.disabled = !ok; b.append(el("b", "", t.name), el("span", "", ok ? t.when : "This file has no columns of the kind it needs.")); b.onclick = () => pickTool(t.id); tabs.append(b); });
+  TOOLS.forEach(t => { const ok = t.fields().every(f => f.optional || f.type === "check" || f.type === "pick" || f.from().length > (f.skip || 0) || (f.type === "multi" && f.from().length)); const b = el("button"); b.type = "button"; b.dataset.id = t.id; b.disabled = !ok; b.title = ok ? t.when : "No suitable columns in this table"; b.append(el("b", "", t.name), el("span", "", ok ? t.when : "This file has no columns of the kind it needs.")); b.onclick = () => pickTool(t.id); tabs.append(b); });
   /* starting points worked out from the columns */
-  const sug = $("#suggest"); sug.replaceChildren(el("span", "up", "Good first looks")); const N = nums().filter(c => !c.p.idLike && !c.p.yearLike && c.p.unique > 2), G = groupers().filter(c => c.kind === "cat" && c.p.unique <= 8), D = timers();
+  const sug = $("#suggest"); sug.replaceChildren();
+  const N = nums().filter(c => measure(c) && !c.p.yearLike && c.p.unique > 2), G = groupers().filter(c => c.kind === "cat" && c.p.unique <= 8), D = timers();
   const offer = (text, id, pre) => { const b = el("button", "", text); b.type = "button"; b.onclick = () => { pickTool(id, pre); runTool(); }; sug.append(b); };
   if (N.length >= 2) {
     let best = null; const pool = N.slice(0, 9); for (let a = 0; a < pool.length; a++) for (let b = a + 1; b < pool.length; b++) { const idx = complete([pool[a], pool[b]]); if (idx.length < 8) continue; const r = Math.abs(Stats.pearson(Float64Array.from(idx, i => pool[a].v[i]), Float64Array.from(idx, i => pool[b].v[i])).r); if (isFinite(r) && r < 0.999 && (!best || r > best.r)) best = { r, a: pool[a], b: pool[b] }; }
     if (best) offer(`${best.a.name} and ${best.b.name}: do they move together?`, "relation", { y: best.a, x: best.b });
-    offer(`How all ${Math.min(N.length, 10)} number columns relate`, "corr");
+    offer("Compare numeric columns", "corr");
   }
   if (N.length && G.length) offer(`${N[0].name} across ${G[0].name}`, "groups", { y: N[0], g: G[0] });
   if (D.length && N.length) offer(`${N[0].name} over time`, "time", { t: D[0], y: N[0] });
   if (G.length >= 2) offer(`${G[0].name} against ${G[1].name}`, "cross", { a: G[0], b: G[1] });
-  if (N.length) offer("A summary of every number column", "summary");
-  if (sug.children.length === 1) sug.append(el("span", "hint", "Open the Summary or One column tool below to start."));
+  if (N.length) offer("Summarise numeric measures", "summary");
+  sug.parentElement.hidden = !sug.children.length;
+  sug.parentElement.open = false;
   pickTool((TOOLS.find(t => !$(`#tooltabs button[data-id=${t.id}]`).disabled) || TOOLS[0]).id);
 }
 
@@ -471,5 +452,4 @@ function runTool() {
   $("#paste-cancel").onclick = () => showPaste(false);
   box.addEventListener("keydown", e => { if (e.key === "Escape") showPaste(false); });
   $("#paste-go").onclick = () => { const t = $("#paste").value; if (!t.trim()) return status("Paste some rows first.", true); try { const table = Readers.text(t); open({ name: "pasted table", size: t.length }, { table }); } catch (e) { status(e.message || "That text could not be read as a table.", true); } };
-  $("#ptabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; $$("#ptabs button").forEach(x => x.classList.toggle("on", x === b)); $("#pane-cols").hidden = b.dataset.t !== "cols"; $("#pane-rows").hidden = b.dataset.t !== "rows"; };
 })();

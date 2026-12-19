@@ -69,9 +69,11 @@ def setup(c, card):
     c.route("**/model/scorecard.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(card)))
 
 
-def opn(p, path):
+def opn(p, path, offer=True):
     p.set_input_files("#file", path)
     p.wait_for_function("n => document.querySelector('#fc-file').textContent === n && document.querySelector('#filechat').classList.contains('has-file')", arg=os.path.basename(path), timeout=30000)
+    if offer:
+        p.click("#device-options summary")
 
 
 def fask(p, q):
@@ -128,14 +130,14 @@ with sync_playwright() as pw:
     c, p, errs = make(b); setup(c, CARD); p.goto(BASE); opn(p, CSV)
     p.wait_for_selector("#fc-device-later", state="visible", timeout=10000); p.click("#fc-device-later")
     check("own model: 'Not now' hides the offer", p.locator("#fc-device").is_hidden())
-    p.reload(); opn(p, CSV); p.wait_for_timeout(800)
+    p.reload(); opn(p, CSV, offer=False); p.wait_for_timeout(800)
     check("own model: and it stays hidden after a reload", p.locator("#fc-device").is_hidden())
     p.select_option("#fc-brain", "local")
     check("own model: still listed under 'On this device'", p.locator("#fc-device").is_visible() and p.locator("#fc-model option").first.inner_text().startswith("Sahil Lab Data AI") and p.locator("#fc-model option").count() >= 3)
     p.select_option("#fc-brain", "auto"); c.close()
 
     # ---- no published model yet: nothing is offered, and Data AI works as before
-    c, p, errs = make(b); setup(c, {"name": "Sahil Lab Data AI", "models": []}); p.goto(BASE); opn(p, CSV); p.wait_for_timeout(800)
+    c, p, errs = make(b); setup(c, {"name": "Sahil Lab Data AI", "models": []}); p.goto(BASE); opn(p, CSV, offer=False); p.wait_for_timeout(800)
     check("no published model: nothing is offered in Data AI mode", p.locator("#fc-device").is_hidden())
     t = fask(p, "What is the average sales by region?")
     check("no published model: the hosted AI answers", "North" in t.inner_text() and "Sahil Lab Data AI" not in t.inner_text())
@@ -164,7 +166,7 @@ with sync_playwright() as pw:
 
     # ---- a returning visitor: the model saved in the browser turns itself on
     c, p, errs = make(b, public=True); setup(c, CARD); c.add_init_script("window.WEBLLM_STAND_IN.cached = true; window.WEBLLM_STAND_IN.hasModelInCache = async () => true;")
-    p.goto(BASE); opn(p, CSV)
+    p.goto(BASE); opn(p, CSV, offer=False)
     p.wait_for_function("() => window.__engines.length === 1 && LOCAL.ready()", timeout=15000)
     check("public: a model downloaded on an earlier visit turns itself on", p.evaluate("LOCAL.S.model") == CARD["models"][0]["model_id"])
     c.close()

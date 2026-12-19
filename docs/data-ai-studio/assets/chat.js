@@ -1469,6 +1469,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const ownMode = S.brain === "auto" && S.kind === "table" && own.length > 0 && !dismissed && !!L;
     // without the hosted AI there is no model picker; only the offer of Sahil Lab's own model, for a table
     box.hidden = !L || !(ownMode || (DATA_AI_URL && S.brain === "local")); box.classList.toggle("own", ownMode); if (box.hidden) return;
+    if (!ownMode) $("#device-options").open = true;
     const sel = $("#fc-model"), note = $("#fc-device-note"), goB = $("#fc-device-go"), bar = $("#fc-bar"), later = $("#fc-device-later");
     const list = ownMode ? L.MODELS.filter(m => m.own) : !DATA_AI_URL && (!S.kind || S.kind === "none") ? L.MODELS.filter(m => !m.own) : L.MODELS;
     if ([...sel.options].map(o => o.value).join() !== list.map(m => m.id).join()) { const keep = sel.value; sel.replaceChildren(...list.map(m => new Option(`${m.name} (${m.size})`, m.id))); if (list.some(m => m.id === keep)) sel.value = keep; }
@@ -1523,7 +1524,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     $("#fc-chip").dataset.kind = kind;
     $("#fc-icon").innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${ICON[kind]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     $("#fc-file").textContent = name; $("#fc-file").title = name; $("#fc-q").placeholder = kind === "none" ? "Ask a follow-up, or attach a file" : `Ask anything about ${name.length > 40 ? "your " + (kind === "table" ? "table" : kind) : name}`;
-    const vt = $("#viewtabs"); if (vt) { vt.hidden = !(kind === "table" || kind === "document"); const ex = $("#v-explore"); if (ex) ex.lastChild.textContent = kind === "document" ? "Document" : "Explore"; }
+    const vt = $("#viewtabs"); if (vt) { vt.hidden = !(kind === "table" || kind === "document"); const ex = $("#v-explore"); if (ex) ex.lastChild.textContent = kind === "document" ? "Document" : "Explore"; ex.setAttribute("aria-label", ex.lastChild.textContent); }
     const py = $("#fc-py"); if (py && kind !== "table") py.hidden = true;
   }
   function warmPython() {                                                // fetch the Python engine while the visitor reads, so the first analysis is quick
@@ -1549,10 +1550,13 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (kind === "document" && S.doc.picture) { const im = el("img", "thumb"); im.src = S.doc.picture.url; im.alt = `The picture ${name}`; w.b.append(im); }
     const hello = !DATA_AI_URL && kind === "image" ? "I found no text in this picture to read. Attach a clearer photo, a scan with text, or a spreadsheet." : kind === "document" && S.doc.picture ? `I read the text in **${name}** on this device${S.doc.picture.languages && S.doc.picture.languages.length > 1 ? ` (in ${S.doc.picture.languages.join(" and ")})` : ""}: ${S.doc.words.toLocaleString("en-US")} words, about ${S.doc.picture.confidence}% sure of them. Ask about it, see all of it, or save it.${S.doc.picture.table ? " It looks like a table, too: I can turn it into data you can analyse." : ""}` : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." : "Ask me anything about it: a summary, what it says on a topic, the numbers it reports."}`
       : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
-      : `I have read **${name}**: ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. Ask in plain words or with the microphone. Ask for a total, a comparison, a trend or a chart. Use Explore to inspect the table and save results.`;
+      : "**Dataset ready**";
     const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);
-    if (!DATA_AI_URL && kind==="table") chips(w.b,T.n>=40?["Run a full analysis","Audit this dataset"]:["Audit this dataset"]);
-    if (kind === "table" && T.worth && T.worth.length) { const box = el("div", "noticed"); box.append(el("b", "", "What I noticed")); const ul = el("ul"); T.worth.slice(0, 3).forEach(x => ul.append(el("li", "", x.length > 230 ? x.slice(0, 228) + "…" : x))); box.append(ul); w.b.append(box); }
+    if (kind === "table") {
+      w.b.classList.add("dataset-start");
+      Desk.preview(w.b, T);
+      if (!DATA_AI_URL) chips(w.b,T.n>=40?["Run a full analysis","Audit this dataset"]:["Audit this dataset"]);
+    }
     if (DATA_AI_URL && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
     header(); badge(); deviceBox();
     if (kind === "document" && S.doc.picture) pictureTools(w.b);
@@ -1600,7 +1604,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (m.classList.contains("user")) { html += `<h2>${esc(m.textContent.trim())}</h2>`; continue; }
       const live = m.querySelector(".bubble"), copy = live.cloneNode(true), figs = [...live.querySelectorAll(".fig")], cf = [...copy.querySelectorAll(".fig")];
       for (let i = 0; i < figs.length; i++) { try { const im = document.createElement("img"); im.src = await dataUrl(await chartFile(figs[i], "png")); im.width = Math.min(620, Math.round(figs[i].getBoundingClientRect().width)); cf[i].replaceWith(im); } catch (e) { cf[i].remove(); } }
-      copy.querySelectorAll("button,.saves,.quick,.thinking,.tip,.chartleg,summary,.md-code-bar,.katex-mathml,img.thumb,.changed").forEach(n => n.remove());
+      copy.querySelectorAll(".data-preview,button,.saves,.quick,.thinking,.tip,.chartleg,summary,.md-code-bar,.katex-mathml,img.thumb,.changed").forEach(n => n.remove());
       copy.querySelectorAll("details").forEach(d => { const div = document.createElement("div"); div.innerHTML = "<h3>How this was worked out</h3>"; div.append(...d.childNodes); d.replaceWith(div); });
       html += copy.innerHTML;
     }
@@ -1681,7 +1685,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   (function wireViews() {
     [["#v-chat", "chat"], ["#v-explore", "explore"]].forEach(([id, k]) => { const b = $(id); if (b) b.onclick = () => view(k); });
-    const vt = $("#viewtabs"); if (vt) vt.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const next = document.documentElement.dataset.view === "explore" ? "chat" : "explore"; view(next); $(next === "chat" ? "#v-chat" : "#v-explore").focus(); e.preventDefault(); } });
+    const vt = $("#viewtabs"); if (vt) vt.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const next = document.documentElement.dataset.view === "explore" ? "chat" : "explore"; const tab = $(next === "chat" ? "#v-chat" : "#v-explore"); tab.click(); tab.focus(); e.preventDefault(); } });
     view("chat");
   })();
   return { view, isDocument, isImage, openDocument, openImage, onTable, reset, fresh, restore, search, readDocument, builtinTable, TOOLS, brief, S, ask, reportMarkdown };

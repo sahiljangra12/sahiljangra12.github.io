@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     c.route("**/*", lambda r: r.continue_() if r.request.url.startswith(BASE) or r.request.url.startswith("blob:") or r.request.url.startswith("data:") else (outside.append(r.request.url), r.abort()))
     p = c.new_page(); p.set_default_timeout(120000)
     p.on("pageerror", lambda e: errs.append(str(e)))
-    p.goto(BASE)
+    p.goto(BASE); p.click("#profile-skip")
     p.wait_for_function("() => !!document.querySelector('#file') && typeof OCR !== 'undefined'")
 
     def opened(path):
@@ -124,7 +124,7 @@ with sync_playwright() as pw:
     c2 = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", locale="hi-IN")
     c2.route("**/*", lambda r: r.continue_() if r.request.url.startswith((BASE, "blob:", "data:")) else (outside.append(r.request.url), r.abort()))
     p = c2.new_page(); p.set_default_timeout(120000); p.on("pageerror", lambda e: errs.append(str(e)))
-    p.goto(BASE); p.wait_for_function("() => !!document.querySelector('#file') && typeof OCR !== 'undefined'")
+    p.goto(BASE); p.click("#profile-skip"); p.wait_for_function("() => !!document.querySelector('#file') && typeof OCR !== 'undefined'")
     check("languages: a Hindi browser reads English and Hindi by default", p.evaluate("OCR.defaults()") == "eng+hin", p.evaluate("OCR.defaults()"))
     hello = opened(HINDI)
     check("languages: the greeting says which languages were read", "English and Hindi" in hello, hello)
