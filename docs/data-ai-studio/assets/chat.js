@@ -1614,7 +1614,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
       if (taught.length && how !== "none") res.text += `\n\n_Read ${taught.map(([w, c]) => `"${w}" as **${c}**`).join(" and ")}, as you taught me._`;
       text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); if (res.cloudAsk) text.append(cloudChoice(said)); if (res.cloudAsk && S.kind === "table") teachBox(text, said);
-      else if (S.kind === "table" && how === "builtin" && !taught.length && !study) teachBox(text, said, true);   // answered, but a word may have been missed linkCites(text, used.papers); if (res.after) text.append(res.after);
+      else if (S.kind === "table" && how === "builtin" && !taught.length && !study) teachBox(text, said, true);   /* answered, but a word may have been missed */
+      linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (how === "hosted" && used.reads.length) { try { const fc = checkFigures(text, used, question); if (fc) text.after(fc); } catch (e) { console.warn("figure check", e); } }
       if (note.startsWith("Cloud analysis unavailable") && how==="builtin") how="fallback";
       if (note) ai.b.prepend(el("p", "ainote", note));
