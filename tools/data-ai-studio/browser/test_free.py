@@ -59,6 +59,34 @@ with sync_playwright() as pw:
     ask("mean of 12, 18, 30", "20")
     ask("Write a sonnet", "Research")
     assert not outside, outside
+    calls = []
+    def cloud(r):
+        calls.append(r.request.method)
+        if r.request.method == "GET":
+            payload = dict(ok=True, ai=True, site_search=True, model="claude-test",
+                           left=dict(day=1, month=1 if len(calls)==1 else 0))
+        else:
+            body = r.request.post_data_json
+            assert set(body)=={"mode","site","about","question"} and body["mode"]=="site"
+            assert body["question"]=="Write a sonnet" and "private note" not in str(body)
+            payload = dict(ok=True, text="A cloud reply.")
+        r.fulfill(json=payload, headers={"access-control-allow-origin":"*"})
+    page.route("https://open-data-ai.netlify.app/api/data-ai", cloud)
+    def enable_cloud():
+        page.click("#side-open")
+        page.click("#privacy-open")
+        page.check("#cloud-help")
+        page.keyboard.press("Escape")
+        page.click("#side-close")
+        page.wait_for_selector("#side", state="hidden")
+    enable_cloud()
+    ask("what is a bayes rule", "posterior")
+    assert not calls
+    ask("Write a sonnet", "A cloud reply")
+    ask("Write a sonnet", "unavailable")
+    assert calls == ["GET","POST","GET"], calls
+    page.reload()
+    assert not page.is_checked("#cloud-help")
     page.click("#m-research")
     ask("Baltimore", "Maryland")
     assert len(outside)==2 and page.get_attribute("#m-research","aria-pressed")=="false", outside
@@ -81,7 +109,9 @@ with sync_playwright() as pw:
     ask("what is a bayes rule", "60%")
     ask("Explain Bayes’s theorem", "posterior")
     ask("What is linear regression?", "Regression")
+    enable_cloud()
     ask("What is a hidden Markov model?", "Research")
+    assert calls == ["GET","POST","GET"]
     ask("How many rows are there?", "4 rows")
     ask("What is the average of units?", "38.5")
     page.set_input_files("#file", {"name":"runs.csv","mimeType":"text/csv","buffer":b"experiment,run\n2,1\n3,2\n4,3\n5,4\n"})

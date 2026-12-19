@@ -935,7 +935,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
   const hostedNote = (used, picture) => (used.provider ? used.provider + " · " : "") + (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "The AI used the Python code below to analyse your data in this browser. Check the figures that matter." : "Written by an AI model from what it read in your file (listed below). Check the figures that matter.");
-  const HOW_NOTE = { study:"Computed on this device · Review assumptions before use", instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
+  const HOW_NOTE = { cloud:"Cloud AI · Only this question was sent. Check important facts.", study:"Computed on this device · Review assumptions before use", instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
     if (kind === "none") return { none: true };
     const BIG = 60e6, f = kind === "document" ? S.doc.file : kind === "image" ? S.img.file : T.file;
@@ -1087,8 +1087,36 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     try{return await bounded(task,30000,ctrl.signal,()=>ctrl.abort())}
     finally{active=false}
   }
+  // The site route is budgeted and cannot fail over to a separately keyed provider.
+  // Keep the full file agent disabled. No history, memory, file metadata or tool calls.
+  let cloudUntil = 0;
+  async function cloudAnswer(question, signal) {
+    const url = "https://open-data-ai.netlify.app/api/data-ai";
+    const request = new AbortController();
+    const cancel = () => request.abort();
+    if (signal.aborted) throw stopped();
+    signal.addEventListener("abort",cancel,{once:true});
+    const timer = setTimeout(cancel,15000);
+    const opts = {signal:request.signal, credentials:"omit", referrerPolicy:"no-referrer", redirect:"error", cache:"no-store"};
+    try {
+      const status = await fetch(url,opts);
+      if (!status.ok) return null;
+      const info = await status.json();
+      const available = v => Number.isFinite(v) && v > 0 && v <= 1;
+      if (!info.ok || !info.ai || !info.site_search || !/^claude-/.test(info.model) ||
+          !available(info.left?.day) || !available(info.left?.month) || request.signal.aborted) return null;
+      const reply = await fetch(url,{...opts,method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({mode:"site",site:"Data AI Studio",about:"General questions and statistical concepts. No file or previous messages are available.",question})});
+      if (!reply.ok) return null;
+      const result = await reply.json();
+      return result.ok && typeof result.text === "string" ? result.text.trim() : null;
+    } catch { return null; }
+    finally { clearTimeout(timer); signal.removeEventListener("abort",cancel); }
+  }
+
   async function freeChat(question, used, say, live) {
     const ctrl = AI.stop = new AbortController(), signal = ctrl.signal;
+    const onlineSearch = S.research;
     const lookup = /^(?:wikipedia|wiki)\s*:\s*(.+)/i.exec(question);
     if (S.research) {
       const topic = (lookup ? lookup[1] : question).replace(/^(?:what is|who is|who was|tell me about|explain)\s+/i,"").replace(/\?+$/,"").trim();
@@ -1140,7 +1168,19 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const answer=await nativeReply(question,signal);
       if(answer)return {how:"general",text:answer};
     }catch{if(signal.aborted)throw stopped()}
-    return {how:"none",text:"I couldn’t verify an answer locally. For a factual question, tap **Research** and ask again. For an analysis, attach your table and tell me what you want to predict or compare.",
+    if (!onlineSearch && S.kind === "none" && $("#cloud-help")?.checked) {
+      if (signal.aborted) throw stopped();
+      if (question.length > 300) return {how:"none",text:"I couldn’t answer locally. Shorten the question to 300 characters for cloud help."};
+      if (navigator.onLine && Date.now() >= cloudUntil) {
+        say("Checking cloud availability.");
+        const answer = await cloudAnswer(question,signal);
+        if (signal.aborted) throw stopped();
+        if (answer) return {how:"cloud",text:answer};
+        cloudUntil = Date.now()+60000;
+      }
+      return {how:"none",text:"Cloud help is unavailable right now. Local analysis still works. Try Research for a factual lookup or ask again in a minute."};
+    }
+    return {how:"none",text:"I couldn’t verify an answer locally. For short questions, enable **Cloud help** in Privacy & help. For a factual question, tap **Research** and ask again. For an analysis, attach your table and tell me what you want to predict or compare.",
       next:["What is machine learning?","15% of 240","Why is the sky blue?"]};
   }
 
@@ -1432,10 +1472,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const sel = $("#fc-brain"), privacy = $(".composer-note"), cloudNotice = privacy.textContent;
     const disclosure = () => {
       if (!DATA_AI_URL) {
-        privacy.textContent = S.research ? "Next question goes online to Wikipedia or OpenAlex. File analysis stays local." : cloudNotice;
+        privacy.textContent = S.research ? "Next question goes online to Wikipedia or OpenAlex. File analysis stays local." : $("#cloud-help")?.checked ? "Cloud help on · Unanswered questions up to 300 characters may go online in file-free chats." : cloudNotice;
         return;
       }
       privacy.textContent = S.brain === "auto" ? cloudNotice : "Local answers · Your file and questions stay on this device."; };
+    const cloud = $("#cloud-help");
+    if (cloud && !DATA_AI_URL) {
+      cloud.checked = false;
+      cloud.onchange = () => { if (!cloud.checked && S.busy && S.kind === "none") AI.stop?.abort(); disclosure(); };
+    } else if (cloud) cloud.closest("label").hidden = true;
     if (!DATA_AI_URL) sel.closest("label").remove();
     else sel.closest("label").hidden=false;
     sel.value = S.brain; disclosure(); sel.onchange = () => { S.brain = sel.value; disclosure(); try { localStorage.setItem("filechat-brain", S.brain); } catch (e) { /* not kept */ } badge(); deviceBox(); const py = $("#fc-py"); if (py && S.brain !== "auto") py.hidden = true; else if (S.kind === "table") serviceCan().then(on => { if (on) warmPython(); }); };
