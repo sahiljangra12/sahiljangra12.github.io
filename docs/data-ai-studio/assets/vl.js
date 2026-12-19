@@ -10,7 +10,10 @@ const VL = (() => {
   let lib = null;
   const live = new Map();                                               // host -> { spec(), view, w }
   const load = () => lib || (lib = import("../vendor/vega/vega.min.mjs").catch(e => { lib = null; throw e; }));
-  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let palette = null;                                                  // set while drawing for print (report.js): fixed light colours and the report's font
+  const css = n => (palette && n in palette ? palette[n] : getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+  const PRINT = { "--body": "New Computer Modern", "--ink": "#111114", "--ink2": "#3d3d44", "--ink3": "#5c5c64", "--grid": "#e4e4e8", "--line": "#dcdce0", "--line2": "#a9a9b0", "--bg": "#ffffff",
+    "--s1": "#2f6fdd", "--s2": "#d9822b", "--s3": "#24a36b", "--s4": "#d64545", "--s5": "#7d5ce0", "--s6": "#1d9bbf", "--s7": "#c4589a", "--s8": "#6b7280" };
 
   function theme() {
     const font = (css("--body") || "Inter, system-ui, sans-serif").replace(/"/g, "'"), ink = css("--ink"), ink2 = css("--ink2"), ink3 = css("--ink3"), grid = css("--grid") || css("--line"), line2 = css("--line2");
@@ -142,6 +145,22 @@ const VL = (() => {
 
   const base = { line: Charts.line, bars: Charts.bars, hist: Charts.hist, scatter: Charts.scatter };
   for (const k of Object.keys(base)) Charts[k] = (host, o) => { const out = base[k](host, o); queue(host, k, o); return out; };
+  /* a chart again, for a printed page: white, the report's font, at a set width; returns SVG text, or null */
+  let printFont = null;
+  const fontFor = () => printFont || (printFont = Promise.all([["NewCM10-Regular.otf", "normal"], ["NewCM10-Bold.otf", "bold"]].map(([f, w]) =>
+    new FontFace("New Computer Modern", `url(${new URL("vendor/typst/fonts/" + f, document.baseURI).href})`, { weight: w }).load().then(ff => document.fonts.add(ff)))).catch(() => null));   // so the chart is laid out with the font the PDF uses
+  async function printSVG(host, width = 620) {
+    const x = live.get(host); if (!x || !SPEC[x.kind]) return null;
+    const v = await load(); await fontFor(); palette = PRINT;
+    try {
+      const made = SPEC[x.kind](x.o, width); if (!made) return null;
+      const { note, ...spec } = made, box = el("div"), t = theme();
+      t.axis.labelFontSize = 10; t.axis.titleFontSize = 10; t.legend.labelFontSize = 10; t.axisBand.labelFontSize = 10; t.padding = { top: 6, right: 10, bottom: 4, left: x.kind === "bars" ? 34 : 12 };
+      const full = { $schema: "https://vega.github.io/schema/vega-lite/v6.json", width, autosize: { type: "fit-x", contains: "padding" }, config: t, ...spec, ...(spec.height && typeof spec.height === "number" ? { height: Math.round(Math.min(spec.height, width * 0.5)) } : {}) };
+      const r = await v.embed(box, full, { actions: false, renderer: "svg", tooltip: false, mode: "vega-lite" });
+      const svg = await r.view.toSVG(); r.finalize(); return svg;
+    } finally { palette = null; }
+  }
   const idle = () => Promise.all([...live.values()].map(() => load().catch(() => null))).then(() => new Promise(r => setTimeout(r, 30)));
-  return { load, theme, live, idle, specs: SPEC };
+  return { load, theme, live, idle, specs: SPEC, printSVG };
 })();

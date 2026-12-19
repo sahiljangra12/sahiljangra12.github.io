@@ -1634,7 +1634,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (S.kind === "table") { menu.append(el("p", "", T.edited ? "Your table, as changed in this chat" : "Your table")); const SUB = { csv: "Opens anywhere", xlsx: "Excel workbook", ods: "For LibreOffice", tsv: "Plain text, tabs", json: "For code and web apps", dta: "Stata data file" }; EXPORTS.forEach(([k, t]) => menu.append(item(t, SUB[k] || "", () => exportAs(k)))); }
     menu.append(el("p", "", "This conversation"));
     const none = !S.log.length;
-    [["PDF", "Print or save as PDF", reportPrint], ["Word", "Editable report with charts", reportWord], ["Markdown", "Text, with the Python code", () => saveBlob(new Blob([reportMarkdown()], { type: "text/markdown" }), `${base()}-report.md`)]].forEach(([t, sub, go]) => { const b = item(t, none ? "Ask a question first" : sub, go); b.disabled = none; menu.append(b); });
+    [["Report", "Typeset PDF, like a LaTeX paper", () => Report.open()], ["PDF", "Print or save as PDF", reportPrint], ["Word", "Editable report with charts", reportWord], ["Markdown", "Text, with the Python code", () => saveBlob(new Blob([reportMarkdown()], { type: "text/markdown" }), `${base()}-report.md`)]].forEach(([t, sub, go]) => { const open = t === "Report" && S.kind === "table", b = item(t, none && !open ? "Ask a question first" : sub, go); b.disabled = none && !open; menu.append(b); });
     menu.hidden = false; btn.setAttribute("aria-expanded", "true");
   }
   async function openDocument(file) {
@@ -1699,5 +1699,5 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const vt = $("#viewtabs"); if (vt) vt.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const next = document.documentElement.dataset.view === "explore" ? "chat" : "explore"; const tab = $(next === "chat" ? "#v-chat" : "#v-explore"); tab.click(); tab.focus(); e.preventDefault(); } });
     view("chat");
   })();
-  return { view, isDocument, isImage, openDocument, openImage, onTable, reset, fresh, restore, search, readDocument, builtinTable, TOOLS, brief, S, ask, reportMarkdown };
+  return { view, isDocument, isImage, openDocument, openImage, onTable, reset, fresh, restore, search, readDocument, builtinTable, TOOLS, brief, S, ask, reportMarkdown, chartFile, fileName };
 })();
