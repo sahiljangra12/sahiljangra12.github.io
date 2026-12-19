@@ -10,7 +10,7 @@ FX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 TABLES = {
     "arr.npy": (["value_0"], 30), "arrs.npz": (["value"], 10), "bank.ofx": (["trnamt", "name"], 3), "cal.ics": (["summary", "dtstart"], 2),
     "calls.vcf": (["chrom", "pos", "ref", "alt"], 2), "cap.pcap": (["source", "destination", "protocol"], 3), "catalog.xml": (["title", "price"], 6),
-    "cells.h5ad": (["cell_type"], 30), "cities.rds": (["city", "pop", "big"], 3), "cities8.xpt": (["city", "population", "rate"], 3), "people.bson": (["name", "age", "address.city"], 3), "readings.cbor": (["sensor", "value", "ok"], 3), "scan.dcm": (["tag", "name", "value"], 5), "cloud.laz": (["x", "y", "z", "intensity"], 200), "bundle.7z": (["city", "sales"], 20), "cities.xpt": (["city", "pop", "rate"], 3), "config.toml": (["name", "port"], 2),
+    "cells.h5ad": (["cell_type"], 30), "cities.rds": (["city", "pop", "big"], 3), "cities8.xpt": (["city", "population", "rate"], 3), "people.bson": (["name", "age", "address.city"], 3), "readings.cbor": (["sensor", "value", "ok"], 3), "scan.dcm": (["tag", "name", "value"], 5), "cloud.laz": (["x", "y", "z", "intensity"], 200), "bundle.7z": (["city", "sales"], 20), "access.accdb": (["A", "B", "C"], 2), "access.mdb": (["A", "B"], 1), "cities.xpt": (["city", "pop", "rate"], 3), "config.toml": (["name", "port"], 2),
     "data.mat": (["value_0"], 12), "dem.tif": (["x", "y", "band_1"], 600), "dump.sql": (["id", "name", "age"], 3), "feed.rss": (["title", "link"], 3),
     "frame.pkl": (["city", "sales"], 20), "frame.joblib": (["city", "sales"], 20), "genes.gtf": (["seqid", "start", "end"], 2), "grid.asc": (["band_1"], 6),
     "lab.h5": (["pressure", "temp"], 50), "m.mtx": (["row", "column", "value"], 14), "mini.pdb": (["chain", "residue"], 3), "model.joblib": (["name", "value"], 3),
@@ -63,7 +63,7 @@ with sync_playwright() as pw:
 
     # formats a browser cannot open say how to get the data out
     tmp = os.path.join(os.environ.get("TMPDIR", "/tmp"), "fmt-test"); os.makedirs(tmp, exist_ok=True)
-    for ext, word in [("accdb", "Export"), ("tflite", "ONNX"), ("jmp", "Export")]:
+    for ext, word in [("wf1", "Export"), ("tflite", "ONNX"), ("jmp", "Export")]:
         f = os.path.join(tmp, "x." + ext); open(f, "wb").write(b"\x00\x01binary\x00" * 50)
         p.evaluate("() => { T = null; }")
         p.set_input_files("#file", f)

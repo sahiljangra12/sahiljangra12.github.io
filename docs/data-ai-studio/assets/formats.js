@@ -13,8 +13,6 @@ const Formats = (() => {
   const MEDIA = /^(wav|mp3|flac|ogg|oga|m4a|aac|opus|weba|mp4|m4v|mov|webm|mkv|avi)$/;
   /* formats a browser cannot open, and how to get the data out of them */
   const NO = {
-    mdb: "Microsoft Access databases cannot be read in a browser. In Access, choose External Data → Export → Excel or Text File for each table, then open that file here.",
-    accdb: "Microsoft Access databases cannot be read in a browser. In Access, choose External Data → Export → Excel or Text File for each table, then open that file here.",
     bak: "A SQL Server backup has to be restored in SQL Server first. Export the tables as CSV (or a .sql script of INSERT statements) and open those.",
     gdb: "A File Geodatabase is a folder. Zip the whole .gdb folder and open the zip.",
     zarr: "A Zarr store is a folder. Convert it to NetCDF (in Python: xarray.open_zarr(path).to_netcdf('data.nc')) and open that.",
@@ -33,7 +31,7 @@ const Formats = (() => {
     cpg: "A .cpg file only names a shapefile's text encoding. Zip it with the .shp, .shx and .dbf and open the zip.",
   };
   const ARCH = /^(rar|7z|cab|iso|lha|lzh|arj|cpio|xar|ar|deb|rpm)$/;              // archives unpacked here by libarchive (WebAssembly)
-  const handles = name => PY.has(ext(name)) || MEDIA.test(ext(name)) || ARCH.test(ext(name)) || ext(name) === "laz" || !!NO[ext(name)];
+  const handles = name => PY.has(ext(name)) || MEDIA.test(ext(name)) || ARCH.test(ext(name)) || /^(laz|mdb|accdb|accde|mde)$/.test(ext(name)) || !!NO[ext(name)];
   const DATA = /\.(csv|tsv|tab|txt|dat|psv|xlsx?|xlsm|xlsb|ods|json|jsonl|ndjson|parquet|sav|zsav|dta|sas7bdat|xpt|rds|rda|rdata|feather|arrow|orc|avro|sqlite3?|db|duckdb|h5|hdf5|h5ad|nc|nc4|gpkg|geojson|shp|kml|gpx|fgb|tif|tiff|fits|fasta|fa|fastq|fq|vcf|bam|bed|gff|gtf|xml|yaml|yml|toml|pkl|pickle|joblib|npy|npz|mat|zip|gz|tar|tgz)$/i;
   /* an archive this page unpacks itself: list what is inside, open the data file (the largest, or the one chosen) */
   async function unarchive(file, opt, status) {
@@ -50,6 +48,18 @@ const Formats = (() => {
     const out = await Readers.read(named, { status });
     return Object.assign(out, { name: file.name, format: `${out.format || named.name} in ${ext(file.name).toUpperCase()} archive`, notes: [`Opened ${pick.path} from the archive${pool.length > 1 ? `; ${pool.length} data files are inside` : ""}.`].concat(out.notes || []),
       sheets: pool.length > 1 ? pool.map(e => e.path) : out.sheets, sheet: pool.length > 1 ? pick.path : out.sheet });
+  }
+  /* a Microsoft Access database (.mdb, .accdb), read here by mdb-reader: each table is a table */
+  async function access(file, opt, status) {
+    status("Reading the Access database");
+    const { MDBReader, Buffer } = await import("../vendor/mdb/mdb.min.mjs");
+    let db; try { db = new MDBReader(Buffer.from(await file.arrayBuffer())); } catch (e) { throw new Error(/password|encrypt/i.test(e.message || "") ? "This Access database is protected with a password, so it cannot be opened here." : "This Access database could not be read. It may be damaged, or saved by a version this reader does not know."); }
+    const names = db.getTableNames(); if (!names.length) throw new Error("This Access database holds no tables.");
+    const sized = names.map(n => { try { return [n, db.getTable(n).rowCount]; } catch (e) { return [n, 0]; } }).sort((a, b) => (b[1] > 0) - (a[1] > 0) || a[0].localeCompare(b[0]));
+    const pick = names.includes(opt.sheet) ? opt.sheet : sized[0][0], t = db.getTable(pick), cols = t.getColumnNames(), total = t.rowCount, cap = 500000;
+    const data = t.getData({ rowLimit: cap }), cell = v => (v === null || v === undefined ? null : v instanceof Date ? v : typeof v === "bigint" ? Number(v) : typeof v === "boolean" ? v : typeof v === "object" ? (v.byteLength !== undefined ? `(${v.byteLength} bytes)` : JSON.stringify(v)) : typeof v === "string" && /^-?\d+\.\d+$/.test(v) && v.length < 20 ? +v : v);
+    return { columns: cols, rows: data.map(r => cols.map(c => cell(r[c]))), format: "Access database", labels: {}, name: file.name, sheets: names.length > 1 ? sized.map(x => x[0]) : undefined, sheet: pick,
+      notes: [names.length > 1 ? `${names.length} tables in this database; showing ${pick}.` : `Table ${pick}.`].concat(total > cap ? [`The first ${cap.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} rows.`] : []) };
   }
   /* a LAZ point cloud: decoded here (laz-perf, WebAssembly, through loaders.gl) */
   async function laz(file, status) {
@@ -97,6 +107,7 @@ const Formats = (() => {
     if (MEDIA.test(e)) return media(file, e);
     if (ARCH.test(e)) return unarchive(file, opt, status);
     if (e === "laz") return laz(file, status);
+    if (/^(mdb|accdb|accde|mde)$/.test(e)) return access(file, opt, status);
     const bytes = u8 ? u8.slice().buffer : await file.arrayBuffer();
     const r = await worker(file.name, bytes, opt.sheet, status);
     if (!r.ok) throw new Error(r.error || "The file could not be read.");

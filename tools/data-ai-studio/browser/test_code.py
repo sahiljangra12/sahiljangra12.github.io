@@ -47,6 +47,11 @@ with sync_playwright() as pw:
     z = re.search(r"units \|\s+(-?[\d.]+)", e.inner_text())
     check("logit on a 0/1 outcome", "Logistic regression" in e.inner_text() and "Pseudo R2" in e.inner_text() and z and float(z.group(1)) > 0, e.inner_text()[:200])
 
+    # panel models: fixed effects must equal least squares with a dummy for every group
+    D = np.column_stack([units, price] + [(region == g).astype(float) for g in ["East", "North", "West"]]); bfe = np.linalg.lstsq(D, revenue, rcond=None)[0]
+    e = run(p, "encode region, generate(rid)\nxtset rid\nxtreg revenue units price, fe\nareg revenue units price, absorb(region)\nreghdfe revenue units price, absorb(region) vce(cluster region)\ndrop rid")
+    out = e.inner_text(); got = [float(x) for x in re.findall(r"units \|\s+(-?[\d.]+)", out)]
+    check("xtreg fe, areg and reghdfe give the within estimate", len(got) == 3 and all(abs(x - bfe[0]) < 1e-4 * max(1, abs(bfe[0])) for x in got) and "Fixed-effects (within) regression" in out and "sigma_u" in out and "Absorbed degrees of freedom" in out, (got, bfe[0]))
     e = run(p, "df.groupby('region')['revenue'].mean().round(2)", "python")
     got = e.inner_text()
     check("Python: pandas on the table as df", str(round(revenue[region == "East"].mean(), 2)) in got, got[:200])

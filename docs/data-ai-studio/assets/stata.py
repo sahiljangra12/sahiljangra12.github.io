@@ -3,7 +3,8 @@
 Loaded by py-worker.js after engine.py, as a module of its own that is handed engine.py's NS (the table is NS["df"]),
 STATE, _finger and _tidy. stata_run(text) runs
 one or more commands and returns JSON: {"out": text in Stata's layout, "graphs": [...], "table_changed": {...} or absent}.
-It understands the everyday commands of a Stata session (help lists them): describe, summarize, tabulate, list, count,
+It understands the everyday commands of a Stata session (help lists them), panel models included (xtset, xtreg with
+fe, re and be, areg, reghdfe): describe, summarize, tabulate, list, count,
 generate, replace, egen, drop, keep, rename, sort, gsort, order, label variable, encode, decode, destring, tostring,
 recode, collapse, duplicates, sample, preserve and restore, regress, logit, logistic, probit, poisson, predict, test,
 ttest, correlate, pwcorr, tabstat, oneway, anova, histogram, scatter, twoway, graph bar and box, display, set seed and
@@ -1430,6 +1431,293 @@ def c_poisson(c):
     _binary(c, "poisson")
 
 
+# ------------------------------------------------------------------ panel data and absorbed fixed effects
+def _demean(M, codes_list, tol=1e-10, maxit=2000):
+    """sweep group means out of every column of M (alternating projections when there are several sets of groups)"""
+    M = M.astype("float64").copy()
+    if not codes_list:
+        return M
+    counts = [_np.bincount(g).astype("float64") for g in codes_list]
+    for it in range(maxit):
+        delta = 0.0
+        for g, n in zip(codes_list, counts):
+            for j in range(M.shape[1]):
+                m = _np.bincount(g, weights=M[:, j], minlength=len(n)) / n
+                delta = max(delta, float(_np.abs(m).max()))
+                M[:, j] -= m[g]
+        if len(codes_list) == 1 or delta < tol:
+            break
+    return M
+
+
+def _cluster_opt(o, df, ok):
+    v = _opt(o, "vce") or ""
+    cl = _opt(o, "cluster")
+    if v.startswith("cl"):
+        cl = v.split()[1]
+    if cl:
+        g = _unab(cl.strip(), list(df.columns))
+        return "cluster", g, _pd.factorize(df.loc[ok, g])[0]
+    if _opt(o, "robust") is not None or v.startswith("r"):
+        return "robust", None, None
+    return "ols", None, None
+
+
+def _fit_within(y, X, codes_list, vce, cl, df_absorb, small_k=None):
+    """OLS of demeaned y on demeaned X. Returns b, V, rss, df_resid, residuals, demeaned parts."""
+    n, k = X.shape
+    Z = _demean(_np.column_stack([y, X]), codes_list)
+    yd, Xd = Z[:, 0], Z[:, 1:]
+    XtX_inv = _np.linalg.pinv(Xd.T @ Xd)
+    b = XtX_inv @ (Xd.T @ yd)
+    e = yd - Xd @ b
+    rss = float(e @ e)
+    dfr = n - k - df_absorb
+    if vce == "ols":
+        V = XtX_inv * rss / dfr
+    elif vce == "robust":
+        meat = (Xd * (e ** 2)[:, None]).T @ Xd
+        V = XtX_inv @ meat @ XtX_inv * n / dfr
+    else:
+        G = int(cl.max()) + 1
+        S = _np.zeros((G, k))
+        _np.add.at(S, cl, Xd * e[:, None])
+        K = small_k if small_k is not None else k + df_absorb
+        V = XtX_inv @ (S.T @ S) @ XtX_inv * (G / (G - 1)) * ((n - 1) / (n - K))
+        dfr = G - 1
+    return b, V, rss, dfr, e, yd, Xd
+
+
+def _panel_table(yname, names, b, V, dfr, dist="t"):
+    from scipy import stats
+    se = _np.sqrt(_np.diag(V))
+    t = b / se
+    if dist == "t":
+        p = 2 * stats.t.sf(_np.abs(t), dfr)
+        q = stats.t.ppf(0.975, dfr)
+    else:
+        p = 2 * stats.norm.sf(_np.abs(t))
+        q = stats.norm.ppf(0.975)
+    return se, t, p, b - q * se, b + q * se
+
+
+def c_xtset(c):
+    df = _df()
+    a = c["args"].split()
+    if not a:
+        if not _ST.get("panel"):
+            raise StataError("panel variable not set; use xtset varname ...", 459)
+    else:
+        _ST["panel"] = _unab(a[0], list(df.columns))
+        _ST["time"] = _unab(a[1], list(df.columns)) if len(a) > 1 else None
+    g = df[_ST["panel"]]
+    sizes = g.value_counts()
+    _say(f"Panel variable: {_ST['panel']} ({'strongly balanced' if sizes.nunique() == 1 else 'unbalanced'})")
+    if _ST.get("time"):
+        t = df[_ST["time"]]
+        _say(f" Time variable: {_ST['time']}, {_cell(t.min())} to {_cell(t.max())}")
+
+
+def _fe_header(title, n, groupvar, sizes, r2w, r2b, r2o, stat_label, stat, pval, extra_left=""):
+    _say(f"{title:<48}Number of obs     = {n:>9,}")
+    _say(f"{'Group variable: ' + groupvar:<48}Number of groups  = {len(sizes):>9,}")
+    _say("")
+    _say(f"{'R-squared:':<48}Obs per group:")
+    _say(f"{'     Within  = ' + format(r2w, '.4f'):<48}              min = {int(sizes.min()):>9,}")
+    _say(f"{'     Between = ' + format(r2b, '.4f'):<48}              avg = {sizes.mean():>9.1f}")
+    _say(f"{'     Overall = ' + format(r2o, '.4f'):<48}              max = {int(sizes.max()):>9,}")
+    _say("")
+    _say(f"{'':<48}{stat_label:<18}= {_f(stat, 2, 9)}")
+    _say(f"{extra_left:<48}{'Prob > ' + ('F' if stat_label.startswith('F') else 'chi2'):<18}= {_f(pval, 4, 9)}")
+    _say("")
+
+
+def _corr2(a, b):
+    if _np.std(a) == 0 or _np.std(b) == 0:
+        return 0.0
+    return float(_np.corrcoef(a, b)[0, 1] ** 2)
+
+
+def c_xtreg(c):
+    from scipy import stats
+    df = _df()
+    if not _ST.get("panel"):
+        raise StataError("panel variable not set; use xtset varname ...", 459)
+    pv = _ST["panel"]
+    o = c["opts"]
+    mode = "fe" if _opt(o, "fe") is not None else "be" if _opt(o, "be") is not None else "re"
+    y, X, names, ok, w, yname = _design(c, df)
+    ok = ok & df[pv].notna()
+    y, X = y[ok[ok].index.intersection(y.index)], X.loc[ok[ok].index.intersection(X.index)]
+    xn = [n for n in names if n != "_cons"]
+    Xv, yv = X[xn].values.astype("float64"), y.values.astype("float64")
+    codes = _pd.factorize(df.loc[X.index, pv])[0]
+    sizes = _pd.Series(codes).value_counts()
+    n, k, G = len(yv), len(xn), len(sizes)
+    vce, clname, cl = _cluster_opt(o, df, X.index)
+    if vce == "robust":                                            # for xtreg, robust means clustered on the panel
+        vce, clname, cl = "cluster", pv, codes
+    cnt = _np.bincount(codes).astype("float64")
+    ybar = _np.bincount(codes, weights=yv) / cnt
+    xbar = _np.column_stack([_np.bincount(codes, weights=Xv[:, j]) / cnt for j in range(k)]) if k else _np.zeros((G, 0))
+    if mode == "fe":
+        b, V, rss, dfr, e, yd, Xd = _fit_within(yv, Xv, [codes], vce, cl, G, small_k=k + 1)
+        s2e = rss / (n - G - k)
+        cons = float(yv.mean() - Xv.mean(axis=0) @ b)
+        xm = Xv.mean(axis=0)
+        vcons = float(xm @ V @ xm) + (s2e / n if vce == "ols" else 0.0)
+        r2w = 1 - rss / float(yd @ yd)
+        r2b, r2o = _corr2(xbar @ b, ybar), _corr2(Xv @ b, yv)
+        u = ybar - xbar @ b - cons
+        F = float(b @ _np.linalg.pinv(V) @ b) / k if k else _np.nan
+        pF = float(stats.f.sf(F, k, dfr)) if k else _np.nan
+        corr_ux = float(_np.corrcoef(u[codes], Xv @ b)[0, 1]) if k and _np.std(Xv @ b) > 0 else 0.0
+        _fe_header("Fixed-effects (within) regression", n, pv, sizes, r2w, r2b, r2o, f"F({k}, {dfr})", F, pF, f"corr(u_i, Xb) = {corr_ux:.4f}")
+        if vce == "cluster":
+            _say(f"{'':>24}(Std. err. adjusted for {int(cl.max()) + 1:,} clusters in {clname})")
+        bb, VV = _np.append(b, cons), _np.zeros((k + 1, k + 1))
+        VV[:k, :k] = V
+        VV[k, k] = vcons
+        se, t, p, lo, hi = _panel_table(yname, xn + ["_cons"], bb, VV, dfr)
+        su = float(_np.std(u, ddof=1)) if G > 1 else 0.0
+        se_e = _math.sqrt(s2e)
+        extra = ["-" * 13 + "+" + "-" * 64, f"{'sigma_u':>12} | {_g(su, 10)}", f"{'sigma_e':>12} | {_g(se_e, 10)}",
+                 f"{'rho':>12} | {_g(su ** 2 / (su ** 2 + se_e ** 2), 10)}   (fraction of variance due to u_i)"]
+        _coef_table(yname, xn + ["_cons"], bb, se, t, p, lo, hi, "t", extra=extra)
+        if vce == "ols":
+            X1 = _np.column_stack([Xv, _np.ones(n)])
+            b0 = _np.linalg.lstsq(X1, yv, rcond=None)[0]
+            rss0 = float(((yv - X1 @ b0) ** 2).sum())
+            Fu = ((rss0 - rss) / (G - 1)) / s2e
+            _say(f"F test that all u_i=0: F({G - 1}, {n - G - k}) = {Fu:.2f}{'':>21}Prob > F = {stats.f.sf(Fu, G - 1, n - G - k):.4f}")
+        _ST["est"] = None
+        return
+    # between regression (also the first step of random effects)
+    Xb1 = _np.column_stack([xbar, _np.ones(G)])
+    bb_ = _np.linalg.lstsq(Xb1, ybar, rcond=None)[0]
+    rss_b = float(((ybar - Xb1 @ bb_) ** 2).sum())
+    if mode == "be":
+        s2 = rss_b / (G - k - 1)
+        V = _np.linalg.pinv(Xb1.T @ Xb1) * s2
+        r2b = 1 - rss_b / float(((ybar - ybar.mean()) ** 2).sum())
+        F = float(bb_[:k] @ _np.linalg.pinv(V[:k, :k]) @ bb_[:k]) / k
+        _fe_header("Between regression (regression on group means)", n, pv, sizes, _corr2(_demean(Xv, [codes]) @ bb_[:k], _demean(yv[:, None], [codes])[:, 0]), r2b, _corr2(Xv @ bb_[:k], yv), f"F({k}, {G - k - 1})", F, float(stats.f.sf(F, k, G - k - 1)), f"sd(u_i + avg(e_i.)) = {_math.sqrt(s2):.6g}")
+        se, t, p, lo, hi = _panel_table(yname, xn + ["_cons"], bb_, V, G - k - 1)
+        _coef_table(yname, xn + ["_cons"], bb_, se, t, p, lo, hi, "t")
+        return
+    bw, Vw, rss_w, _, _, yd, Xd = _fit_within(yv, Xv, [codes], "ols", None, G)
+    s2e = rss_w / (n - G - k)
+    Tbar = G / float((1 / cnt).sum())
+    s2u = max(0.0, rss_b / (G - k - 1) - s2e / Tbar)
+    theta = 1 - _np.sqrt(s2e / (cnt * s2u + s2e))
+    th = theta[codes]
+    ys = yv - th * ybar[codes]
+    Xs = _np.column_stack([Xv - th[:, None] * xbar[codes], 1 - th])
+    XtX_inv = _np.linalg.pinv(Xs.T @ Xs)
+    b = XtX_inv @ (Xs.T @ ys)
+    e = ys - Xs @ b
+    if vce == "cluster":
+        Gc = int(cl.max()) + 1
+        S = _np.zeros((Gc, k + 1))
+        _np.add.at(S, cl, Xs * e[:, None])
+        V = XtX_inv @ (S.T @ S) @ XtX_inv * (Gc / (Gc - 1))
+    else:
+        V = XtX_inv * s2e
+    chi2 = float(b[:k] @ _np.linalg.pinv(V[:k, :k]) @ b[:k]) if k else _np.nan
+    r2w = _corr2(Xd @ b[:k], yd)
+    _fe_header("Random-effects GLS regression", n, pv, sizes, r2w, _corr2(xbar @ b[:k], ybar), _corr2(Xv @ b[:k], yv), f"Wald chi2({k})", chi2, float(stats.chi2.sf(chi2, k)) if k else _np.nan, "corr(u_i, X) = 0 (assumed)")
+    if vce == "cluster":
+        _say(f"{'':>24}(Std. err. adjusted for {int(cl.max()) + 1:,} clusters in {clname})")
+    se, z, p, lo, hi = _panel_table(yname, xn + ["_cons"], b, V, None, dist="z")
+    su, se_e = _math.sqrt(s2u), _math.sqrt(s2e)
+    extra = ["-" * 13 + "+" + "-" * 64, f"{'sigma_u':>12} | {_g(su, 10)}", f"{'sigma_e':>12} | {_g(se_e, 10)}",
+             f"{'rho':>12} | {_g(su ** 2 / (su ** 2 + se_e ** 2), 10)}   (fraction of variance due to u_i)"]
+    _coef_table(yname, xn + ["_cons"], b, se, z, p, lo, hi, "z", extra=extra)
+
+
+def _absorbed(c, df, which):
+    spec = _opt(c["opts"], "absorb")
+    if not spec:
+        raise StataError("option absorb() required", 198)
+    names = [_unab(t.replace("i.", ""), list(df.columns)) for t in spec.split()]
+    if which == "areg" and len(names) != 1:
+        raise StataError("areg absorbs one variable; use reghdfe for several", 198)
+    return names
+
+
+def c_areg(c, cmd="areg"):
+    from scipy import stats
+    df = _df()
+    abs_names = _absorbed(c, df, cmd)
+    y, X, names, ok, w, yname = _design(c, df)
+    keep = X.index[df.loc[X.index, abs_names].notna().all(axis=1).values]
+    y, X = y.loc[keep], X.loc[keep]
+    xn = [n for n in names if n != "_cons"]
+    Xv, yv = X[xn].values.astype("float64"), y.values.astype("float64")
+    codes = [_pd.factorize(df.loc[keep, a])[0] for a in abs_names]
+    levels = [int(g.max()) + 1 for g in codes]
+    n, k = len(yv), len(xn)
+    df_abs = sum(levels) - (len(levels) - 1)                       # one level of each further set is redundant
+    vce, clname, cl = _cluster_opt(c["opts"], df, keep)
+    nested = 0
+    if vce == "cluster":                                           # fixed effects nested within clusters cost no degrees of freedom
+        for a, L in zip(abs_names, levels):
+            if df.loc[keep].groupby(a)[clname].nunique().max() == 1:
+                nested += L
+    K = k + df_abs - nested + (1 if nested else 0)
+    b, V, rss, dfr, e, yd, Xd = _fit_within(yv, Xv, codes, vce, cl, df_abs, small_k=K)
+    tss = float(((yv - yv.mean()) ** 2).sum())
+    r2 = 1 - rss / tss
+    dfe = n - k - df_abs
+    r2a = 1 - (rss / dfe) / (tss / (n - 1))
+    r2w = 1 - rss / float(yd @ yd)
+    F = float(b @ _np.linalg.pinv(V) @ b) / k if k else _np.nan
+    title = "Linear regression, absorbing indicators" if cmd == "areg" else "HDFE Linear regression"
+    _say(f"{title:<48}Number of obs     = {n:>9,}")
+    _say(f"{'Absorbed variable: ' + abs_names[0] if cmd == 'areg' else 'Absorbing ' + str(len(abs_names)) + ' HDFE group' + ('s' if len(abs_names) > 1 else ''):<48}{'No. of categories' if cmd == 'areg' else 'F(' + str(k) + ', ' + str(dfr) + ')':<18}= {levels[0] if cmd == 'areg' else _f(F, 2, 9).strip():>9}")
+    if cmd == "areg":
+        _say(f"{'':<48}{'F(' + str(k) + ', ' + str(dfr) + ')':<18}= {_f(F, 2, 9)}")
+    _say(f"{'':<48}Prob > F          = {_f(float(stats.f.sf(F, k, dfr)) if k else _np.nan, 4, 9)}")
+    _say(f"{'':<48}R-squared         = {_f(r2, 4, 9)}")
+    _say(f"{'':<48}Adj R-squared     = {_f(r2a, 4, 9)}")
+    _say(f"{'':<48}Within R-sq.      = {_f(r2w, 4, 9)}")
+    _say(f"{'':<48}Root MSE          = {_g(_math.sqrt(rss / dfe), 9)}")
+    _say("")
+    if vce == "cluster":
+        _say(f"{'':>24}(Std. err. adjusted for {int(cl.max()) + 1:,} clusters in {clname})")
+    cons = float(yv.mean() - Xv.mean(axis=0) @ b)
+    xm = Xv.mean(axis=0)
+    bb, VV = _np.append(b, cons), _np.zeros((k + 1, k + 1))
+    VV[:k, :k] = V
+    VV[k, k] = float(xm @ V @ xm) + (rss / dfe / n if vce == "ols" else 0.0)
+    se, t, p, lo, hi = _panel_table(yname, xn + ["_cons"], bb, VV, dfr)
+    _coef_table(yname, xn + ["_cons"], bb, se, t, p, lo, hi, "t")
+    if cmd == "areg":
+        if vce == "ols":
+            X1 = _np.column_stack([Xv, _np.ones(n)])
+            rss0 = float(((yv - X1 @ _np.linalg.lstsq(X1, yv, rcond=None)[0]) ** 2).sum())
+            Fa = ((rss0 - rss) / (levels[0] - 1)) / (rss / dfe)
+            _say(f"F test of absorbed indicators: F({levels[0] - 1}, {dfe}) = {Fa:.3f}{'':>14}Prob > F = {stats.f.sf(Fa, levels[0] - 1, dfe):.3f}")
+    else:
+        _say("")
+        _say("Absorbed degrees of freedom:")
+        _say("-" * 53 + "+")
+        _say(f"{' Absorbed FE':<13}| {'Categories':>10}  - {'Redundant':>9}  = {'Num. Coefs':>10} |")
+        _say("-" * 13 + "+" + "-" * 39 + "|")
+        for i, (a, L) in enumerate(zip(abs_names, levels)):
+            red = L if (vce == "cluster" and df.loc[keep].groupby(a)[clname].nunique().max() == 1) else (1 if i else 0)
+            _say(f"{_name(a, 12)} | {L:>10,}  {red:>10,}  {L - red:>12,} |")
+        _say("-" * 53 + "+")
+
+
+def c_reghdfe(c):
+    c_areg(c, cmd="reghdfe")
+
+
+def c_merge(c):
+    raise StataError("merge needs a second dataset. In the SQL tab, add the other file with + Add a table and JOIN it to data, then Open as table.", 198)
+
+
 def c_predict(c):
     e = _ST["est"]
     if not e:
@@ -1873,6 +2161,7 @@ def c_help(c):
         ("Change", "generate  replace  egen (mean sum count max min sd median rank group tag rowmean rowtotal pctile std)  drop  keep  rename  sort  gsort  order"),
         ("", "label variable  encode  decode  destring  tostring  recode  collapse (mean) x (sum) y, by(g)  duplicates report|drop|tag  sample  preserve  restore"),
         ("Models", "regress [, robust vce(cluster g)]  logit  logistic  probit  poisson  predict [, xb pr resid]  test  ttest  correlate  pwcorr  oneway  anova"),
+        ("Panel", "xtset id [time]  xtreg y x, fe|re|be [vce(cluster g)]  areg y x, absorb(g)  reghdfe y x, absorb(g1 g2) [vce(cluster g)]"),
         ("Graphs", "histogram x  scatter y x  twoway (scatter y x) (lfit y x)  line y x  graph bar (mean) y, over(g)  graph box y, over(g)"),
         ("Other", "display  set seed #  by g: / bysort g:  if  in  [aw=w] [fw=w] [pw=w]  i.factor  c.x#c.z   * comments and // comments"),
     ]
@@ -1913,7 +2202,7 @@ CMDS = {
     "duplicates": c_duplicates, "sample": c_sample, "preserve": c_preserve, "restore": c_restore, "set": c_set, "display": c_display,
     "regress": c_regress, "logit": c_logit, "logistic": c_logistic, "probit": c_probit, "poisson": c_poisson, "predict": c_predict, "test": c_test,
     "ttest": c_ttest, "correlate": c_correlate, "pwcorr": c_pwcorr, "tabstat": c_tabstat, "oneway": c_oneway, "anova": c_anova,
-    "histogram": c_histogram, "scatter": c_scatter, "line": c_line, "twoway": c_twoway, "graph": c_graph, "help": c_help, "codebook": c_codebook,
+    "xtset": c_xtset, "xtreg": c_xtreg, "areg": c_areg, "reghdfe": c_reghdfe, "merge": c_merge, "append": c_merge, "histogram": c_histogram, "scatter": c_scatter, "line": c_line, "twoway": c_twoway, "graph": c_graph, "help": c_help, "codebook": c_codebook,
 }
 ABBR = {"d": "describe", "de": "describe", "des": "describe", "desc": "describe", "su": "summarize", "sum": "summarize", "summ": "summarize", "summa": "summarize",
         "ta": "tabulate", "tab": "tabulate", "tabu": "tabulate", "tab1": "tabulate", "tab2": "tabulate", "l": "list", "li": "list", "g": "generate", "gen": "generate", "gene": "generate",

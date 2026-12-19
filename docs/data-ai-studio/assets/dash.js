@@ -5,6 +5,10 @@
    value (cross-filtering); filter chips above the cards undo it, and filter boxes set any column. "Suggest" drafts a
    dashboard from the columns. Dashboards are kept in this browser per table, and leave as a PNG image or a standalone
    HTML page that still has tooltips. Charts are drawn with Vega-Lite (vl.js), themed like the rest of the page.
+   The numbers can come by two roads that give the same results (test_dash.py compares them): the page's own loops over
+   the rows, or DuckDB (sql.js). Measured on 300,000 rows the page's loops were the quicker (about 0.3 to 0.5 s to
+   refilter ten cards, against 0.9 s for DuckDB-WASM), so they are used; the DuckDB road runs only when
+   window.STUDIO_DASH_SQL is set, and is kept for dashboards over files too large to load.
    Needs core.js, analyse.js (T, shown) and vl.js (VL). Sets Dash. */
 const Dash = (() => {
   const TYPES = { bar: "Bar", line: "Line", area: "Area", scatter: "Scatter", hist: "Histogram", pie: "Pie", heat: "Heat map", kpi: "Number", table: "Table" };
@@ -50,46 +54,99 @@ const Dash = (() => {
     if (unit === "week") { const t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); return t - ((d.getUTCDay() + 6) % 7) * 864e5; }
     return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   }
-  function grouped(card, rows, maxGroups = 25) {
-    const X = col(card.x), C = card.color ? col(card.color) : null, unit = isDate(X) ? period(rows, X) : null;
+  const asCategory = (card, X) => !isDate(X) && !(isNum(X) && card.type !== "bar" && card.type !== "pie" && card.type !== "table" && card.type !== "heat");
+  /* one value per x (and series): in JavaScript over the rows */
+  function groupJS(card, rows) {
+    const X = col(card.x), C = card.color ? col(card.color) : null, unit = isDate(X) ? period(rows, X) : null, cat = asCategory(card, X);
     const g = new Map();
     for (const i of rows) {
-      let x = isDate(X) ? (isNaN(X.v[i]) ? null : bucket(X.v[i], unit)) : isNum(X) && card.type !== "bar" && card.type !== "pie" && card.type !== "table" && card.type !== "heat" ? (isNaN(X.v[i]) ? null : X.v[i]) : label(shown(X, i));
+      const x = isDate(X) ? (isNaN(X.v[i]) ? null : bucket(X.v[i], unit)) : !cat ? (isNaN(X.v[i]) ? null : X.v[i]) : label(shown(X, i));
       if (x === null) continue;
-      const s = C ? label(shown(C, i)) : ""; const k2 = x + "\u0001" + s;
+      const s = C ? label(shown(C, i)) : "", k2 = x + "\u0001" + s;
       let e = g.get(k2); if (!e) g.set(k2, e = { x, s, v: [] }); e.v.push(card.agg === "count" ? 1 : yv(card, i));
     }
-    let out = [...g.values()].map(e => ({ x: e.x, s: e.s, value: agg(e.v, card.agg) })).filter(r => r.value !== null);
-    if (!isDate(X) && !(isNum(X) && (card.type === "line" || card.type === "area"))) {         // categories: the biggest, the rest as "Other"
-      const tot = new Map(); out.forEach(r => tot.set(r.x, (tot.get(r.x) || 0) + Math.abs(r.value)));
-      const top = [...tot.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
-      if (top.length > maxGroups && ["sum", "count"].includes(card.agg)) {
-        const keepSet = new Set(top.slice(0, maxGroups - 1)), other = new Map();
-        out = out.filter(r => { if (keepSet.has(r.x)) return true; other.set(r.s, (other.get(r.s) || 0) + r.value); return false; });
-        other.forEach((v, s) => out.push({ x: "Other", s, value: v }));
-      } else if (top.length > maxGroups) { const keepSet = new Set(top.slice(0, maxGroups)); out = out.filter(r => keepSet.has(r.x)); }
-    }
-    return { rows: out, unit };
+    return { rows: [...g.values()].map(e => ({ x: e.x, s: e.s, value: agg(e.v, card.agg) })).filter(r => r.value !== null), unit };
   }
+  /* categories: the biggest, the rest as "Other" */
+  function topGroups(card, out, maxGroups) {
+    const X = col(card.x);
+    if (isDate(X) || (isNum(X) && (card.type === "line" || card.type === "area"))) return out;
+    const tot = new Map(); out.forEach(r => tot.set(r.x, (tot.get(r.x) || 0) + Math.abs(r.value)));
+    const top = [...tot.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+    if (top.length > maxGroups && ["sum", "count"].includes(card.agg)) {
+      const keepSet = new Set(top.slice(0, maxGroups - 1)), other = new Map();
+      out = out.filter(r => { if (keepSet.has(r.x)) return true; other.set(r.s, (other.get(r.s) || 0) + r.value); return false; });
+      other.forEach((v, s) => out.push({ x: "Other", s, value: v }));
+    } else if (top.length > maxGroups) { const keepSet = new Set(top.slice(0, maxGroups)); out = out.filter(r => keepSet.has(r.x)); }
+    return out;
+  }
+  const maxGroupsOf = card => (card.type === "pie" ? 8 : card.type === "heat" ? 30 : card.type === "table" ? 50 : 25);
+
+  /* ---------- the same numbers from DuckDB (sql.js): grouping in the database, not in the page ---------- */
+  const fast = () => typeof SQL !== "undefined" && SQL.raw && typeof window !== "undefined" && window.STUDIO_DASH_SQL === 1;
+  let cache = new Map(), cacheFor = null;
+  const q = n => SQL.quote(n), lit = v => "'" + String(v).replace(/'/g, "''") + "'";
+  const labelSQL = c => (isNum(c) ? `CASE WHEN ${q(c.name)} IS NULL THEN '(empty)' WHEN ${q(c.name)} = floor(${q(c.name)}) AND abs(${q(c.name)}) < 1e15 THEN CAST(CAST(${q(c.name)} AS BIGINT) AS VARCHAR) ELSE CAST(${q(c.name)} AS VARCHAR) END` : isDate(c) ? `coalesce(strftime(${q(c.name)}, '%Y-%m-%d'), '(empty)')` : `coalesce(nullif(CAST(${q(c.name)} AS VARCHAR), ''), '(empty)')`);
+  function whereSQL(card) {
+    const parts = filters.filter(f => f.from !== card.id).map(f => { const c = col(f.field); if (!c) return null;
+      if (f.kind === "range") { const e = isDate(c) ? `epoch_ms(${q(c.name)})` : q(c.name), lo = isFinite(f.lo) ? `${e} >= ${f.lo}` : null, hi = isFinite(f.hi) ? `${e} <= ${f.hi}` : null; return [`${q(c.name)} IS NOT NULL`, lo, hi].filter(Boolean).join(" AND "); }
+      if (f.kind === "text") return `lower(${labelSQL(c)}) LIKE ${lit("%" + f.value.toLowerCase().replace(/[%_]/g, "") + "%")}`;
+      return `${labelSQL(c)} = ${lit(f.value)}`; }).filter(Boolean);
+    return parts.length ? " WHERE " + parts.map(p2 => `(${p2})`).join(" AND ") : "";
+  }
+  async function sql(text, limit = 200000) {
+    if (cacheFor !== T) { cache = new Map(); cacheFor = T; }
+    if (!cache.has(text)) { cache.set(text, SQL.raw(text)); cache.get(text).catch(() => cache.delete(text)); }
+    return cache.get(text);
+  }
+  const aggSQL = card => { const y = card.y && col(card.y); if (card.agg === "count" || !y) return "count(*)"; if (card.agg === "distinct") return `count(DISTINCT ${q(y.name)})`; const e = isDate(y) ? `epoch_ms(${q(y.name)})` : q(y.name); return `${{ sum: "sum", mean: "avg", min: "min", max: "max", median: "median" }[card.agg]}(CAST(${e} AS DOUBLE))`; };
+  async function groupSQL(card) {
+    const X = col(card.x), C = card.color ? col(card.color) : null, W = whereSQL(card), cat = asCategory(card, X);
+    let unit = null;
+    if (isDate(X)) { const [[lo, hi]] = await sql(`SELECT min(epoch_ms(${q(X.name)})) AS lo, max(epoch_ms(${q(X.name)})) AS hi FROM data${W}`); const days = (hi - lo) / 864e5; unit = days > 3 * 365 ? "year" : days > 120 ? "month" : days > 21 ? "week" : "day"; }
+    const xe = isDate(X) ? `epoch_ms(date_trunc('${unit}', ${q(X.name)}))` : cat ? labelSQL(X) : `CAST(${q(X.name)} AS DOUBLE)`;
+    const rows = await sql(`SELECT ${xe} AS x, ${C ? labelSQL(C) : "''"} AS s, ${aggSQL(card)} AS value FROM data${W}${W ? " AND " : " WHERE "}${cat ? "TRUE" : `${q(X.name)} IS NOT NULL`} GROUP BY 1, 2 HAVING ${aggSQL(card)} IS NOT NULL`);
+    return { rows: rows.map(([x, s2, value]) => ({ x: typeof x === "bigint" ? Number(x) : x, s: s2, value: Number(value) })), unit };
+  }
+  /* everything a card draws from, by either road */
+  async function dataFor(card) {
+    if (fast()) {
+      try {
+        const W = whereSQL(card), out = { fast: true };
+        out.n = Number((await sql(`SELECT count(*) AS n FROM data${W}`))[0][0]);
+        if (card.type === "kpi") { const one = async w => { const v = (await sql(`SELECT ${aggSQL(card)} AS v FROM data${w}`))[0][0]; return v === null ? null : Number(v); }; out.kpi = await one(W); out.all = W ? await one("") : out.kpi; }
+        else if (card.type === "hist") { const X = col(card.x); out.hist = (await sql(`SELECT CAST(${isDate(X) ? `epoch_ms(${q(X.name)})` : q(X.name)} AS DOUBLE) AS v FROM data${W}${W ? " AND " : " WHERE "}${q(X.name)} IS NOT NULL LIMIT 100000`, 100000)).map(r => r[0]); }
+        else if (card.type === "scatter") { const X = col(card.x), Y = col(card.y), C = card.color ? col(card.color) : null;
+          out.scatter = (await sql(`SELECT CAST(${isDate(X) ? `epoch_ms(${q(X.name)})` : q(X.name)} AS DOUBLE) AS x, CAST(${q(Y.name)} AS DOUBLE) AS y, ${C ? labelSQL(C) : "''"} AS s FROM data${W}${W ? " AND " : " WHERE "}${q(X.name)} IS NOT NULL AND ${q(Y.name)} IS NOT NULL USING SAMPLE reservoir(5000 ROWS) REPEATABLE (7)`, 5000)).map(([x, y, s2]) => ({ x, y, s: s2 })); }
+        else if (card.type !== "count") { const g = await groupSQL(card); out.groups = topGroups(card, g.rows, maxGroupsOf(card)); out.unit = g.unit; }
+        return out;
+      } catch (e) { console.warn("Dashboard: DuckDB could not answer, so the page computed it", e); }
+    }
+    const rows = rowsFor(card), out = { n: rows.length };
+    if (card.type === "kpi") { out.kpi = agg(rows.map(i => (card.agg === "count" ? 1 : yv(card, i))), card.agg); out.all = filters.length ? agg(Array.from({ length: T.n }, (_, i) => (card.agg === "count" ? 1 : yv(card, i))), card.agg) : out.kpi; }
+    else if (card.type === "hist") { const X = col(card.x); out.hist = rows.map(i => X.v[i]).filter(v => !isNaN(v)).slice(0, 100000); }
+    else if (card.type === "scatter") { const X = col(card.x), Y = col(card.y), C = card.color ? col(card.color) : null, step = Math.max(1, Math.ceil(rows.length / 5000)); out.scatter = [];
+      for (let k = 0; k < rows.length; k += step) { const i = rows[k], x = X.v[i], y = Y.v[i]; if (!isNaN(x) && !isNaN(y)) out.scatter.push({ x, y, s: C ? label(shown(C, i)) : "" }); } }
+    else if (card.type !== "count") { const g = groupJS(card, rows); out.groups = topGroups(card, g.rows, maxGroupsOf(card)); out.unit = g.unit; }
+    return out;
+  }
+  const units = new Map();                                              // card id -> the period its dates are grouped by
 
   /* ---------- Vega-Lite specs ---------- */
   const fmtN = ",.4~r";
-  function spec(card, rows, w) {
+  function spec(card, D) {
     const X = col(card.x), Y = col(card.y), C = card.color ? col(card.color) : null, H = card.wide ? 300 : 240;
     const sel = filters.find(f => f.from === card.id), hi = sel ? { condition: { test: `datum.x === ${JSON.stringify(sel.value)}`, value: 1 }, value: 0.35 } : undefined;
     const color = C ? { field: "s", type: "nominal", title: card.color, legend: { orient: "top" } } : undefined;
     const tip = [{ field: "x", title: card.x, ...(isDate(X) ? { type: "temporal", timeUnit: undefined } : {}) }, ...(C ? [{ field: "s", title: card.color }] : []), { field: "value", title: yTitle(card), format: fmtN, type: "quantitative" }];
     if (card.type === "hist") {
-      const vals = rows.map(i => X.v[i]).filter(v => !isNaN(v)).slice(0, 100000);
-      return { data: { values: vals.map(v => ({ v })) }, height: H, mark: { type: "bar", cornerRadiusEnd: 2 }, encoding: { x: { field: "v", bin: { maxbins: card.bins || 30 }, title: card.x }, y: { aggregate: "count", title: "Rows" }, tooltip: [{ field: "v", bin: { maxbins: card.bins || 30 }, title: card.x }, { aggregate: "count", title: "Rows" }] } };
+      return { data: { values: D.hist.map(v => ({ v })) }, height: H, mark: { type: "bar", cornerRadiusEnd: 2 }, params: [{ name: "brush", select: { type: "interval", encodings: ["x"] } }], encoding: { x: { field: "v", bin: { maxbins: card.bins || 30 }, title: card.x }, y: { aggregate: "count", title: "Rows" }, tooltip: [{ field: "v", bin: { maxbins: card.bins || 30 }, title: card.x }, { aggregate: "count", title: "Rows" }] } };
     }
     if (card.type === "scatter") {
-      const step = Math.max(1, Math.ceil(rows.length / 5000)), vals = [];
-      for (let k = 0; k < rows.length; k += step) { const i = rows[k], x = X.v[i], y = Y.v[i]; if (!isNaN(x) && !isNaN(y)) vals.push({ x: isDate(X) ? x : x, y, s: C ? label(shown(C, i)) : "" }); }
-      return { data: { values: vals }, height: H, mark: { type: "point", filled: true, opacity: 0.6, size: 28 }, params: [{ name: "zoom", select: "interval", bind: "scales" }],
+      return { data: { values: D.scatter }, height: H, mark: { type: "point", filled: true, opacity: 0.6, size: 28 }, params: [{ name: "zoom", select: "interval", bind: "scales" }],
         encoding: { x: { field: "x", type: isDate(X) ? "temporal" : "quantitative", title: card.x, scale: { zero: false } }, y: { field: "y", type: "quantitative", title: card.y, scale: { zero: false } }, ...(color ? { color } : {}), tooltip: [{ field: "x", title: card.x, type: isDate(X) ? "temporal" : "quantitative", format: isDate(X) ? undefined : fmtN }, { field: "y", title: card.y, format: fmtN }, ...(C ? [{ field: "s", title: card.color }] : [])] } };
     }
-    const { rows: g, unit } = grouped(card, rows, card.type === "pie" ? 8 : card.type === "heat" ? 30 : 25);
+    const g = D.groups.slice(), unit = D.unit;
     if (card.type === "area" && C && ["sum", "count"].includes(card.agg)) {             // a stacked area needs every series at every x
       const xs = [...new Set(g.map(r => r.x))], ss = [...new Set(g.map(r => r.s))], have = new Set(g.map(r => r.x + "\u0001" + r.s));
       for (const x of xs) for (const s2 of ss) if (!have.has(x + "\u0001" + s2)) g.push({ x, s: s2, value: 0 });
@@ -112,22 +169,22 @@ const Dash = (() => {
   /* ---------- cards ---------- */
   const fmt = v => (typeof v !== "number" ? String(v) : Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M" : Math.abs(v) >= 1e4 ? Math.round(v).toLocaleString("en-US") : v.toLocaleString("en-US", { maximumFractionDigits: 3 }));
   async function drawCard(card, host) {
-    const rows = rowsFor(card); host.replaceChildren(); views.delete(card.id);
+    const D = await dataFor(card); host.replaceChildren(); views.delete(card.id); if (D.unit) units.set(card.id, D.unit);
     if (card.type === "kpi") {
-      const v = agg(rows.map(i => (card.agg === "count" ? 1 : yv(card, i))), card.agg), all = agg(Array.from({ length: T.n }, (_, i) => (card.agg === "count" ? 1 : yv(card, i))), card.agg);
+      const v = D.kpi, all = D.all;
       const big = el("div", "db-kpi", v === null ? "—" : fmt(v)); host.append(big);
-      host.append(el("div", "db-kpisub", filters.length && all !== null && v !== null && card.agg !== "mean" && card.agg !== "median" ? `${all ? Math.round(100 * v / all) : 0}% of all ${fmt(all)}` : card.agg === "count" && !card.y ? (filters.length ? `of ${T.n.toLocaleString("en-US")} in the table` : "in this table") : `across ${rows.length.toLocaleString("en-US")} rows`));
+      host.append(el("div", "db-kpisub", filters.length && all !== null && v !== null && card.agg !== "mean" && card.agg !== "median" ? `${all ? Math.round(100 * v / all) : 0}% of all ${fmt(all)}` : card.agg === "count" && !card.y ? (filters.length ? `of ${T.n.toLocaleString("en-US")} in the table` : "in this table") : `across ${D.n.toLocaleString("en-US")} rows`));
       return;
     }
     if (card.type === "table") {
-      const { rows: g } = grouped({ ...card, color: null }, rows, 50), t = el("table", "db-table"), hr = t.createTHead().insertRow();
+      const g = D.groups.slice(), t = el("table", "db-table"), hr = t.createTHead().insertRow();
       hr.append(el("th", "", card.x), el("th", "num", yTitle(card)), el("th", "num", "Share"));
       const tot = g.reduce((s, r) => s + Math.abs(r.value), 0), b = t.createTBody();
       g.sort((a, b2) => b2.value - a.value).forEach(r => { const tr = b.insertRow(); const x = isDate(col(card.x)) ? new Date(r.x).toISOString().slice(0, 10) : String(r.x); const th = el("td", "db-click", x); th.onclick = () => crossFilter(card, card.x, x); tr.append(th, el("td", "num", fmt(r.value)), el("td", "num", tot ? (100 * Math.abs(r.value) / tot).toFixed(1) + "%" : "")); });
       const wrap = el("div", "db-tablewrap"); wrap.append(t); host.append(wrap); return;
     }
-    if (!rows.length) { host.append(el("p", "hint", "No rows match the filters.")); return; }
-    const lib = await VL.load(), w = Math.max(240, host.clientWidth || 480), s = spec(card, rows, w);
+    if (!D.n) { host.append(el("p", "hint", "No rows match the filters.")); return; }
+    const lib = await VL.load(), w = Math.max(240, host.clientWidth || 480), s = spec(card, D);
     const full = { $schema: "https://vega.github.io/schema/vega-lite/v6.json", width: card.type === "pie" ? Math.min(w - 120, 280) : w, autosize: { type: "fit-x", contains: "padding" }, config: VL.theme(), ...s };
     if (card.type === "pie") { full.width = Math.min(w, 420); full.autosize = { type: "fit", contains: "padding" }; }
     const r = await lib.embed(host, full, { actions: false, renderer: "svg", tooltip: { theme: "custom" }, mode: "vega-lite" });
@@ -137,11 +194,16 @@ const Dash = (() => {
       if (card.type === "heat" && d.s !== undefined) return crossFilter(card, card.x, String(d.x), card.color, d.s);
       if (d.x !== undefined) crossFilter(card, card.x, isDate(col(card.x)) && typeof d.x === "number" ? new Date(d.x).toISOString().slice(0, 10) : String(d.x));
     });
+    if (card.type === "hist") {                                           // drag across the bars to keep only that range, everywhere
+      let range = null; r.view.addSignalListener("brush", (name, v) => { const a = v && Object.values(v)[0]; range = a && a.length === 2 ? [Math.min(...a), Math.max(...a)] : null; });
+      host.onpointerup = () => setTimeout(() => { const had = filters.some(f => f.from === card.id); if (!range && !had) return; filters = filters.filter(f => f.from !== card.id);
+        if (range) filters.push({ field: card.x, kind: "range", lo: range[0], hi: range[1], value: isDate(col(card.x)) ? `${new Date(range[0]).toISOString().slice(0, 10)} to ${new Date(range[1]).toISOString().slice(0, 10)}` : `${fmt(range[0])} to ${fmt(range[1])}`, from: card.id }); save(); render(); }, 30);
+    }
     host.querySelector("svg")?.setAttribute("aria-label", card.title || defaultTitle(card));
   }
   function crossFilter(card, field, value, field2, value2) {
     const c = col(field);
-    if (isDate(c)) { const unit = period(rowsFor(card), c), t = Date.parse(value), lo = t, hi = unit === "year" ? Date.UTC(new Date(t).getUTCFullYear() + 1, 0, 1) - 1 : unit === "month" ? Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1) - 1 : unit === "week" ? t + 7 * 864e5 - 1 : t + 864e5 - 1; setFilter({ field, kind: "range", lo, hi, value: `${value}${unit !== "day" ? ` (${unit})` : ""}`, from: card.id }); }
+    if (isDate(c)) { const unit = units.get(card.id) || period(rowsFor(card), c), t = Date.parse(value), lo = t, hi = unit === "year" ? Date.UTC(new Date(t).getUTCFullYear() + 1, 0, 1) - 1 : unit === "month" ? Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1) - 1 : unit === "week" ? t + 7 * 864e5 - 1 : t + 864e5 - 1; setFilter({ field, kind: "range", lo, hi, value: `${value}${unit !== "day" ? ` (${unit})` : ""}`, from: card.id }); }
     else if (isNum(c) && card.type !== "bar" && card.type !== "pie" && card.type !== "table") return;
     else { const was = filters.find(f => f.from === card.id && f.field === field && f.value === value); if (was) { filters = filters.filter(f => f !== was); } else setFilter({ field, kind: "eq", value, from: card.id }, true); }
     if (field2) setFilter({ field: field2, kind: "eq", value: value2, from: card.id + ":2" });
@@ -177,7 +239,8 @@ const Dash = (() => {
     chipsBox.replaceChildren();
     filters.forEach(f => { const c = el("button", "db-chip"); c.type = "button"; c.title = "Remove this filter"; c.append(el("b", "", f.field + ": "), document.createTextNode(f.kind === "text" ? `contains "${f.value}"` : f.value), el("span", "", " ×")); c.onclick = () => { filters = filters.filter(x => x !== f); save(); render(); }; chipsBox.append(c); });
     if (filters.length > 1) { const x = el("button", "linkish", "Clear all"); x.type = "button"; x.onclick = () => { filters = []; save(); render(); }; chipsBox.append(x); }
-    const note = $("#db-count"); const n = filters.length ? rowsFor({ id: "∅" }).length : T.n; note.textContent = `${n.toLocaleString("en-US")} of ${T.n.toLocaleString("en-US")} rows`;
+    const note = $("#db-count"), show = n => { note.textContent = `${n.toLocaleString("en-US")} of ${T.n.toLocaleString("en-US")} rows${fast() ? " · fast mode (DuckDB)" : ""}`; };
+    if (!filters.length) show(T.n); else dataFor({ id: "∅", type: "count" }).then(D => show(D.n)).catch(() => show(rowsFor({ id: "∅" }).length));
   }
   function addFilterBox() {
     const f = $("#db-ffield"), v = $("#db-fval");
@@ -295,7 +358,7 @@ specs.forEach(s=>{s.spec.config=Object.assign({},s.spec.config,light);vegaEmbed(
   <button type="button" id="db-png">PNG</button><button type="button" id="db-html" title="A standalone web page you can share or open later">HTML</button><button type="button" id="db-full" title="Full screen">Present</button><button type="button" id="db-clear" title="Remove every chart">Clear</button>
 </div>
 <div id="db-chips" class="db-chips" aria-live="polite"></div>
-<p class="db-hint">Click a bar, slice or row to filter every other chart to it; click again or use the chips to undo.</p>
+<p class="db-hint">Click a bar, slice or row to filter every other chart to it, or drag across a histogram to keep a range. Chips undo filters.</p>
 <div id="db-grid" class="db-grid"></div>
 <dialog id="db-builder" class="db-dialog" aria-labelledby="db-btitle"><form id="db-form" method="dialog">
   <h3 id="db-btitle">New chart</h3>
@@ -320,5 +383,5 @@ specs.forEach(s=>{s.spec.config=Object.assign({},s.spec.config,light);vegaEmbed(
     addFilterBox(); render();
   }
   (function wire() { const t = $('#ptabs button[data-t="pane-dash"]'); if (t) t.addEventListener("click", () => requestAnimationFrame(show)); })();
-  return { show, cards: () => cards, filters: () => filters, suggest, crossFilter: (id, field, value) => { const c = cards.find(x => x.id === id); if (c) crossFilter(c, field, value); }, add: c => { cards.push({ id: "c" + ++seq, ...c }); save(); render(); }, clear: () => { cards = []; filters = []; save(); render(); } };
+  return { show, data: c => dataFor(c), cards: () => cards, filters: () => filters, suggest, crossFilter: (id, field, value) => { const c = cards.find(x => x.id === id); if (c) crossFilter(c, field, value); }, add: c => { cards.push({ id: "c" + ++seq, ...c }); save(); render(); }, clear: () => { cards = []; filters = []; save(); render(); } };
 })();

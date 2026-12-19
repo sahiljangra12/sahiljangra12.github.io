@@ -54,7 +54,7 @@ const HANDLERS = {
     return { r };
   },
   stata: async m => {                                                     // Stata commands from the Code tab
-    if (/\b(reg\w*|logi\w*|prob\w*|pois\w*|anova|oneway|ttest|pwcorr|test|predict)\b|,\s*(d|de|det|deta|detai|detail)\b|chi2|normal\(|ttail|summ?\w*\s.*,\s*d/.test(m.code)) {
+    if (/\b(reg\w*|xtreg|areg|logi\w*|prob\w*|pois\w*|anova|oneway|ttest|pwcorr|test|predict)\b|,\s*(d|de|det|deta|detai|detail)\b|chi2|normal\(|ttail|summ?\w*\s.*,\s*d/.test(m.code)) {
       note("Loading the statistics library"); await py.loadPackage(["scipy", "statsmodels"], { messageCallback() {}, errorCallback() {} });
     }
     note("Running");

@@ -54,6 +54,21 @@ with sync_playwright() as pw:
     with p.expect_download() as dl: p.click("#db-png")
     check("PNG export", os.path.getsize(dl.value.path()) > 20000, os.path.getsize(dl.value.path()))
 
+    # the DuckDB road (off unless asked for): its numbers must be the same as the page's own
+    same = p.evaluate("""async () => {
+      const norm = D => JSON.stringify({ n: D.n, kpi: D.kpi == null ? null : +D.kpi.toFixed(6), all: D.all == null ? null : +D.all.toFixed(6), hist: D.hist ? D.hist.length : null,
+        groups: D.groups ? D.groups.map(g => [String(g.x), g.s, +g.value.toFixed(6)]).sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : 1)) : null, unit: D.unit || null });
+      const out = [];
+      for (const pass of [0, 1]) {
+        if (pass) Dash.crossFilter(Dash.cards().find(c => (c.type === 'bar' || c.type === 'pie') && c.x === 'region').id, 'region', 'West');
+        for (const c of Dash.cards()) { if (c.type === 'scatter') continue; window.STUDIO_DASH_SQL = 0; const a = norm(await Dash.data(c)); window.STUDIO_DASH_SQL = 1; const b = norm(await Dash.data(c)); if (a !== b) out.push([c.type, c.x, c.agg, a.slice(0, 200), b.slice(0, 200)]); }
+      }
+      window.STUDIO_DASH_SQL = 1; const sc = await Dash.data(Dash.cards().find(c => c.type === 'scatter')); window.STUDIO_DASH_SQL = undefined;
+      Dash.crossFilter(Dash.cards().find(c => (c.type === 'bar' || c.type === 'pie') && c.x === 'region').id, 'region', 'West');
+      return { diff: out, scatter: sc.scatter.length, fastUsed: sc.fast === true };
+    }""")
+    check("DuckDB gives the same dashboard numbers as the page, with and without a filter", same["diff"] == [] and same["fastUsed"] and same["scatter"] > 0, same)
+
     # kept in this browser for this table
     p.reload(); p.set_input_files("#file", F); p.wait_for_function("() => T && T.name === 'orders.csv'", timeout=30000)
     p.click("#v-explore"); p.click('#ptabs button[data-t="pane-dash"]'); p.wait_for_function("() => Dash.cards().length > 0")

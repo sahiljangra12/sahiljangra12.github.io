@@ -813,8 +813,32 @@ const FileChat = (() => {
       if (acts.length) return { text: `What **${d.name}** asks or expects, in its own words:\n\n${acts.map(x => `- ${clip(x.text, 240)}${where(x)}`).join("\n")}${tail}`, passages: [], next: K.ask.slice(0, 3) };
     }
     const hits = search(d, q, 3);
-    if (!hits.length) return { casual: true, text: `I could not find that in **${d.name}**. Without an AI model I look for the words of your question in the text, so it helps to use a word the document itself uses. Here are some things I can do right away:`, passages: [], next: K.ask };
-    return { text: `Here is what **${d.name}** says about that:`, passages: hits, terms: words(q) };
+    if (!hits.length) return { searched: true, casual: true, text: `I could not find that in **${d.name}**. Try a word the document itself uses, or one of these:`, passages: [], next: K.ask };
+    return { searched: true, text: `Here is what **${d.name}** says about that:`, passages: hits, terms: words(q) };
+  }
+  /* ---- meaning search (embed.js): the document's sentences as vectors, made once in the background ---- */
+  function docIndex(d) {
+    if (d._emb !== undefined) return d._emb;
+    if (typeof Embed === "undefined" || !Embed.supported() || /^(Code file|Jupyter)/.test(d.format)) return (d._emb = null);
+    const sent = sentences(d).slice(0, 4000); if (!sent.length) return (d._emb = null);
+    return (d._emb = Embed.vectors(sent.map(x => x.text)).then(v => ({ sent, ...v })).catch(() => { d._emb = null; return null; }));
+  }
+  /* a question about a topic: the sentences that mean what was asked, even with no words in common; keyword passages as before */
+  async function smartDoc(q, say) {
+    const d = S.doc, b = builtinDoc(q);
+    if (!b.searched) return b;
+    const job = docIndex(d); if (!job) return b;
+    let ix = null;
+    try { if (say && Embed.state() !== "ready") say("Getting the search model ready (first time only)."); ix = await Promise.race([job, new Promise(r => setTimeout(() => r(null), 20000))]); } catch (e) { ix = null; }
+    if (!ix) return b;
+    let qv; try { qv = (await Embed.vectors([q])).vectors; } catch (e) { return b; }
+    const ranked = Embed.rank(qv, ix.vectors, ix.dim, 6), top = ranked.length ? ranked[0][1] : 0;
+    const strong = top >= 0.3, keyword = b.passages && b.passages.length > 0;
+    if (top < 0.2 || (!strong && !keyword && top < 0.24)) return b;                       // nothing in the document is about this
+    const picks = ranked.filter(([, sc], k) => k === 0 || (sc >= Math.max(0.22, top * 0.8) && k < 3)).map(([i, sc]) => ({ ...ix.sent[i], sc })).sort((x, y) => x.at - y.at);
+    const where = x => (d.pages.length > 1 ? ` (${d.label} ${x.page})` : "");
+    const passages = keyword ? b.passages : picks.slice(0, 2).map(x => { const c = d.chunks.find(ch => ch.page === x.page && ch.text.includes(x.text.slice(0, 40))) || { page: x.page, text: x.text }; return { page: c.page, score: +x.sc.toFixed(2), text: c.text }; });
+    return { searched: true, smart: true, text: `${strong ? `Here is what **${d.name}** says about that:` : `This looks like the closest part of **${d.name}**:`}\n\n${picks.map(x => `- ${clip(x.text, 280)}${where(x)}`).join("\n")}`, passages, terms: words(q), next: [] };
   }
 
   /* ================= the hosted AI ================= */
@@ -1534,7 +1558,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       } else if (brain === "local") { try { res = await guardedFileTurn(question, used, say, live); how = "local"; } catch (e) { if (e.reason === "stopped") throw e; note = S.kind === "document" ? "The on-device model was not sure of its answer, so this comes straight from the document." : "The on-device model could not give an answer it could check against the file, so this was read straight from it."; viz.replaceChildren(); used.reads = []; text.replaceChildren(); } }
       if (!res) {
         if (S.brain === "local" && !(AI.local && AI.local.ready())) note = "The on-device model is not turned on yet, so this was read straight from your file.";
-        const b = S.kind === "table" ? (!DATA_AI_URL ? exact || (ownSkill ? builtinTable(question, viz) : null) : builtinTable(question, viz)) : builtinDoc(question);
+        const b = S.kind === "table" ? (!DATA_AI_URL ? exact || (ownSkill ? builtinTable(question, viz) : null) : builtinTable(question, viz)) : await smartDoc(question, say);
         const basic = !DATA_AI_URL && (!b || (b.passages?.length === 0 && !b.next && S.kind !== "document")) ? Everyday.answer(question,S.deep) : null;
         how = "builtin";
         if (basic !== null) { res = {text:basic}; how = "instant"; note = ""; }
@@ -1680,6 +1704,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (!S.restoring && typeof Chats !== "undefined") Chats.setActive(null);
     const sec = $("#filechat"); sec.hidden = false; sec.classList.add("has-file"); thread().replaceChildren(); $("#drop").classList.add("small"); view("chat");
     if (kind === "none") { header(); badge(); deviceBox(); return; }      // like any chat app: the question is the first message
+    if (kind === "document" && S.doc) setTimeout(() => { try { const j = docIndex(S.doc); if (j && j.catch) j.catch(() => {}); } catch (e) { /* keyword search still works */ } }, 300);   // read the document for meaning search while the visitor types
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
     if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
     if (kind === "document" && S.doc.picture) { const im = el("img", "thumb"); im.src = S.doc.picture.url; im.alt = `The picture ${name}`; w.b.append(im); }

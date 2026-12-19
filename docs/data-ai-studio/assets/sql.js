@@ -167,7 +167,13 @@ const SQL = (() => {
       return { tables, table, columns: r.columns, rows: r.rows, total: r.total };
     } finally { try { await conn.query("DETACH studio_file"); } catch (e) { /* not attached */ } try { await db.dropFile(virt); } catch (e) { /* gone */ } }
   }
-  return { attach, bigFile, canBig, run, addFile, dropTable, tables, examples, looksLike, clean, ready, syncTable, LIMIT, quote: q };
+  /* a trusted query written by the page itself (dashboards): no guard, no wrapping, rows as arrays */
+  async function raw(sql) {
+    await syncTable(); const { conn } = await init(), res = await conn.query(sql), names = res.schema.fields.map(f => f.name), cols = names.map(n => res.getChild(n).toArray()), n = res.numRows, out = new Array(n);
+    for (let i = 0; i < n; i++) { const r = new Array(cols.length); for (let j = 0; j < cols.length; j++) { const v = cols[j][i]; r[j] = typeof v === "bigint" ? Number(v) : v; } out[i] = r; }
+    return out;
+  }
+  return { raw, attach, bigFile, canBig, run, addFile, dropTable, tables, examples, looksLike, clean, ready, syncTable, LIMIT, quote: q };
 })();
 
 /* the SQL tab in Explore */
