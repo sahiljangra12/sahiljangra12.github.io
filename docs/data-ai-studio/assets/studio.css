@@ -579,3 +579,10 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 }
 
 .studio .brainpill[hidden],#writing-enable[hidden]{display:none!important}
+/* the choice offered when a question needs an AI model (chat.js cloudChoice) */
+.cloudask{margin:12px 0 2px;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
+.cloudask-row{display:flex;flex-wrap:wrap;gap:8px}
+.cloudask button{border:1px solid var(--line2);background:none;color:var(--ink);border-radius:10px;padding:8px 14px;font:550 13.5px var(--body);cursor:pointer}
+.cloudask button.primary{background:var(--ink);color:var(--on-accent);border-color:var(--ink)}
+.cloudask button:disabled{opacity:.5;cursor:progress}
+.cloudask p{margin:9px 0 0;color:var(--ink3);font:12.5px/1.5 var(--body)}

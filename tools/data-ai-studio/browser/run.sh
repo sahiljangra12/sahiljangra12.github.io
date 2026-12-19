@@ -18,4 +18,5 @@ python3 tools/data-ai-studio/browser/test_sql.py; f=$?       # SQL with DuckDB, 
 python3 tools/data-ai-studio/browser/test_cpu_model.py; g=$?  # the on-device model without WebGPU (wllama)
 python3 tools/data-ai-studio/browser/test_charts.py; h=$?    # charts drawn with Vega-Lite
 python3 tools/data-ai-studio/browser/test_report.py; i=$?    # typeset reports (Typst)
-exit $(( a || b || c || d || e || f || g || h || i ))
+python3 tools/data-ai-studio/browser/test_cloud_choice.py; j=$?  # choosing cloud AI when a question needs it
+exit $(( a || b || c || d || e || f || g || h || i || j ))

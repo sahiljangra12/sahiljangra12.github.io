@@ -1216,7 +1216,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const answer=await nativeReply(question,signal);
       if(answer)return {how:"general",text:answer};
     }catch{if(signal.aborted)throw stopped()}
-    if (!onlineSearch && S.kind === "none" && $("#cloud-help")?.checked) {
+    if (!onlineSearch && S.kind === "none" && (cloudOK() || cloudAuto())) {
       if (signal.aborted) throw stopped();
       if (question.length > 300) return {how:"none",text:"I couldn’t answer locally. Shorten the question to 300 characters for cloud help."};
       if (navigator.onLine && Date.now() >= cloudUntil) {
@@ -1228,14 +1228,19 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       }
       return {how:"none",text:"Cloud help is unavailable right now. Local analysis still works. Try Research for a factual lookup or ask again in a minute."};
     }
-    return {how:"none",text:"I couldn’t verify an answer locally. For short questions, enable **Cloud help** in Privacy & help. For a factual question, tap **Research** and ask again. For an analysis, attach your table and tell me what you want to predict or compare.",
+    return {how:"none",cloudAsk:true,text:"This question needs an AI model to answer: the studio's built-in tools cover sums, definitions it knows and analysis of an attached file. For a factual question you can also tap **Research**. For an analysis, attach your table and tell me what you want to predict or compare.",
       next:["What is machine learning?","15% of 240","Why is the sky blue?"]};
   }
 
   // Hosted table analysis is opt-in. The full table remains available to the
   // browser's read-only calculators. Never execute generated code or web tools.
   const tableEndpoint = "https://open-data-ai.netlify.app/api/data-ai";
-  const tableCloudOn = () => $("#cloud-help")?.checked && !S.research && S.kind === "table";
+  /* Cloud AI is used when it is switched on for the session, when the visitor said "always, when needed", or for one
+     question they chose to send (S.forceCloud). It is only reached after the built-in reader (and the on-device model,
+     if on) could not answer. */
+  const cloudAuto = () => { try { return localStorage.getItem("studio-cloud-auto") === "on"; } catch (e) { return false; } };
+  const cloudOK = () => !!($("#cloud-help")?.checked || S.forceCloud);
+  const tableCloudOn = () => cloudOK() && !S.research && S.kind === "table";
   const readOnly = new Set(["aggregate","describe_columns","run_test","show_chart"]);
   const cloudTurns = new WeakMap();
   let healthUntil = 0;
@@ -1330,6 +1335,20 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     return null;
   }
 
+  /* the choice offered when a question needs an AI model and none is switched on */
+  function cloudChoice(question) {
+    const box = el("div", "cloudask"), row = el("div", "cloudask-row");
+    const go = always => async () => {
+      if (always) { try { localStorage.setItem("studio-cloud-auto", "on"); } catch (e) { /* this time only */ } const a = $("#cloud-auto"); if (a) a.checked = true; }
+      box.querySelectorAll("button").forEach(b => { b.disabled = true; });
+      S.forceCloud = true; try { await ask(question); } finally { S.forceCloud = false; }
+    };
+    const one = el("button", "primary", "Answer with cloud AI"); one.type = "button"; one.onclick = go(false);
+    const all = el("button", "", "Always use cloud AI when needed"); all.type = "button"; all.onclick = go(true);
+    row.append(one, all);
+    box.append(row, el("p", "", S.kind === "table" ? "Sends your question and column summaries (names, types, averages, category labels), never the file itself. Your choice is kept in this browser; change it under Privacy & help." : "Sends only this question. Your choice is kept in this browser; change it under Privacy & help."));
+    return box;
+  }
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
     let study=null;
@@ -1427,14 +1446,19 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         how = "builtin";
         if (basic !== null) { res = {text:basic}; how = "instant"; note = ""; }
         else if (b) { res = { text: b.text, next: [] }; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
-        else res = { text: `I couldn’t calculate that locally. Enable Cloud help under Privacy & help for a deeper analysis, or try ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
+        else if (S.kind === "table" && !DATA_AI_URL && (cloudAuto() || S.forceCloud) && navigator.onLine) {
+          const was = S.forceCloud; S.forceCloud = true;
+          try { const reply = await tableTurn(question, used, say, null); if (reply) { res = { text: reply }; how = "hosted"; } } catch (e) { if (e.reason === "stopped") throw e; } finally { S.forceCloud = was; }
+          if (!res) res = { text: `The built-in reader can't work this one out, and the cloud AI is unavailable right now. Try again in a minute, or ask something the reader handles, like ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: suggestions().slice(1, 4) };
+        }
+        else res = { cloudAsk: S.kind === "table" && !DATA_AI_URL, text: S.kind === "table" && !DATA_AI_URL ? `This question needs an AI model. The built-in reader answers counts, totals, averages, figures by group, top rows, trends, correlations and SQL straight from your file; for anything more open-ended, choose below.` : `I couldn’t calculate that locally. Try ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: S.kind === "table" && !DATA_AI_URL ? [] : suggestions().slice(1, 4) };
       }
       }
       if (!res?.text?.trim()) res={text:"I couldn’t verify that result. Try a shorter question or name one column to analyse."};
       if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add
       wait.hidden = true; if (study || auditOnly) ty.stop(); else await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
-      text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); linkCites(text, used.papers); if (res.after) text.append(res.after);
+      text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); if (res.cloudAsk) text.append(cloudChoice(question)); linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (how === "hosted" && used.reads.length) { try { const fc = checkFigures(text, used, question); if (fc) text.after(fc); } catch (e) { console.warn("figure check", e); } }
       if (note.startsWith("Cloud analysis unavailable") && how==="builtin") how="fallback";
       if (note) ai.b.prepend(el("p", "ainote", note));
@@ -1672,6 +1696,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         return;
       }
       privacy.textContent = S.brain === "auto" ? "Cloud answers may use your data." : "Local answers · Your file and questions stay on this device."; };
+    const auto = $("#cloud-auto");
+    if (auto) { auto.checked = cloudAuto(); auto.onchange = () => { try { localStorage.setItem("studio-cloud-auto", auto.checked ? "on" : "off"); } catch (e) { /* not kept */ } disclosure(); }; }
     const cloud = $("#cloud-help");
     if (cloud && !DATA_AI_URL) {
       cloud.checked = false;
