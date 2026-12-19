@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/site.css?v=7e9bee61"><link rel="stylesheet" href="assets/studio.css?v=d80f94fb">
 <script>(function(){var t="dark",s="on",r=document.documentElement;try{t=localStorage.getItem("studio-theme")||"dark";s=localStorage.getItem("studio-side")||"on"}catch(e){}r.dataset.theme=t==="light"?"light":"dark";r.classList.add(s==="off"||!matchMedia("(min-width: 901px)").matches?"ns-off":"ns-on")})()</script>
 <link rel="stylesheet" href="assets/workspace.css?v=9007bfa5"><link rel="stylesheet" href="assets/projects.css?v=6f162b25">
-<link rel="stylesheet" href="assets/home.css?v=71bde5d8"><link rel="stylesheet" href="assets/desk.css?v=f601199e"><link rel="stylesheet" href="assets/vl.css?v=ea536123"><link rel="stylesheet" href="assets/report.css?v=bfa8713d"><link rel="stylesheet" href="assets/sql.css?v=99683430"><link rel="stylesheet" href="assets/sheet.css?v=f884ae12"><link rel="stylesheet" href="assets/code.css?v=4149be1f"><link rel="stylesheet" href="assets/dash.css?v=acacdd57"></head><body>
+<link rel="stylesheet" href="assets/home.css?v=8c97083c"><link rel="stylesheet" href="assets/desk.css?v=f601199e"><link rel="stylesheet" href="assets/vl.css?v=ea536123"><link rel="stylesheet" href="assets/report.css?v=bfa8713d"><link rel="stylesheet" href="assets/sql.css?v=99683430"><link rel="stylesheet" href="assets/sheet.css?v=f884ae12"><link rel="stylesheet" href="assets/code.css?v=4149be1f"><link rel="stylesheet" href="assets/dash.css?v=acacdd57"></head><body>
 <a class="skip" href="#fc-q">Skip to the question box</a>
 <aside class="navside" id="side" aria-label="Chats">
 <div class="ns-top"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><button class="iconbtn" id="side-close" type="button" aria-label="Close the sidebar" title="Close the sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13M15.5 10l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -98,6 +98,10 @@
 <p class="note" id="status" hidden aria-live="polite"></p>
 <div class="msgs" id="fc-thread" role="log" aria-live="polite" aria-label="Conversation about your file" tabindex="0"></div>
 </div>
+<div id="quick">
+  <p id="quick-line">Analyse anything, in any format: Excel, CSV, Stata, SPSS, SAS, R, databases, PDFs, Word, maps, images and many more.</p>
+  <div id="quick-ask"><span>Or just ask</span><button type="button" class="askchip">What is 15% of 240?</button><button type="button" class="askchip">Convert 5 km to miles</button><button type="button" class="askchip">What is a p-value?</button></div>
+</div>
 <div class="askbar">
 <p class="voice-note" id="fc-voice" role="alert" hidden></p>
 <form class="composer" id="fc-form"><textarea id="fc-q" rows="1" autocomplete="off" enterkeyhint="send" maxlength="1100" placeholder="Ask a question or plot a trend…" aria-label="Ask a question"></textarea>
@@ -110,10 +114,6 @@
   <span class="composer-note" role="status">Local analysis</span>
   <button type="button" aria-haspopup="dialog" aria-controls="privacy-dialog" id="analysis-settings">Privacy &amp; cloud settings</button>
 </div>
-</div>
-<div id="quick">
-  <p id="quick-line">Analyse anything, in any format: Excel, CSV, Stata, SPSS, SAS, R, databases, PDFs, Word, maps, images and many more.</p>
-  <div id="quick-ask"><span>Or just ask</span><button type="button" class="askchip">What is 15% of 240?</button><button type="button" class="askchip">Convert 5 km to miles</button><button type="button" class="askchip">What is a p-value?</button></div>
 </div>
 
 

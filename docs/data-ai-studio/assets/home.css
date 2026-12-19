@@ -7,7 +7,7 @@
   padding:18px 0 max(56px,env(safe-area-inset-bottom));
 }
 .studio:not(.has-file) .stage { margin:0 }
-.studio .welcome.drop { width:100%; max-width:830px; padding:0 16px 26px; animation:none }
+.studio .welcome.drop { width:100%; max-width:830px; padding:0 16px 18px; animation:none }
 .studio-signature { position:relative; display:grid; place-items:center; height:108px; margin-bottom:14px }
 .studio-signature svg {
   position:absolute; width:100%; height:100%; inset:0;
@@ -153,12 +153,12 @@
 
 /* under the composer on the home screen: one line on what can be opened, and example questions */
 #quick { display:none }
-.studio:not(.has-file) #quick { display:grid; gap:14px; justify-items:center; width:var(--home-width); max-width:none; margin:26px auto 0; padding:0 }
+.studio:not(.has-file) #quick { display:grid; gap:14px; justify-items:center; width:var(--home-width); max-width:none; margin:0 auto 26px; padding:0 }   /* above the composer */
 #quick-line { margin:0; max-width:640px; text-align:center; font:400 14px/1.6 var(--body); color:var(--ink2); text-wrap:balance }
 #quick-ask { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px }
 #quick-ask>span { font:400 12.5px var(--body); color:var(--ink3); margin-right:2px }
 #quick .askchip { border:1px solid var(--line2); background:none; color:var(--ink2); border-radius:999px; padding:6px 13px; font:500 13px var(--body); cursor:pointer }
 #quick .askchip:hover { background:var(--wash); color:var(--ink) }
 #quick button:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
-@media (max-width:740px) { .studio:not(.has-file) #quick { margin-top:18px; gap:12px } #quick-line { font-size:13px } }
+@media (max-width:740px) { .studio:not(.has-file) #quick { margin-bottom:20px; gap:12px } #quick-line { font-size:13px } }
 @media (max-height:640px) and (max-width:740px) { #quick-ask { display:none } }
