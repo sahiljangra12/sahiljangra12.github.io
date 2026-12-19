@@ -7,7 +7,7 @@ on:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +19,7 @@ jobs:
       - run: |
           pip install --quiet playwright reportlab python-docx pillow pandas openpyxl numpy scipy gguf
           python -m playwright install --with-deps chromium
+          sudo apt-get install -y -qq poppler-utils    # pdftotext, for the typeset-report checks
       - run: node tools/data-ai-studio/check_engine.mjs     # the Python analysis engine, in the same Pyodide build the browser loads
       - run: bash tools/data-ai-studio/browser/run.sh       # the studio in a real browser, against a stand-in AI service
       - run: python3 tools/sahil-lab-data-ai/check_protocol.py   # Sahil Lab Data AI's training data still matches what the studio shows the model
