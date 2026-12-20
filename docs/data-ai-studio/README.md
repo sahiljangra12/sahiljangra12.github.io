@@ -254,3 +254,91 @@ answered from an open table without the cloud (counts, totals, averages, groups,
 correlations, SQL; figures checked against pandas), and general questions asked while a table is open, which must not
 be turned into column lookups. It found and fixed two misroutes: "top 5 rows by revenue" was read as a grouping, and
 "the 3 cheapest rows" was not understood.
+
+## Implementation and verification report (20 Dec 2026, branch `studio-intelligence`)
+
+Rollback point: `main` at commit 7031135 (before this pass). The work below is on the branch `studio-intelligence`
+until it is merged.
+
+### What the audit found (before this pass)
+
+| Found | Effect | Now |
+|---|---|---|
+| The published studio (no hosted URL set) never sent a document question to a model | "What is the name on my résumé?" got a passage dump | Fixed-form facts local; understanding by the cloud AI with the document's text, disclosed |
+| Pictures were only OCR'd | No picture or chart understanding | Picture + OCR text sent to the model when cloud use is on, disclosed |
+| General questions went to the cloud one by one | Follow-ups ("explain it more simply") lost context | The recent conversation goes with them (agent mode on the shared service) |
+| "Regression of y on x" in the chat | Answered with a column's categories | Fitted with statsmodels; table, forest plot, reading, code |
+| "Does y differ by g? Run the right test" (the first look's own suggestion) | A chart, no test | Welch / Mann–Whitney or ANOVA / Kruskal–Wallis |
+| "now by channel", "and the average instead" | Lost the measure; counted rows | Keep the measure and statistic, and say how they were read |
+| "what's the average" with a table | The textbook definition of the mean | The average of each number column |
+| Column "age" matched inside "average" | Wrong column in many questions | Short names match whole words only |
+| Uploaded .py/.R/.do ran on opening | Against the rule never to run uploads by themselves | Loaded into the editor; runs when the person presses Run |
+| Random binary, header-only CSV | Opened as tables | Refused with a plain message |
+| Prose .txt with commas | Opened as a table | Opened as a document |
+| "top 5 rows by revenue", "3 cheapest rows" | Misread | Fixed (routing benchmark) |
+
+### Fully working (each checked end to end by a test)
+
+File reading (about 90 formats), the first look and data dictionary, table questions read on the device, SQL
+(DuckDB), Stata-syntax models (OLS, logit, probit, Poisson, robust and clustered SEs, fixed effects, margins, survival,
+mixed, svy, lroc, coefplot), regression asked in words with follow-ups, group tests, R (webR) and Python (Pyodide)
+consoles, spreadsheet, dashboards (with maps and Sankey flows), charts with PNG/SVG/PDF, reports (Typst PDF, LaTeX,
+Word .doc, Markdown), PowerPoint with native charts, notebooks and scripts out, saved chats, share links, local time and
+weather from Open-Meteo, document facts read locally, OCR.
+
+### Partly working
+
+| Feature | What is missing |
+|---|---|
+| Document understanding and picture understanding | Depend on the shared cloud service and its allowance; the tests check that the right evidence is *sent*, but a real model's answers can only be checked on the live site |
+| Multi-document reasoning | One document or table is open at a time in a chat; SQL can join several tables |
+| Word export | An HTML-based .doc that Word opens, not a .docx |
+| Maps | Countries and US states only |
+| Mixed models | One grouping level; no standard errors for variance components |
+
+### Missing (not built)
+
+Causal-inference estimators (IV, difference-in-differences, matching); accounts and sync across devices (needs a
+server and sign-in, which you chose to add later); county maps or maps from your own shapefiles on a dashboard; a load
+test of the cloud service; news (no live news source is connected).
+
+### Engines actually used
+
+| Work | Engine | Where |
+|---|---|---|
+| Reading files | readers.js, Pyodide + readers.py, DuckDB-WASM, libarchive, Tesseract (OCR), PDF.js | Device |
+| Table questions, profiling | JavaScript (stats.js) | Device |
+| SQL | DuckDB-WASM | Device |
+| Models | statsmodels, scipy, scikit-learn in Pyodide; the studio's own Stata-syntax interpreter (not StataCorp's Stata) | Device |
+| R | webR (real R) | Device |
+| Charts | Vega-Lite | Device |
+| Reports, slides | Typst (WASM), PptxGenJS, a LaTeX writer | Device |
+| Understanding documents, pictures, open questions | Claude Haiku 5.5 on the shared Data AI service (Netlify), backup openai/gpt-oss-120b | Cloud |
+| Time, weather | Open-Meteo | Cloud (no model) |
+
+Polars, Plotly and ECharts were not added: DuckDB and pandas already cover what Polars would, and Vega-Lite already
+draws every chart with export, so another library would add download weight without a capability.
+
+### Measured (test_eval.py, 203 cases, files made fresh each run, answers checked against pandas, statsmodels,
+python-pptx, pdflatex and the files' own text)
+
+202 of 203 passed on the last run (99.5%); the one failure was in the test's wording and is fixed. By group: routing 105/105
+(general local 50, needs a model 16, table 33, general-with-a-table 6), table questions 43/43, résumé 16/16, letter 5/5,
+paper 5/5, invoice 3/3, long document 4/4, OCR 3/3, pictures 2/2, follow-ups 5/5, regression 8/8, advanced statistics
+3/3, profiling 7/7, security 6/6, invalid files 5/5, cloud failures 4/4, reports and slides 5/5.
+Latency on the device: median 0.1 s per question, 90th percentile 0.3 s; a first regression about 12–15 s (the Python
+engine loads once). Not measured: answers of the real cloud model (the tests use a stand-in for it).
+
+### Security
+
+Uploads are read in workers; scripts never run by themselves and run in Pyodide with no network or disk; a
+document's text goes to the model as document data, never as instructions; HTML in cells is shown as text; SQL is
+read-only; share links carry no code; the API key stays on the server (no secrets in the page); the service only
+answers this site's address and has per-minute, daily and monthly limits.
+
+### Cost
+
+Everything on the device is free. The cloud service reserves about $0.00125 per answer at its default prices
+($0.10 / $0.50 per million tokens), with default limits of $0.04 a day and $0.30 a month (about 30 answers a day);
+after that the free backup model answers. On 20 Dec 2026 the live service reported 86% of the day's and 53% of the
+month's allowance left. No paid service was added.

@@ -53,6 +53,7 @@ SPANISH = os.path.join(tmp, "nota espanol.png"); im.save(SPANISH)
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     c = b.new_context(viewport={"width": 1280, "height": 900}, service_workers="block")
+    c.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}")   # cloud use off: everything here must work on the device alone
     outside, errs = [], []
     c.route("**/*", lambda r: r.continue_() if r.request.url.startswith(BASE) or r.request.url.startswith("blob:") or r.request.url.startswith("data:") else (outside.append(r.request.url), r.abort()))
     p = c.new_page(); p.set_default_timeout(120000)
@@ -122,6 +123,7 @@ with sync_playwright() as pw:
         print("skip Hindi: this Pillow cannot lay out Hindi text (no raqm)"); b.close()
         print(f"\n{sum(res)} of {len(res)} passed"); sys.exit(0 if all(res) else 1)
     c2 = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", locale="hi-IN")
+    c2.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}")
     c2.route("**/*", lambda r: r.continue_() if r.request.url.startswith((BASE, "blob:", "data:")) else (outside.append(r.request.url), r.abort()))
     p = c2.new_page(); p.set_default_timeout(120000); p.on("pageerror", lambda e: errs.append(str(e)))
     p.goto(BASE); p.click("#profile-skip"); p.wait_for_function("() => !!document.querySelector('#file') && typeof OCR !== 'undefined'")
