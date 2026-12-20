@@ -1907,6 +1907,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     menu.append(el("p", "", "This conversation"));
     const none = !S.log.length;
     [["Report", "Typeset PDF, like a LaTeX paper", () => Report.open()], ["PDF", "Print or save as PDF", reportPrint], ["Word", "Editable report with charts", reportWord], ["Markdown", "Text, with the Python code", () => saveBlob(new Blob([reportMarkdown()], { type: "text/markdown" }), `${base()}-report.md`)]].forEach(([t, sub, go]) => { const open = t === "Report" && S.kind === "table", b = item(t, none && !open ? "Ask a question first" : sub, go); b.disabled = none && !open; menu.append(b); });
+    if (S.kind === "table" && typeof Share !== "undefined") { menu.append(el("p", "", "Share")); menu.append(item("Link", "Questions and dashboard in one link", () => Share.show())); }
     menu.hidden = false; btn.setAttribute("aria-expanded", "true");
   }
   async function openDocument(file) {

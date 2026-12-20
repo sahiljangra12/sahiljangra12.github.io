@@ -89,3 +89,17 @@ the question text, column names and the rating. Checked by `tools/data-ai-studio
   side by side or as shares of 100%, a colour for single-series charts, size, and value labels.
 - **Reports hold findings, not the conversation.** Small talk, unanswered questions, answers with no figure or chart, and
   earlier repeats of a question start unticked; section headings are the finding ("Total sales by month"), not the question.
+
+## Sharing an analysis as a link
+
+`assets/share.js` adds **Save → Link**. The link's fragment (after `#s=`, which browsers never send to a server) carries the
+questions asked of the open table and its dashboard, compressed with the browser's own deflate. Nothing is uploaded.
+
+- **Questions and dashboard** (the default): the reader opens their own copy of the file, sees the questions, and runs them
+  with one tap. The dashboard is restored for that table.
+- **Include the data**: offered only when the whole table fits in about 7,000 characters of link; then the link opens the
+  table, reruns the questions and restores the dashboard anywhere.
+
+A link can be written by anyone, so its contents are treated as data: SQL and code questions are never carried or run,
+only known dashboard fields are kept, questions are shown before they run on the reader's file, and a link that cannot be
+read does nothing. Checked by `tools/data-ai-studio/browser/test_share.py`.
