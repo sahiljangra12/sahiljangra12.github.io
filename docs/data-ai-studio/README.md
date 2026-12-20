@@ -191,14 +191,14 @@ published on GitHub Pages: computing happens in the visitor's browser.
 | 3 | Automatic data dictionary and first analysis | Built today | overview.js, all deterministic | `test_overview.py` | Semantic types are name/value guesses (marked Inferred) | Free |
 | 4 | Intent routing | Built: greetings, sums, concepts, live time and weather, table questions, documents, research, cloud | chat.js, everyday.js, Open-Meteo | `test_studio.py`, `test_free.py`, `test_live.py`, `test_cloud_choice.py` | Routing is rules plus a model, not a trained classifier; a 100-prompt router benchmark is not written yet | Free (cloud model: see 10) |
 | 5 | Engine selection | Built: DuckDB for SQL and big files, pandas/numpy/statsmodels in Pyodide, webR, Stata-syntax interpreter | Browser runtimes | `test_sql.py`, `test_code.py`, `check_engine.mjs` | Stata is the studio's own interpreter, not licensed Stata (said in the console); no SPSS, SAS or MATLAB runtime; no PyTorch | Free |
-| 6 | Research-grade statistics | Built: OLS, logit, probit, Poisson, robust and clustered SE, fixed effects (xtreg, reghdfe), t-tests, ANOVA, correlation | stata.py, analyse.js, Analyst | `check_engine.mjs` (checked against linearmodels), `test_analyst.py` | No survival, multilevel, survey-design or causal-inference estimators yet; `margins` missing | Free |
+| 6 | Research-grade statistics | Built: OLS, logit, probit, Poisson, robust and clustered SE, fixed effects (xtreg, reghdfe), t-tests, ANOVA, correlation, `margins` (AME, predictive margins, at(), atmeans; delta method), survival (stset, Kaplan–Meier, log-rank, Cox), multilevel (`mixed`, random intercepts and slopes), survey (`svyset`, `svy:` mean, total, regress, logit with linearized SEs) | stata.py, analyse.js, Analyst | `check_engine.mjs`, `check_stata_models.py` (against statsmodels, lifelines, samplics), `test_models.py`, `test_analyst.py` | No causal-inference estimators (IV, DiD, matching) yet; `mixed` has one grouping level and no SEs for variance components; no FPC in svy | Free |
 | 7 | Visualization | Built: Vega-Lite charts, dashboards with cross-filtering, PNG/SVG export, tested palette | vl.js, dash.js | `test_charts.py`, `test_dash.py` | No ROC, forest, Sankey or map charts yet; no PDF export of a single chart | Free |
 | 8 | Reports and presentations | Built: Typst PDF report, PowerPoint with native charts, LaTeX article (.zip), Word, Markdown, Excel, notebooks (.ipynb), scripts | report.js, deck.js, Typst WASM, PptxGenJS | `test_report.py`, `test_deck.py` (opened with python-pptx, compiled with pdflatex), `test_script.py` | Word is an HTML-based .doc, not .docx | Free |
 | 9 | Persistent workspace | Built: chats with their file in IndexedDB, replayed without AI; projects; dictionary corrections | history.js, projects.js | `test_workspace.py` | Per browser only: no accounts, sync or cross-device projects | Free |
 | 10 | Speed and cost | Built: local first, cloud only when needed, bounded requests, no keys in the page | Shared Data AI service on Netlify (Open Data Company) | `test_free.py` (no hosted requests in local mode) | Hosted answers draw on that service's free allowance; when it is used up the studio says so and answers locally | Free tier |
 | 11 | Production testing | Partly: full suite green on 20 Dec 2026 | `run.sh` | 22 browser check files, engine and reader checks | No load test of the hosted service; no independent statistical audit beyond the reference checks | — |
 
-Next, in order: survival / multilevel / survey models and `margins` (6), ROC, forest and
+Next, in order: ROC, forest and
 map charts (7), a 100-prompt router benchmark (4).
 
 ## Slides and LaTeX (20 Dec 2026)
@@ -211,3 +211,21 @@ Edit Data shows them and they can be restyled; bars start at zero. Each slide's 
 **Save → LaTeX** writes a .zip with `main.tex` (article class, booktabs tables, numbered figures, Limitations, and an
 appendix with the SQL and Python behind each result), the figures as PNG, and a README. It compiles as it is with
 pdflatex, xelatex or on Overleaf. Checked by `tools/data-ai-studio/browser/test_deck.py`.
+
+## Margins, survival, multilevel and survey models (20 Dec 2026)
+
+In the Stata console (`stata.py`):
+
+- `margins` after regress, logit, probit and poisson: overall predictive margin, `margins i.g`, `margins, dydx(*)` or
+  `dydx(x)` (average marginal effects; factor levels as differences from the base), `at(x=(1 2 3))`, `atmeans`.
+  Standard errors by the delta method with a numeric Jacobian; t after regress, z otherwise.
+- Survival: `stset time, failure(died)`, `sts list [, by(g)]` (Kaplan–Meier with Greenwood SE and log-log intervals),
+  `sts graph [, by(g)]`, `sts test g` (log-rank), `stcox x i.g [, nohr efron]` (Breslow ties by default, as Stata).
+- Multilevel: `mixed y x || g: [z] [, reml]`: ML by default as Stata, independent random effects, the LR test against the
+  linear model and the intraclass correlation.
+- Survey: `svyset psu [pw=w], strata(s)`, then `svy: mean`, `svy: total`, `svy: regress`, `svy: logit`, with Taylor
+  linearized standard errors and design df = PSUs − strata.
+
+Checked in CPython against independent libraries by `tools/data-ai-studio/check_stata_models.py` (statsmodels marginal
+effects, lifelines Kaplan–Meier, log-rank and Cox, statsmodels MixedLM, samplics survey means; 23 checks) and in the
+browser by `tools/data-ai-studio/browser/test_models.py`.

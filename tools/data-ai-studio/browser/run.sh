@@ -30,4 +30,5 @@ python3 tools/data-ai-studio/browser/test_script.py; s=$?     # script files are
 python3 tools/data-ai-studio/browser/test_overview.py; t=$?   # the first look at a table: dictionary, quality, recommendations
 python3 tools/data-ai-studio/browser/test_live.py; u=$?       # time and weather from live sources, sums and concepts with no model
 python3 tools/data-ai-studio/browser/test_deck.py; v=$?       # PowerPoint and LaTeX from a conversation
-exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u || v ))
+python3 tools/data-ai-studio/browser/test_models.py; w=$?     # margins, survival, multilevel and survey models in the console
+exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u || v || w ))

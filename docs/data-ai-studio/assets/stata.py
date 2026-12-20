@@ -7,7 +7,7 @@ It understands the everyday commands of a Stata session (help lists them), panel
 fe, re and be, areg, reghdfe): describe, summarize, tabulate, list, count,
 generate, replace, egen, drop, keep, rename, sort, gsort, order, label variable, encode, decode, destring, tostring,
 recode, collapse, duplicates, sample, preserve and restore, regress, logit, logistic, probit, poisson, predict, test,
-ttest, correlate, pwcorr, tabstat, oneway, anova, histogram, scatter, twoway, graph bar and box, display, set seed and
+ttest, correlate, pwcorr, tabstat, oneway, anova, margins, stset, sts, stcox, mixed, svyset, svy:, histogram, scatter, twoway, graph bar and box, display, set seed and
 by/bysort prefixes, with if and in qualifiers, varlist wildcards (x*, a-c), factor variables (i.region) and weights.
 """
 import json as _json
@@ -1379,7 +1379,7 @@ def c_regress(c):
     _say("")
     ci = r.conf_int()
     _coef_table(yname, names, r.params, r.bse, r.tvalues, r.pvalues, ci[:, 0], ci[:, 1])
-    _ST["est"] = {"cmd": "regress", "res": r, "names": names, "y": yname, "args": c["args"], "kind": "ols"}
+    _ST["est"] = {"cmd": "regress", "res": r, "names": names, "y": yname, "args": c["args"], "kind": "ols", "ok": ok, "w": None if w is None else w.values}
 
 
 def _binary(c, kind):
@@ -1411,7 +1411,7 @@ def _binary(c, kind):
         _coef_table(yname, names, _np.exp(b), _np.exp(b) * se, r.tvalues, r.pvalues, _np.exp(ci[:, 0]), _np.exp(ci[:, 1]), "z", lab)
     else:
         _coef_table(yname, names, b, se, r.tvalues, r.pvalues, ci[:, 0], ci[:, 1], "z")
-    _ST["est"] = {"cmd": kind, "res": r, "names": names, "y": yname, "args": c["args"], "kind": kind}
+    _ST["est"] = {"cmd": kind, "res": r, "names": names, "y": yname, "args": c["args"], "kind": kind, "ok": ok, "w": None}
 
 
 def c_logit(c):
@@ -2161,6 +2161,10 @@ def c_help(c):
         ("Change", "generate  replace  egen (mean sum count max min sd median rank group tag rowmean rowtotal pctile std)  drop  keep  rename  sort  gsort  order"),
         ("", "label variable  encode  decode  destring  tostring  recode  collapse (mean) x (sum) y, by(g)  duplicates report|drop|tag  sample  preserve  restore"),
         ("Models", "regress [, robust vce(cluster g)]  logit  logistic  probit  poisson  predict [, xb pr resid]  test  ttest  correlate  pwcorr  oneway  anova"),
+        ("Margins", "margins  margins i.g  margins, dydx(*) [atmeans]  margins, at(x=(10 20 30))   (after regress, logit, probit, poisson)"),
+        ("Survival", "stset time, failure(died)  sts list [, by(g)]  sts graph [, by(g)]  sts test g  stcox x i.g [, nohr efron]"),
+        ("Multilevel", "mixed y x || school: [x] [, reml]   (one grouping level; independent random effects)"),
+        ("Survey", "svyset psu [pw=w], strata(s)  svy: mean x  svy: total x  svy: regress y x  svy: logit y x   (linearized standard errors)"),
         ("Panel", "xtset id [time]  xtreg y x, fe|re|be [vce(cluster g)]  areg y x, absorb(g)  reghdfe y x, absorb(g1 g2) [vce(cluster g)]"),
         ("Graphs", "histogram x  scatter y x  twoway (scatter y x) (lfit y x)  line y x  graph bar (mean) y, over(g)  graph box y, over(g)"),
         ("Other", "display  set seed #  by g: / bysort g:  if  in  [aw=w] [fw=w] [pw=w]  i.factor  c.x#c.z   * comments and // comments"),
@@ -2195,6 +2199,523 @@ def c_codebook(c):
         _say("")
 
 
+# ------------------------------------------------------------------ margins (after regress, logit, probit, poisson)
+def _model_vars(args):
+    """the variables named on the right of an estimation command, and which are factors (i.)"""
+    out, fac = [], set()
+    for t in args.split()[1:]:
+        for part in [p for p in t.split("#") if p]:
+            isf = part.startswith(("i.", "ib"))
+            v = _re.sub(r"^(?:i(?:b(?:\d+|n|first|last)?)?|c)\.", "", part)
+            if v not in out:
+                out.append(v)
+            if isf:
+                fac.add(v)
+    return out, fac
+
+
+def _jac(f, b, eps=1e-6):
+    b = _np.asarray(b, float)
+    f0 = _np.atleast_1d(f(b))
+    J = _np.zeros((len(f0), len(b)))
+    for j in range(len(b)):
+        h = eps * max(1.0, abs(b[j]))
+        bp, bm = b.copy(), b.copy()
+        bp[j] += h
+        bm[j] -= h
+        J[:, j] = (_np.atleast_1d(f(bp)) - _np.atleast_1d(f(bm))) / (2 * h)
+    return f0, J
+
+
+def c_margins(c):
+    e = _ST["est"]
+    if not e or e.get("kind") not in ("ols", "logit", "probit", "poisson") or "ok" not in e:
+        raise StataError("margins works here after regress, logit, logistic, probit or poisson", 301)
+    df = _df()
+    o = c["opts"]
+    names, kind, res = e["names"], e["kind"], e["res"]
+    b = _np.asarray(res.params, float)
+    V = _np.asarray(res.cov_params(), float)
+    ok = e["ok"]
+    base = df.loc[ok].copy()
+    w = e.get("w")
+    wv = _np.ones(len(base)) if w is None else _np.asarray(w, float)
+    wv = wv / wv.sum()
+    mvars, fac = _model_vars(e["args"])
+    atmeans = _opt(o, "atmeans") is not None
+    means = {n: float(_np.average(_design_rows(e, base, [n])[:, 0], weights=wv)) for n in names}
+
+    def X_of(d, focus=()):
+        X = _design_rows(e, d, names)
+        if atmeans:
+            touched = [j for j, n in enumerate(names) if n != "_cons" and not any(_re.search(rf"(^|[.#=]){_re.escape(v)}($|[#=])", n) for v in focus)]
+            for j in touched:
+                X[:, j] = means[names[j]]
+        return X
+
+    def mean_pred(d, focus=()):
+        X = X_of(d, focus)
+        return lambda bb: float(_np.dot(wv, _link(kind, X @ bb)))
+
+    rows = []                                                        # (label, estimate, se)
+    dydx = _opt(o, "dydx", "eyex")
+    at = _opt(o, "at")
+    terms = [t for t in c["args"].split() if t]
+    if dydx is not None:
+        want = mvars if dydx.strip() in ("*", "_all") else [_unab(v.replace("i.", ""), list(df.columns)) for v in dydx.split()]
+        for v in want:
+            if v not in mvars:
+                raise StataError(f"variable {v} not found in list of covariates", 322)
+            if v in fac:
+                levels = sorted(base[v].dropna().unique(), key=lambda x: (str(type(x)), x))
+                d0 = base.copy()
+                d0[v] = levels[0]
+                f0 = mean_pred(d0, (v,))
+                for lev in levels[1:]:
+                    d1 = base.copy()
+                    d1[v] = lev
+                    f1 = mean_pred(d1, (v,))
+                    est, J = _jac(lambda bb: f1(bb) - f0(bb), b)
+                    rows.append((f"{lev}.{v}" if not isinstance(lev, str) else f"{v}={lev}", float(est[0]), float(_np.sqrt(J @ V @ J.T)[0, 0])))
+            else:
+                x = _asnum(base[v])
+                h = 1e-4 * max(1.0, float(_np.nanstd(x)))
+                dp, dm = base.copy(), base.copy()
+                dp[v] = x + h
+                dm[v] = x - h
+                fp, fm = mean_pred(dp, (v,)), mean_pred(dm, (v,))
+                est, J = _jac(lambda bb: (fp(bb) - fm(bb)) / (2 * h), b)
+                rows.append((v, float(est[0]), float(_np.sqrt(J @ V @ J.T)[0, 0])))
+        title, what = "Average marginal effects", "dy/dx"
+    elif at:
+        m = _re.match(r"^\s*(\w+)\s*=\s*\(?([^)]*)\)?\s*$", at)
+        if not m:
+            raise StataError("at(): write at(x=(1 2 3)) or at(x=5)", 198)
+        v = _unab(m.group(1), list(df.columns))
+        vals = _numlist(m.group(2)) if _re.search(r"[(/]|\bto\b", m.group(2)) else [float(z) for z in m.group(2).split()]
+        for val in vals:
+            d1 = base.copy()
+            d1[v] = val
+            est, J = _jac(mean_pred(d1, (v,)), b)
+            rows.append((f"{v}={_g(val, 0).strip()}", float(est[0]), float(_np.sqrt(J @ V @ J.T)[0, 0])))
+        title, what = "Predictive margins", "Margin"
+    elif terms:
+        for t in terms:
+            v = _unab(t.replace("i.", ""), list(df.columns))
+            levels = sorted(base[v].dropna().unique(), key=lambda x: (str(type(x)), x))
+            if v not in fac and len(levels) > 12:
+                raise StataError(f"{v} is not a factor variable; use at({v}=(…)) for chosen values", 198)
+            for lev in levels:
+                d1 = base.copy()
+                d1[v] = lev
+                est, J = _jac(mean_pred(d1, (v,)), b)
+                rows.append((f"{lev}.{v}" if not isinstance(lev, str) else f"{v}={lev}", float(est[0]), float(_np.sqrt(J @ V @ J.T)[0, 0])))
+        title, what = "Predictive margins", "Margin"
+    else:
+        est, J = _jac(mean_pred(base), b)
+        rows.append(("_cons", float(est[0]), float(_np.sqrt(J @ V @ J.T)[0, 0])))
+        title, what = "Predictive margins", "Margin"
+    from scipy import stats
+    use_t = kind == "ols"
+    dfr = float(res.df_resid) if use_t else None
+    crit = stats.t.ppf(0.975, dfr) if use_t else stats.norm.ppf(0.975)
+    resp = {"ols": "Linear prediction, predict()", "logit": "Pr(" + e["y"] + "), predict()", "probit": "Pr(" + e["y"] + "), predict()", "poisson": "Predicted number of events, predict()"}[kind]
+    _say(f"{(title + (' at means' if atmeans else '')):<47}Number of obs = {int(ok.sum()):>9,}")
+    _say(f"Model VCE: {'OLS' if kind == 'ols' else 'OIM'}")
+    _say("")
+    _say(f"Expression: {resp}")
+    if dydx is not None:
+        _say(f"dy/dx wrt:  {' '.join(r[0] for r in rows)}")
+    _say("")
+    stat = [r[1] / r[2] if r[2] > 0 else _np.nan for r in rows]
+    p = [2 * (stats.t.sf(abs(s), dfr) if use_t else stats.norm.sf(abs(s))) for s in stat]
+    _say(_LINE)
+    _say(f"{'':>12} |{'Delta-method':>22}")
+    _coef_table("", [r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows], stat, p, [r[1] - crit * r[2] for r in rows], [r[1] + crit * r[2] for r in rows], "t" if use_t else "z", what)
+    _ST["margins"] = rows
+
+
+# ------------------------------------------------------------------ survival: stset, sts list | graph | test, stcox
+def c_stset(c):
+    df = _df()
+    a = c["args"].split()
+    if not a:
+        raise StataError("time variable required", 100)
+    t = _unab(a[0], list(df.columns))
+    f = _opt(c["opts"], "failure")
+    fv = _unab(f.split("==")[0].strip(), list(df.columns)) if f else None
+    tt = _asnum(df[t])
+    if (tt < 0).any():
+        raise StataError(f"{t} has negative values; survival time must be 0 or more", 498)
+    _ST["st"] = {"t": t, "f": fv}
+    ok = tt.notna() & (tt > 0)
+    fails = int((_asnum(df.loc[ok, fv]).fillna(0) != 0).sum()) if fv else int(ok.sum())
+    _say(f"Survival-time data settings")
+    _say("")
+    _say(f"   Failure event: {fv + ' != 0 & ' + fv + ' < .' if fv else '(assumed to fail at time=' + t + ')'}")
+    _say(f"Observed time interval: (0, {t}]")
+    _say("")
+    _say(_LINE)
+    _say(f"{int(len(df)):>12,}  total observations")
+    if int((~ok).sum()):
+        _say(f"{int((~ok).sum()):>12,}  observations end on or before enter() or have missing time")
+    _say(_LINE)
+    _say(f"{int(ok.sum()):>12,}  observations remaining, representing")
+    _say(f"{fails:>12,}  failures in single-record/single-failure data")
+    _say(f"{_g(float(tt[ok].sum()), 12)}  total analysis time at risk and under observation")
+
+
+def _st():
+    s = _ST.get("st")
+    if not s:
+        raise StataError("data not st; use stset", 119)
+    return s
+
+
+def _km(t, d):
+    """Kaplan-Meier: event times, at risk, events, S(t), Greenwood se"""
+    order = _np.argsort(t, kind="mergesort")
+    t, d = t[order], d[order]
+    times = _np.unique(t[d > 0])
+    S, var, out = 1.0, 0.0, []
+    for u in times:
+        n = int((t >= u).sum())
+        k = int(((t == u) & (d > 0)).sum())
+        S *= 1 - k / n
+        var += k / (n * (n - k)) if n > k else _np.inf
+        out.append((float(u), n, k, S, S * _math.sqrt(var) if _np.isfinite(var) else _np.nan))
+    return out
+
+
+def _st_frame(c, extra=()):
+    s = _st()
+    df = _df()
+    cols = [s["t"]] + ([s["f"]] if s["f"] else []) + list(extra)
+    d = df.loc[_rows(df, c), cols].copy()
+    d["_t"] = _asnum(d[s["t"]])
+    d["_d"] = (_asnum(d[s["f"]]).fillna(0) != 0).astype(float) if s["f"] else 1.0
+    d = d[d["_t"].notna() & (d["_t"] > 0)]
+    return d
+
+
+def c_sts(c):
+    a = c["args"].split()
+    sub = (a[0] if a else "list").lower()
+    by = _opt(c["opts"], "by")
+    rest = a[1:]
+    if sub.startswith("t"):                                        # sts test g
+        if not rest:
+            raise StataError("varlist required: sts test group", 100)
+        g = _unab(rest[0], list(_df().columns))
+        d = _st_frame(c, [g]).dropna(subset=[g])
+        from statsmodels.duration.survfunc import survdiff
+        chi2, p = survdiff(d["_t"].values, d["_d"].values, d[g].values)
+        levels = sorted(d[g].unique(), key=lambda x: (str(type(x)), x))
+        _say(f"Equality of survivor functions")
+        _say(f"Log-rank test")
+        _say("")
+        _say(f"{_name(g)} |  Observed       Expected")
+        _say("-" * 13 + "+" + "-" * 26)
+        tt, dd = d["_t"].values, d["_d"].values
+        times = _np.unique(tt[dd > 0])
+        for lev in levels:
+            gi = (d[g] == lev).values
+            obs = dd[gi].sum()
+            exp = sum(((tt[gi] >= u).sum()) * (((tt == u) & (dd > 0)).sum()) / max(1, (tt >= u).sum()) for u in times)
+            _say(f"{_name(str(lev))} | {_g(obs, 9)}  {_g(exp, 13)}")
+        _say("-" * 13 + "+" + "-" * 26)
+        _say(f"{'Total':>12} | {_g(dd.sum(), 9)}  {_g(dd.sum(), 13)}")
+        _say("")
+        _say(f"{'':>20}chi2({len(levels) - 1}) = {_f(float(chi2), 2, 8)}")
+        _say(f"{'':>20}Pr>chi2 = {_f(float(p), 4, 8)}")
+        _ST["r"] = {"chi2": float(chi2), "p": float(p)}
+        return
+    g = _unab(by, list(_df().columns)) if by else None
+    d = _st_frame(c, [g] if g else [])
+    groups = [(None, d)] if not g else [(lev, d[d[g] == lev]) for lev in sorted(d[g].dropna().unique(), key=lambda x: (str(type(x)), x))]
+    if sub.startswith("g"):                                        # sts graph [, by(g)]
+        series = []
+        for lev, part in groups:
+            km = _km(part["_t"].values, part["_d"].values)
+            pts, prev = [[0.0, 1.0]], 1.0
+            for u, n, k, S, se in km:
+                pts += [[u, prev], [u, S]]
+                prev = S
+            pts.append([float(part["_t"].max()), prev])
+            series.append({"name": "Survival" if lev is None else f"{g} = {lev}", "pts": pts})
+        _graph({"kind": "line", "series": series, "x": "num", "yLabel": "Probability of surviving", "xLabel": "Analysis time", "title": "Kaplan–Meier survival estimate" + (f" by {g}" if g else ""), "zero": True})
+        _say("(Kaplan–Meier survival curve drawn below)")
+        return
+    for lev, part in groups:                                       # sts list
+        if g:
+            _say(f"{g} = {lev}")
+        _say(f"{'Time':>9} {'Beg. total':>11} {'Fail':>6} {'Survivor function':>18} {'Std. err.':>10}   [95% conf. int.]")
+        _say("-" * 78)
+        for u, n, k, S, se in _km(part["_t"].values, part["_d"].values):
+            if 0 < S < 1:                                          # log-log interval, as Stata
+                v = (se / (S * _math.log(S))) ** 2 if S > 0 else _np.nan
+                z = 1.959963984540054
+                lo, hi = S ** _math.exp(z * _math.sqrt(v)), S ** _math.exp(-z * _math.sqrt(v))
+            else:
+                lo = hi = _np.nan
+            _say(f"{_g(u, 9)} {n:>11,} {k:>6,} {_f(S, 4, 18)} {_f(se, 4, 10)}   {_f(lo, 4, 7)} {_f(hi, 4, 7)}")
+        _say("-" * 78)
+
+
+def c_stcox(c):
+    s = _st()
+    df = _df()
+    from statsmodels.duration.hazard_regression import PHReg
+    df2 = df.copy()
+    df2["_st_t"] = _asnum(df[s["t"]])
+    y, X, names, ok, w, _ = _design(dict(c, args="_st_t " + c["args"]), df2)
+    X = X[(df2.loc[X.index, "_st_t"] > 0).values]
+    X = X[[n for n in X.columns if n != "_cons"]]
+    if not len(X.columns):
+        raise StataError("no covariates: stcox needs at least one", 102)
+    t = df2.loc[X.index, "_st_t"].values
+    d = (_asnum(df.loc[X.index, s["f"]]).fillna(0) != 0).astype(float).values if s["f"] else _np.ones(len(X))
+    ties = "efron" if _opt(c["opts"], "efron") is not None else "breslow"
+    r = PHReg(t, X.values, status=d, ties=ties).fit()
+    null = PHReg(t, _np.zeros((len(t), 1)), status=d, ties=ties).loglike(_np.zeros(1))
+    lr = 2 * (r.llf - null)
+    from scipy import stats
+    names = list(X.columns)
+    _say(f"Cox regression with {'Efron' if ties == 'efron' else 'Breslow'} method for ties")
+    _say("")
+    _say(f"No. of subjects = {len(t):>12,}{'':<18}Number of obs = {len(t):>9,}")
+    _say(f"No. of failures = {int(d.sum()):>12,}")
+    _say(f"Time at risk    = {_g(float(t.sum()), 12)}")
+    _say(f"{'':<47}LR chi2({len(names)})    = {_f(float(lr), 2, 9)}")
+    _say(f"Log likelihood = {_g(float(r.llf), 10).strip():<29}Prob > chi2   = {_f(float(stats.chi2.sf(lr, len(names))), 4, 9)}")
+    _say("")
+    b, se = _np.asarray(r.params), _np.asarray(r.bse)
+    z = b / se
+    p = 2 * stats.norm.sf(_np.abs(z))
+    lo, hi = b - 1.959963984540054 * se, b + 1.959963984540054 * se
+    if _opt(c["opts"], "nohr") is not None:
+        _coef_table("_t", names, b, se, z, p, lo, hi, "z")
+    else:
+        _coef_table("_t", names, _np.exp(b), _np.exp(b) * se, z, p, _np.exp(lo), _np.exp(hi), "z", "Haz. ratio")
+    _ST["est"] = {"cmd": "stcox", "res": r, "names": names, "y": "_t", "args": c["args"], "kind": "cox"}
+
+
+# ------------------------------------------------------------------ multilevel: mixed y x || g: [z] [, reml]
+def c_mixed(c):
+    df = _df()
+    parts = [p.strip() for p in c["args"].split("||")]
+    if len(parts) < 2:
+        raise StataError("random-effects equation required: mixed y x || group:", 198)
+    if len(parts) > 2:
+        raise StataError("only one level of grouping is supported here (y x || group:)", 198)
+    m = _re.match(r"^(\w+)\s*:\s*(.*)$", parts[1])
+    if not m:
+        raise StataError("write the group as  || group:", 198)
+    g = _unab(m.group(1), list(df.columns))
+    slopes = [_unab(v, list(df.columns)) for v in m.group(2).split() if v and v != "_cons"]
+    y, X, names, ok, w, yname = _design(dict(c, args=parts[0]), df)
+    grp = df.loc[X.index, g]
+    keep = grp.notna()
+    for v in slopes:
+        keep &= _asnum(df.loc[X.index, v]).notna()
+    y, X, grp = y[keep], X[keep], grp[keep]
+    Z = _np.column_stack([_np.ones(len(X))] + [_asnum(df.loc[X.index, v]).values for v in slopes])
+    import statsmodels.api as sm
+    from statsmodels.regression.mixed_linear_model import MixedLMParams
+    reml = _opt(c["opts"], "reml") is not None
+    mod = sm.MixedLM(y.values, X.values, groups=_pd.factorize(grp)[0], exog_re=Z)
+    k_re = Z.shape[1]
+    free = MixedLMParams.from_components(_np.ones(X.shape[1]), _np.eye(k_re))   # independent random effects, Stata's default
+    r = mod.fit(reml=reml, free=free if k_re > 1 else None, method=["lbfgs", "bfgs", "cg"])
+    from scipy import stats
+    sizes = grp.value_counts()
+    b, se = _np.asarray(r.fe_params), _np.asarray(r.bse_fe)
+    z = b / se
+    p = 2 * stats.norm.sf(_np.abs(z))
+    wald = float(b[:-1] @ _np.linalg.solve(_np.asarray(r.cov_params())[: len(b) - 1, : len(b) - 1], b[:-1])) if len(b) > 1 else _np.nan
+    _say(f"Mixed-effects {'REML' if reml else 'ML'} regression{'':<20}Number of obs     = {len(y):>9,}")
+    _say(f"Group variable: {g:<31}Number of groups  = {len(sizes):>9,}")
+    _say(f"{'':<47}Obs per group:")
+    _say(f"{'':<47}{'min':>14} = {int(sizes.min()):>9,}")
+    _say(f"{'':<47}{'avg':>14} = {_f(float(sizes.mean()), 1, 9)}")
+    _say(f"{'':<47}{'max':>14} = {int(sizes.max()):>9,}")
+    _say(f"{'':<47}Wald chi2({len(b) - 1}){'':<6}= {_f(wald, 2, 9)}")
+    _say(f"Log {'restricted-' if reml else ''}likelihood = {_g(float(r.llf), 10).strip():<{max(1, 29 - (11 if reml else 0))}}Prob > chi2       = {_f(float(stats.chi2.sf(wald, len(b) - 1)) if len(b) > 1 else _np.nan, 4, 9)}")
+    _say("")
+    lo, hi = b - 1.959963984540054 * se, b + 1.959963984540054 * se
+    _coef_table(yname, names, b, se, z, p, lo, hi, "z")
+    cov = _np.asarray(r.cov_re)
+    _say("")
+    _say(f"{'Random-effects parameters':>28} |   Estimate")
+    _say("-" * 29 + "+" + "-" * 12)
+    _say(f"{g + ': ' + ('Independent' if k_re > 1 else 'Identity'):<29}|")
+    labs = ["_cons"] + slopes
+    for i, lab in enumerate(labs):
+        _say(f"{'var(' + lab + ')':>28} | {_g(float(cov[i, i]), 10)}")
+    _say("-" * 29 + "+" + "-" * 12)
+    _say(f"{'var(Residual)':>28} | {_g(float(r.scale), 10)}")
+    _say(_LINE)
+    if not reml:
+        ols = sm.OLS(y.values, X.values).fit()
+        chib = max(0.0, 2 * (float(r.llf) - float(ols.llf)))
+        pv = 0.5 * stats.chi2.sf(chib, 1) if k_re == 1 else float(stats.chi2.sf(chib, k_re))
+        _say(f"LR test vs. linear model: {'chibar2(01)' if k_re == 1 else 'chi2(' + str(k_re) + ')'} = {_f(chib, 2, 0).strip()}{'':<10}Prob >= {'chibar2' if k_re == 1 else 'chi2'} = {_f(pv, 4, 0).strip()}")
+    icc = float(cov[0, 0]) / (float(cov[0, 0]) + float(r.scale)) if k_re == 1 else None
+    if icc is not None:
+        _say(f"Intraclass correlation (share of variance between {g}s) = {_f(icc, 4, 0).strip()}")
+    _say("(Variance components are estimates only; their standard errors are not computed here.)")
+    _ST["est"] = {"cmd": "mixed", "res": r, "names": names, "y": yname, "args": parts[0], "kind": "mixed"}
+
+
+# ------------------------------------------------------------------ survey data: svyset, svy: mean | total | regress | logit
+def c_svyset(c):
+    df = _df()
+    a = c["args"].split()
+    psu = None if not a or a[0] in ("_n",) else _unab(a[0], list(df.columns))
+    w = _unab(c["weight"][1], list(df.columns)) if c["weight"] else None
+    st = _opt(c["opts"], "strata")
+    st = _unab(st.strip(), list(df.columns)) if st else None
+    _ST["svy"] = {"psu": psu, "w": w, "strata": st}
+    _say(f"Sampling weights: {w or '<none>'}")
+    _say(f"             VCE: linearized")
+    _say(f"     Single unit: missing")
+    _say(f"        Strata 1: {st or '<one>'}")
+    _say(f" Sampling unit 1: {psu or '<observations>'}")
+    _say(f"           FPC 1: <zero>")
+
+
+def _svy_design(idx, df):
+    s = _ST.get("svy")
+    if not s:
+        raise StataError("data not set up for svy, use svyset", 119)
+    w = _asnum(df.loc[idx, s["w"]]).values if s["w"] else _np.ones(len(idx))
+    h = df.loc[idx, s["strata"]].values if s["strata"] else _np.zeros(len(idx))
+    u = df.loc[idx, s["psu"]].values if s["psu"] else _np.arange(len(idx))
+    return w, h, u
+
+
+def _svy_meat(Zs, h, u):
+    """sum over strata of n_h/(n_h-1) * sum over PSUs of (z_hi - zbar_h)(z_hi - zbar_h)'"""
+    k = Zs.shape[1]
+    G = _np.zeros((k, k))
+    nstr, npsu, single = 0, 0, False
+    for hv in _pd.unique(h):
+        sel = h == hv
+        ids = _pd.factorize(u[sel])[0]
+        n_h = ids.max() + 1
+        nstr += 1
+        npsu += n_h
+        if n_h < 2:
+            single = True
+            continue
+        tot = _np.zeros((n_h, k))
+        _np.add.at(tot, ids, Zs[sel])
+        dev = tot - tot.mean(axis=0)
+        G += n_h / (n_h - 1) * dev.T @ dev
+    return G, nstr, npsu, single
+
+
+def _svy_header(title, n, nstr, npsu, popw):
+    _say(f"Survey: {title}")
+    _say("")
+    _say(f"Number of strata = {nstr:>6,}{'':<23}Number of obs   = {n:>9,}")
+    _say(f"Number of PSUs   = {npsu:>6,}{'':<23}Population size = {_g(popw, 9).strip():>9}")
+    _say(f"{'':<47}Design df       = {npsu - nstr:>9,}")
+    _say("")
+
+
+def c_svy(c, inner):
+    df = _df()
+    from scipy import stats
+    sub = inner["cmd"]
+    if sub in ("mean", "total"):
+        vs = _vars(inner["args"], df)
+        mask = _rows(df, inner)
+        for v in vs:
+            mask &= _asnum(df[v]).notna()
+        idx = df.index[mask]
+        w, h, u = _svy_design(idx, df)
+        ok = w > 0
+        idx, w, h, u = idx[ok], w[ok], h[ok], u[ok]
+        W = w.sum()
+        est, se = [], []
+        for v in vs:
+            x = _asnum(df.loc[idx, v]).values
+            if sub == "mean":
+                m = float((w * x).sum() / W)
+                Z = (w * (x - m) / W)[:, None]
+            else:
+                m = float((w * x).sum())
+                Z = (w * x)[:, None]
+            G, nstr, npsu, single = _svy_meat(Z, h, u)
+            est.append(m)
+            se.append(_np.nan if single else float(_np.sqrt(G[0, 0])))
+        dfd = npsu - nstr
+        _svy_header(f"{'Mean' if sub == 'mean' else 'Total'} estimation", len(idx), nstr, npsu, float(W))
+        _say(_LINE)
+        _say(f"{'':>12} |{'Linearized':>22}")
+        crit = stats.t.ppf(0.975, dfd)
+        _say(f"{'':>12} | {'Mean' if sub == 'mean' else 'Total':>10}   std. err.     [95% conf. interval]")
+        _say("-" * 13 + "+" + "-" * 64)
+        for v, m, s in zip(vs, est, se):
+            _say(f"{_name(v)} | {_g(m, 10)} {_g(s, 10)}     {_g(m - crit * s, 10)}  {_g(m + crit * s, 10)}")
+        _say(_LINE)
+        _ST["r"] = {"est": est, "se": se}
+        return
+    if sub not in ("regress", "logit"):
+        raise StataError(f"svy: {sub} is not available here; svy works with mean, total, regress and logit", 198)
+    y, X, names, ok, _, yname = _design(dict(inner, weight=None), df)
+    idx = X.index
+    w, h, u = _svy_design(idx, df)
+    keep = w > 0
+    X, y, w, h, u = X[keep], y[keep], w[keep], h[keep], u[keep]
+    Xv, yv = X.values, y.values
+    if sub == "regress":
+        XtW = Xv.T * w
+        A = XtW @ Xv
+        b = _np.linalg.solve(A, XtW @ yv)
+        e = yv - Xv @ b
+        Z = Xv * (w * e)[:, None]
+    else:
+        yv = (yv != 0).astype(float)
+        b = _np.zeros(Xv.shape[1])
+        for _ in range(100):
+            p = 1 / (1 + _np.exp(-(Xv @ b)))
+            A = (Xv.T * (w * p * (1 - p))) @ Xv
+            step = _np.linalg.solve(A, Xv.T @ (w * (yv - p)))
+            b += step
+            if _np.max(_np.abs(step)) < 1e-10:
+                break
+        p = 1 / (1 + _np.exp(-(Xv @ b)))
+        A = (Xv.T * (w * p * (1 - p))) @ Xv
+        Z = Xv * (w * (yv - p))[:, None]
+    G, nstr, npsu, single = _svy_meat(Z, h, u)
+    Ai = _np.linalg.inv(A)
+    V = Ai @ G @ Ai
+    se = _np.sqrt(_np.diag(V))
+    dfd = npsu - nstr
+    tstat = b / se
+    pv = 2 * stats.t.sf(_np.abs(tstat), dfd)
+    crit = stats.t.ppf(0.975, dfd)
+    _svy_header("Linear regression" if sub == "regress" else "Logistic regression", len(yv), nstr, npsu, float(w.sum()))
+    if sub == "regress":
+        r2 = 1 - float((w * e ** 2).sum()) / float((w * (yv - _np.average(yv, weights=w)) ** 2).sum())
+        _say(f"{'':<47}R-squared       = {_f(r2, 4, 9)}")
+        _say("")
+    _say(f"{'':>12} |{'Linearized':>22}")
+    _coef_table(yname, names, b, se, tstat, pv, b - crit * se, b + crit * se, "t")
+    if single:
+        _say("Note: a stratum has a single sampling unit, so standard errors are missing, as in Stata.")
+
+
+def c_svy_prefix(line):
+    m = _re.match(r"^svy\s*(?:,[^:]*)?:\s*(.*)$", line.strip())
+    inner = _split(m.group(1))
+    name = inner["cmd"].lower()
+    inner["cmd"] = ABBR.get(name, name) or name
+    c_svy(None, inner)
+
+
 CMDS = {
     "describe": c_describe, "summarize": c_summarize, "tabulate": c_tabulate, "list": c_list, "count": c_count, "generate": c_generate, "replace": c_replace,
     "egen": c_egen, "drop": c_drop, "keep": c_keep, "rename": c_rename, "sort": c_sort, "gsort": c_gsort, "order": c_order, "label": c_label,
@@ -2202,6 +2723,7 @@ CMDS = {
     "duplicates": c_duplicates, "sample": c_sample, "preserve": c_preserve, "restore": c_restore, "set": c_set, "display": c_display,
     "regress": c_regress, "logit": c_logit, "logistic": c_logistic, "probit": c_probit, "poisson": c_poisson, "predict": c_predict, "test": c_test,
     "ttest": c_ttest, "correlate": c_correlate, "pwcorr": c_pwcorr, "tabstat": c_tabstat, "oneway": c_oneway, "anova": c_anova,
+    "margins": c_margins, "stset": c_stset, "sts": c_sts, "stcox": c_stcox, "mixed": c_mixed, "svyset": c_svyset,
     "xtset": c_xtset, "xtreg": c_xtreg, "areg": c_areg, "reghdfe": c_reghdfe, "merge": c_merge, "append": c_merge, "histogram": c_histogram, "scatter": c_scatter, "line": c_line, "twoway": c_twoway, "graph": c_graph, "help": c_help, "codebook": c_codebook,
 }
 ABBR = {"d": "describe", "de": "describe", "des": "describe", "desc": "describe", "su": "summarize", "sum": "summarize", "summ": "summarize", "summa": "summarize",
@@ -2374,6 +2896,10 @@ def _one(line):
     try:
         if _re.match(r"^(local|global|loc|gl)\s+[A-Za-z_]", line):
             _macro(line, _GLO if line.startswith("g") else _MAC)
+            OUT.append("")
+            return None
+        if _re.match(r"^svy\s*(?:,[^:]*)?:", line.strip()):
+            c_svy_prefix(line)
             OUT.append("")
             return None
         c = _split(line)

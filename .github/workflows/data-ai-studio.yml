@@ -37,3 +37,5 @@ jobs:
           node-version: "22"
       - run: pip install numpy pandas openpyxl pyarrow pyreadstat
       - run: python tools/data-ai-studio/check_readers.py   # every file format against pandas, pyarrow and pyreadstat
+      - run: pip install statsmodels scipy lifelines samplics
+      - run: python tools/data-ai-studio/check_stata_models.py   # margins, survival, mixed and svy against statsmodels, lifelines and samplics
