@@ -193,10 +193,21 @@ published on GitHub Pages: computing happens in the visitor's browser.
 | 5 | Engine selection | Built: DuckDB for SQL and big files, pandas/numpy/statsmodels in Pyodide, webR, Stata-syntax interpreter | Browser runtimes | `test_sql.py`, `test_code.py`, `check_engine.mjs` | Stata is the studio's own interpreter, not licensed Stata (said in the console); no SPSS, SAS or MATLAB runtime; no PyTorch | Free |
 | 6 | Research-grade statistics | Built: OLS, logit, probit, Poisson, robust and clustered SE, fixed effects (xtreg, reghdfe), t-tests, ANOVA, correlation | stata.py, analyse.js, Analyst | `check_engine.mjs` (checked against linearmodels), `test_analyst.py` | No survival, multilevel, survey-design or causal-inference estimators yet; `margins` missing | Free |
 | 7 | Visualization | Built: Vega-Lite charts, dashboards with cross-filtering, PNG/SVG export, tested palette | vl.js, dash.js | `test_charts.py`, `test_dash.py` | No ROC, forest, Sankey or map charts yet; no PDF export of a single chart | Free |
-| 8 | Reports and presentations | Built: Typst PDF report, Word, Markdown, Excel, notebooks (.ipynb), scripts | report.js, Typst WASM | `test_report.py`, `test_script.py` | **No PowerPoint export and no LaTeX (.tex) export yet** | Free |
+| 8 | Reports and presentations | Built: Typst PDF report, PowerPoint with native charts, LaTeX article (.zip), Word, Markdown, Excel, notebooks (.ipynb), scripts | report.js, deck.js, Typst WASM, PptxGenJS | `test_report.py`, `test_deck.py` (opened with python-pptx, compiled with pdflatex), `test_script.py` | Word is an HTML-based .doc, not .docx | Free |
 | 9 | Persistent workspace | Built: chats with their file in IndexedDB, replayed without AI; projects; dictionary corrections | history.js, projects.js | `test_workspace.py` | Per browser only: no accounts, sync or cross-device projects | Free |
 | 10 | Speed and cost | Built: local first, cloud only when needed, bounded requests, no keys in the page | Shared Data AI service on Netlify (Open Data Company) | `test_free.py` (no hosted requests in local mode) | Hosted answers draw on that service's free allowance; when it is used up the studio says so and answers locally | Free tier |
 | 11 | Production testing | Partly: full suite green on 20 Dec 2026 | `run.sh` | 22 browser check files, engine and reader checks | No load test of the hosted service; no independent statistical audit beyond the reference checks | — |
 
-Next, in order: PowerPoint and LaTeX export (8), survival / multilevel / survey models and `margins` (6), ROC, forest and
+Next, in order: survival / multilevel / survey models and `margins` (6), ROC, forest and
 map charts (7), a 100-prompt router benchmark (4).
+
+## Slides and LaTeX (20 Dec 2026)
+
+`assets/deck.js`, `vendor/pptxgenjs/` (PptxGenJS 3.12, MIT). **Save → Slides** writes a PowerPoint deck from the same
+findings as the report (small talk and unanswered questions left out): a title slide, the data (four figures and the
+variables with their meanings), one slide per finding with its key sentences beside its chart or table, and a method
+slide. Bar, line, scatter and histogram charts are native PowerPoint charts built from the chart's own numbers, so
+Edit Data shows them and they can be restyled; bars start at zero. Each slide's speaker notes hold the full answer.
+**Save → LaTeX** writes a .zip with `main.tex` (article class, booktabs tables, numbered figures, Limitations, and an
+appendix with the SQL and Python behind each result), the figures as PNG, and a README. It compiles as it is with
+pdflatex, xelatex or on Overleaf. Checked by `tools/data-ai-studio/browser/test_deck.py`.

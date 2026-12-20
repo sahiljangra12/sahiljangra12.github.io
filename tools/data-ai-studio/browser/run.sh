@@ -29,4 +29,5 @@ python3 tools/data-ai-studio/browser/test_share.py; r=$?     # an analysis share
 python3 tools/data-ai-studio/browser/test_script.py; s=$?     # script files are run on the open table; matplotlib figures
 python3 tools/data-ai-studio/browser/test_overview.py; t=$?   # the first look at a table: dictionary, quality, recommendations
 python3 tools/data-ai-studio/browser/test_live.py; u=$?       # time and weather from live sources, sums and concepts with no model
-exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u ))
+python3 tools/data-ai-studio/browser/test_deck.py; v=$?       # PowerPoint and LaTeX from a conversation
+exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u || v ))

@@ -169,6 +169,21 @@ const VL = (() => {
       const svg = await r.view.toSVG(); r.finalize(); return svg;
     } finally { palette = null; }
   }
+  /* the print drawing as a PNG (Vega's own canvas, so the page's fonts are used), for slides and LaTeX */
+  async function printPNG(host, width = 760, scale = 3) {
+    const x = live.get(host); if (!x || !SPEC[x.kind]) return null;
+    const v = await load(); await fontFor(); palette = PRINT;
+    try {
+      const made = SPEC[x.kind](x.o, width); if (!made) return null;
+      const { note, ...spec } = made, box = el("div"), t = theme();
+      t.axis.labelFontSize = 12; t.axis.titleFontSize = 12; t.legend.labelFontSize = 12; t.axisBand.labelFontSize = 12; t.padding = { top: 8, right: 14, bottom: 6, left: x.kind === "bars" ? 34 : 12 }; t.background = "#ffffff";
+      const full = { $schema: "https://vega.github.io/schema/vega-lite/v6.json", width, autosize: { type: "fit-x", contains: "padding" }, config: t, ...spec, ...(spec.height && typeof spec.height === "number" ? { height: Math.round(Math.min(spec.height, width * 0.55)) } : {}) };
+      const r = await v.embed(box, full, { actions: false, renderer: "canvas", tooltip: false, mode: "vega-lite" });
+      const c = await r.view.toCanvas(scale); r.finalize();
+      const blob = await new Promise(ok => c.toBlob(ok, "image/png"));
+      return blob ? { blob, w: c.width, h: c.height } : null;
+    } finally { palette = null; }
+  }
   const idle = () => Promise.all([...live.values()].map(() => load().catch(() => null))).then(() => new Promise(r => setTimeout(r, 30)));
-  return { load, theme, live, idle, specs: SPEC, printSVG };
+  return { load, theme, live, idle, specs: SPEC, printSVG, printPNG };
 })();

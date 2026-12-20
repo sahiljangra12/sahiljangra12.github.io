@@ -107,7 +107,7 @@ const Report = (() => {
         }
         const host = f.querySelector(".fig");
         if (host && host.querySelector("svg")) {
-          try { const svg = (typeof VL !== "undefined" && await VL.printSVG(host).catch(() => null)) || await (await FileChat.chartFile(host, "svg")).text(); visuals.push({ kind: "chart", title, cap, svg }); continue; }
+          try { const svg = (typeof VL !== "undefined" && await VL.printSVG(host).catch(() => null)) || await (await FileChat.chartFile(host, "svg")).text(); visuals.push({ kind: "chart", title, cap, svg, host }); continue; }
           catch (e) { /* drawn without an SVG */ } }
         const bars = host ? [...host.querySelectorAll(".barrow")] : [];
         if (bars.length) visuals.push({ kind: "table", title, cap, head: ["Group", "Value"], rows: bars.slice(0, 30).map(b => [(b.querySelector(".name") || {}).textContent || "", (b.querySelector(".val") || {}).textContent || ""]), num: [false, true] });
