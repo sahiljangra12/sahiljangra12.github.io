@@ -222,7 +222,7 @@ rm(.f)
     box.placeholder = MODES[m].hint; $("#cd-lead").textContent = lead(); drawChips(); box.focus();
     if (m === "r" && !rReady) note.textContent = "R starts the first time you run something (about 25 MB, then kept by the browser).";
   }
-  const lead = () => mode === "stata" ? "Stata commands run on the open table in this browser: summarize, tabulate, regress, logit, ttest, generate, egen, collapse, graphs and more (type help)." : mode === "r" ? "Real R, running in this browser (webR). The open table is the data frame data. Plots appear below." : "Python with pandas, statsmodels and scikit-learn. The open table is df; change df to change the table.";
+  const lead = () => mode === "stata" ? "Stata commands run on the open table in this browser by the studio's own Stata-compatible interpreter, not StataCorp's Stata: summarize, tabulate, regress, logit, ttest, generate, egen, collapse, graphs and more (type help). For published work, confirm key models in licensed Stata; Save script gives you the .do file." : mode === "r" ? "Real R, running in this browser (webR). The open table is the data frame data. Plots appear below." : "Python with pandas, statsmodels and scikit-learn. The open table is df; change df to change the table.";
   /* "# %%" (the cell marker VS Code, Spyder and Jupytext use) splits Python and R code into cells */
   const CELL = /^[ \t]*#[ \t]*%%.*$/m;
   const cellsOf = (code, m) => (m === "stata" || !CELL.test(code) ? [code] : code.split(new RegExp(CELL.source, "gm")).map(c => c.replace(/^\n+|\s+$/g, "")).filter(c => c.trim()));

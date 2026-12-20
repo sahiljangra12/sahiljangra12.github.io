@@ -1,0 +1,65 @@
+/* The first look at a table (overview.js). Uses the studio's colour tokens, so light and dark both work. */
+.ov { margin:12px 0 4px; font:13px/1.5 var(--body); color:var(--ink) }
+.ov-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:10px }
+.ov-kpi { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:11px 14px 10px; min-width:0 }
+.ov-kpi span { display:block; font:500 11.5px/1.3 var(--body); color:var(--ink2); letter-spacing:.01em }
+.ov-kpi b { display:block; font:600 22px/1.25 var(--body); letter-spacing:-.03em; margin-top:3px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.ov-kpi small { display:block; font:11.5px/1.3 var(--body); color:var(--ink3); margin-top:1px }
+.ov-sec { background:var(--panel); border:1px solid var(--line); border-radius:16px; margin:0 0 10px; padding:0 16px }
+.ov-sec > summary { display:flex; align-items:baseline; gap:10px; padding:12px 0; cursor:pointer; list-style:none }
+.ov-sec > summary::-webkit-details-marker { display:none }
+.ov-sec > summary::before { content:""; width:7px; height:7px; border:solid var(--ink2); border-width:0 1.6px 1.6px 0; transform:rotate(-45deg); transition:transform .18s; flex-shrink:0; align-self:center }
+.ov-sec[open] > summary::before { transform:rotate(45deg) }
+.ov-sec > summary b { font:600 14px/1.3 var(--body) }
+.ov-sec > summary span { font:12px/1.3 var(--body); color:var(--ink2) }
+.ov-tools { display:flex; gap:8px; margin:0 0 8px }
+.ov-tools input { flex:1; min-width:0; max-width:320px; font:13px var(--body); padding:7px 11px; color:var(--ink); background:var(--bg); border:1px solid var(--line2); border-radius:10px }
+.ov-tablebox { max-height:min(52vh,430px); overflow:auto; margin:0 -16px 12px; padding:0 16px; overscroll-behavior:contain }
+.ov-table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+.ov-table th { position:sticky; top:0; z-index:1; background:var(--panel); text-align:left; font:550 11.5px/1.3 var(--body); color:var(--ink2); padding:6px 8px; border-bottom:1px solid var(--line2); white-space:nowrap }
+.ov-table th button { all:unset; cursor:pointer }
+.ov-table th button:hover { color:var(--ink) }
+.ov-table th[aria-sort=ascending] button::after { content:" ↑" }
+.ov-table th[aria-sort=descending] button::after { content:" ↓" }
+.ov-table td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top }
+.ov-table td.num { text-align:right; white-space:nowrap }
+.ov-table td.hi { color:var(--over); font-weight:600 }
+.ov-table .ov-sum { color:var(--ink2); max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.ov-name { all:unset; display:inline-flex; align-items:center; gap:7px; font-weight:550; cursor:pointer; white-space:nowrap }
+.ov-table td:nth-child(2) { white-space:nowrap; color:var(--ink2) }
+.ov-name i { width:8px; height:8px; border-radius:2px; background:var(--series); flex-shrink:0 }
+.ov-name:hover,.ov-name:focus-visible { text-decoration:underline }
+.ov-mean { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 7px }
+.ov-mean .src { font:normal 500 10.5px/1 var(--body); padding:3px 6px; border-radius:6px; white-space:nowrap }
+.ov-mean .src.file { background:color-mix(in srgb,var(--s3) 16%,transparent); color:var(--ink) }
+.ov-mean .src.you { background:color-mix(in srgb,var(--s1) 18%,transparent); color:var(--ink) }
+.ov-mean .src.guess { border:1px dashed var(--line2); color:var(--ink2) }
+.ov-open td { background:var(--wash) }
+.ov-detail dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:2px 0 10px }
+.ov-detail dt { color:var(--ink2) }
+.ov-detail dd { margin:0; overflow-wrap:anywhere }
+.ov-fix { display:flex; gap:6px; flex-wrap:wrap }
+.ov-fix input { flex:1; min-width:180px; font:13px var(--body); padding:7px 10px; color:var(--ink); background:var(--bg); border:1px solid var(--line2); border-radius:9px }
+.ov-fix button { font:550 12.5px var(--body); padding:7px 13px; border-radius:9px; border:0; background:var(--accent); color:var(--on-accent); cursor:pointer }
+.ov-fix button.ghosty { background:none; color:var(--ink2); border:1px solid var(--line2) }
+.ov-empty { color:var(--ink2) }
+.ov-list { margin:0 0 12px; padding-left:18px }
+.ov-list li { margin:4px 0 }
+.ov-list p { margin:0 }
+.ov-warn li::marker { color:var(--ink3) }
+.ov-warn li.bad::marker,.ov-warn li.warn::marker { color:var(--over) }
+.ov-warn li.bad,.ov-warn li.warn { font-weight:500 }
+.ov-ok { color:var(--ink2); margin:0 0 12px }
+.ov-recs { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; margin:0 0 14px }
+.ov-rec { display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:10px 12px; border-radius:12px; border:1px solid var(--line2); background:var(--bg); color:var(--ink); cursor:pointer; font:13px/1.35 var(--body) }
+.ov-rec:hover { border-color:var(--ink2) }
+.ov-rec b { font-weight:600 }
+.ov-rec small { color:var(--ink2); font-size:12px; overflow-wrap:anywhere }
+.ov-foot { font:11.5px/1.45 var(--body); color:var(--ink3); margin:2px 0 6px }
+@media (max-width:640px) {
+  .ov-kpis { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .ov-kpi b { font-size:19px }
+  .ov-table .ov-sum,.ov-table th:nth-child(6),.ov-table th:nth-child(2),.ov-table tr:not(.ov-open) td:nth-child(2) { display:none }
+  .ov-table tr:not(.ov-open) td:nth-child(6),.ov-table tr:not(.ov-open) td:nth-child(5),.ov-table th:nth-child(5) { display:none }
+  .ov-recs { grid-template-columns:1fr }
+}

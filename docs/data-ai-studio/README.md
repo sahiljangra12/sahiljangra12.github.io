@@ -149,3 +149,54 @@ Explore tab, the chart builder, the sidebar, Privacy & help and Memory. Fixed fr
   the tools are visible without hovering.
 - **Privacy & help** has one main cloud switch, with a title and a plain explanation instead of a block of bold text.
 - **Files a Python script writes** (`to_csv`, `savefig`) are offered as downloads under the output.
+
+## The first look at a table (20 Dec 2026)
+
+`assets/overview.js`, `assets/overview.css`. As soon as a table opens, before any question, the studio shows:
+
+- **Four figures**: observations, variables, share of empty cells, exact duplicate rows (all rows up to 300,000).
+- **Data dictionary**: one row per variable with its stored type, its meaning, missing share, distinct values and a summary;
+  find box, sort by any heading, and a row opens to its details. The meaning says where it came from: **From the file**
+  (a label stored in a Stata, SPSS or SAS file), **You wrote** (typed in the open row, kept in this browser per set of
+  columns and sent with the column summaries when cloud help answers), or **Inferred** (a guess from the name and values,
+  such as Identifier, Year, Money amount, Count, Proportion). A guess is never shown as fact.
+- **Structure**: date and year coverage, likely identifiers, and the strongest links between measures (Spearman rank
+  correlation on complete pairs, |ρ| ≥ 0.3, with the words "association, not a cause").
+- **Data quality**: empty or constant columns, columns over 20% missing, repeated rows, values beyond 3 × IQR, strong skew,
+  labels in mixed letter case, and anything the reader noted while reading.
+- **Recommended analyses**: chosen from the columns (descriptive statistics, missing-data check, t-test or ANOVA, trend,
+  correlation, regression); one tap asks the question.
+
+Every number is computed on the device; no AI request is made. Checked by `tools/data-ai-studio/browser/test_overview.py`
+(figures compared with pandas, file labels from a Stata file, corrections kept after reload, phone width in light and dark).
+
+## Time and weather without a model
+
+Without a file, "what time is it in Pune, India", "weather in Baltimore tomorrow" and "is it going to rain" are answered from
+Open-Meteo (place search with its time zone, and the live forecast) in fixed sentences, before any model is asked, so a
+current fact is never made up and no AI request is spent. A named country is respected (no namesake elsewhere). Sums with
+thousands separators ("17% of 2,340") and "explain regression in two sentences" are answered by the built-in reader.
+Checked by `tools/data-ai-studio/browser/test_live.py`.
+
+## Status against the eleven-part plan (20 Dec 2026)
+
+What exists today, how it is checked, and what is still missing. "Tested" means a headless-browser or engine check in
+`tools/data-ai-studio/` runs the real feature end to end; nothing here is a mock-up. Operating cost is for the studio as
+published on GitHub Pages: computing happens in the visitor's browser.
+
+| # | Plan item | Status | Backend | Tests | Known limits | Cost |
+|---|---|---|---|---|---|---|
+| 1 | Modular architecture | Built (one script per module) | Browser modules, Pyodide, DuckDB-WASM, webR, Typst | Full suite (`run.sh`, 22 browser check files) | No server-side workspace | Free |
+| 2 | Universal file intelligence | Built: about 90 formats | readers.js, readers.py (Pyodide), DuckDB, libarchive | `test_formats.py`, `check_readers.py` (compared with pandas) | JMP, EViews, SPSS .por: export advice only; encrypted files refused | Free |
+| 3 | Automatic data dictionary and first analysis | Built today | overview.js, all deterministic | `test_overview.py` | Semantic types are name/value guesses (marked Inferred) | Free |
+| 4 | Intent routing | Built: greetings, sums, concepts, live time and weather, table questions, documents, research, cloud | chat.js, everyday.js, Open-Meteo | `test_studio.py`, `test_free.py`, `test_live.py`, `test_cloud_choice.py` | Routing is rules plus a model, not a trained classifier; a 100-prompt router benchmark is not written yet | Free (cloud model: see 10) |
+| 5 | Engine selection | Built: DuckDB for SQL and big files, pandas/numpy/statsmodels in Pyodide, webR, Stata-syntax interpreter | Browser runtimes | `test_sql.py`, `test_code.py`, `check_engine.mjs` | Stata is the studio's own interpreter, not licensed Stata (said in the console); no SPSS, SAS or MATLAB runtime; no PyTorch | Free |
+| 6 | Research-grade statistics | Built: OLS, logit, probit, Poisson, robust and clustered SE, fixed effects (xtreg, reghdfe), t-tests, ANOVA, correlation | stata.py, analyse.js, Analyst | `check_engine.mjs` (checked against linearmodels), `test_analyst.py` | No survival, multilevel, survey-design or causal-inference estimators yet; `margins` missing | Free |
+| 7 | Visualization | Built: Vega-Lite charts, dashboards with cross-filtering, PNG/SVG export, tested palette | vl.js, dash.js | `test_charts.py`, `test_dash.py` | No ROC, forest, Sankey or map charts yet; no PDF export of a single chart | Free |
+| 8 | Reports and presentations | Built: Typst PDF report, Word, Markdown, Excel, notebooks (.ipynb), scripts | report.js, Typst WASM | `test_report.py`, `test_script.py` | **No PowerPoint export and no LaTeX (.tex) export yet** | Free |
+| 9 | Persistent workspace | Built: chats with their file in IndexedDB, replayed without AI; projects; dictionary corrections | history.js, projects.js | `test_workspace.py` | Per browser only: no accounts, sync or cross-device projects | Free |
+| 10 | Speed and cost | Built: local first, cloud only when needed, bounded requests, no keys in the page | Shared Data AI service on Netlify (Open Data Company) | `test_free.py` (no hosted requests in local mode) | Hosted answers draw on that service's free allowance; when it is used up the studio says so and answers locally | Free tier |
+| 11 | Production testing | Partly: full suite green on 20 Dec 2026 | `run.sh` | 22 browser check files, engine and reader checks | No load test of the hosted service; no independent statistical audit beyond the reference checks | — |
+
+Next, in order: PowerPoint and LaTeX export (8), survival / multilevel / survey models and `margins` (6), ROC, forest and
+map charts (7), a 100-prompt router benchmark (4).

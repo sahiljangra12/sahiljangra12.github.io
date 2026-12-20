@@ -74,7 +74,7 @@ const Everyday = (() => {
     try { const n = expr(); return i === t.length ? format(n) : null; } catch { return null; }
   }
   function answer(input, deep=false) {
-    const q = input.toLowerCase().trim().replace(/[?!]+$/,"").replace(/\s+/g," ").replace(/^(please |can you |could you )/,"").trim();
+    const q = input.toLowerCase().trim().replace(/[?!.]+$/,"").replace(/\s+/g," ").replace(/(\d),(?=\d{3}(?!\d))/g,"$1").replace(/^(please |can you |could you )/,"").trim();
     if (/^(hi|hello|hey|hey there|namaste|good (morning|evening|afternoon)|hola)( studio| there| ai)?$/.test(q)) return "Hi! Ask me a question, try a calculation, or attach a spreadsheet or document.";
     if (/^(how are you|how's it going)$/.test(q)) return "I'm ready to help. What would you like to know?";
     if (/^(thanks|thank you|thank you so much)$/.test(q)) return "You're welcome!";
@@ -84,7 +84,8 @@ const Everyday = (() => {
     if (/^(today|date|what day is it|what is the date|what's the date|today's date|what is today's date|what day is today)( today)?$/.test(q)) return new Date().toLocaleDateString(undefined,{dateStyle:"full"});
     const s = q.replace(/^(?:what is|what's|whats|who is|who was|explain|define|tell me about|calculate|how much is|which is|what are) /,"").replace(/^(the|an|a) /,"").replace(/ (in simple (words|terms)|please)$/,"").replace(/=$/,"").trim();
     const topic=s.replace(/[.?!]+$/,"").replace(/\bbayes[’']s?\s*/g,"bayes ").replace(/^(?:meaning of |formula for )/,"")
-      .replace(/ (?:with (?:an? )?(?:simple )?example|in simple (?:terms|words)|please)$/,"");
+      .replace(/ (?:with (?:an? )?(?:simple )?example|in simple (?:terms|words)|please)$/,"")
+      .replace(/ (?:in (?:one|two|three|a few|a|\d+) (?:short )?(?:sentences?|lines?|words?)|in (?:short|brief)|briefly|simply|to a beginner)$/,"");
     const pair = facts.get(topic);
     if (pair) return pair[0]+(pair[1] && (deep || pair[0].length<155) ? "\n\n"+pair[1] : "");
     const place = /^capital (?:city )?of (?:the )?(.+)$/.exec(s);

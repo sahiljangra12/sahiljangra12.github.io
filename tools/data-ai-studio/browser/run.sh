@@ -27,4 +27,6 @@ python3 tools/data-ai-studio/browser/test_doc_friendly.py; o=$?  # a document ch
 python3 tools/data-ai-studio/browser/test_learn.py; q=$?     # learning on the device: taught words, thumbs, remembered questions
 python3 tools/data-ai-studio/browser/test_share.py; r=$?     # an analysis shared as a link, with no server
 python3 tools/data-ai-studio/browser/test_script.py; s=$?     # script files are run on the open table; matplotlib figures
-exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s ))
+python3 tools/data-ai-studio/browser/test_overview.py; t=$?   # the first look at a table: dictionary, quality, recommendations
+python3 tools/data-ai-studio/browser/test_live.py; u=$?       # time and weather from live sources, sums and concepts with no model
+exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u ))

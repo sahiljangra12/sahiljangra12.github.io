@@ -163,6 +163,7 @@ const FileChat = (() => {
   function colProfile(c) {
     const p = c.p, o = { name: c.name, type: { num: "number", date: "date", cat: "category", text: "text" }[c.kind], filled: c.n - c.missing, empty: c.missing };
     if (c.label) o.label = c.label;
+    { const d = typeof Overview !== "undefined" ? Overview.descFor(T, c.name) : ""; if (d) o.description = d; }   // what the person wrote the column means (overview.js)
     if (!p.n) return o;
     if (c.kind === "num") Object.assign(o, { min: round(p.min), q1: round(p.q1), median: round(p.median), mean: round(p.mean), q3: round(p.q3), max: round(p.max), sd: round(p.sd), distinct: p.unique, ...(p.yearLike ? { looks_like: "year" } : p.idLike ? { looks_like: "identifier" } : {}) });
     else if (c.kind === "date") Object.assign(o, { from: dateText(p.min), to: dateText(p.max), distinct: p.unique });
@@ -488,6 +489,39 @@ const FileChat = (() => {
     return { place: at.name, local_time: c.time, timezone: w.timezone, now: { conditions: WX[c.weather_code] || "unknown", temperature_c: c.temperature_2m, temperature_f: f(c.temperature_2m), feels_like_c: c.apparent_temperature, feels_like_f: f(c.apparent_temperature), humidity_pct: c.relative_humidity_2m, wind_kmh: c.wind_speed_10m, precipitation_mm: c.precipitation },
       days: (d.time || []).map((t, i) => ({ date: t, conditions: WX[d.weather_code[i]] || "unknown", high_c: d.temperature_2m_max[i], low_c: d.temperature_2m_min[i], high_f: f(d.temperature_2m_max[i]), low_f: f(d.temperature_2m_min[i]), chance_of_rain_pct: d.precipitation_probability_max[i], rain_mm: d.precipitation_sum[i] })),
       source: "Open-Meteo (live forecast)", note: "Give °F first for places in the United States, °C first elsewhere, with the other in brackets." };
+  }
+  /* Time and weather asked in plain words, answered from live sources with fixed sentences: no model, so nothing can be
+     made up, and no AI request is spent. Returns null when the question is not one of these. */
+  const LIVE_TIME = /^(?:what(?:'s|’s|s| is)? ?(?:the )?(?:current |local )?time(?: is it)?|what time is it|time|current time|local time)(?: now| right now)? in (.+)$/;
+  const LIVE_WX = /^(?:what(?:'s|’s|s| is)? ?(?:the )?)?(?:(?:current|today'?s|tomorrow'?s) )?(weather|temperature|forecast)(?: like)?(?: (?:right )?now| today| tomorrow| this week)?(?: (?:in|for|at) (.+?))?(?: (?:right )?now| today| tomorrow)?$|^(?:is it|will it) (?:going to )?(?:be )?(?:rain|raining|snow|snowing|cold|hot|sunny)(?: today| tomorrow)?(?: in (.+?))?(?: today| tomorrow)?$/;
+  async function liveEveryday(question) {
+    const q = String(question || "").toLowerCase().trim().replace(/[?.!]+$/, "").replace(/\s+/g, " ").replace(/^(?:please |hey |can you tell me |tell me )/, "");
+    let m = LIVE_TIME.exec(q);
+    if (m) {
+      const place = m[1].replace(/^the /, "").trim().slice(0, 80), name = place.split(",")[0].trim(), rest = dbNorm(place.split(",").slice(1).join(" "));
+      const g = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=en&format=json`), list = (g && g.results) || [];
+      const hit = (rest && list.find(r => dbNorm([r.country, r.admin1, r.country_code].join(" ")).includes(rest))) || (rest ? null : list[0]);   // a country was named: never answer for a namesake elsewhere
+      const title = place.replace(/\b\p{L}/gu, x => x.toUpperCase());
+      if (!hit) return `I couldn't find a place called **${title}**. Try the city with its country, like "time in Pune, India".`;
+      if (!hit.timezone) { const f = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${hit.latitude}&longitude=${hit.longitude}&current=is_day&timezone=auto&forecast_days=1`); hit.timezone = f && f.timezone; }
+      if (!hit.timezone) return `I found ${title} but not its time zone just now. Try again in a minute.`;
+      const now = new Date(), where = [hit.name, hit.admin1, hit.country].filter(Boolean).join(", ");
+      const t = now.toLocaleTimeString("en-US", { timeZone: hit.timezone, hour: "numeric", minute: "2-digit" }), d = now.toLocaleDateString("en-US", { timeZone: hit.timezone, weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      const mine = Intl.DateTimeFormat().resolvedOptions().timeZone, off = z => { const p = new Intl.DateTimeFormat("en-US", { timeZone: z, timeZoneName: "longOffset" }).formatToParts(now).find(x => x.type === "timeZoneName"); return p ? p.value.replace("GMT", "UTC") || "UTC" : ""; };
+      return `It is **${t}** on ${d} in ${where} (${hit.timezone}, ${off(hit.timezone)}).${mine && mine !== hit.timezone ? ` Your device is on ${mine}.` : ""}\n\nWorked out from your device clock and the place's time zone (Open-Meteo place search).`;
+    }
+    m = LIVE_WX.exec(q);
+    if (m) {
+      const place = (m[2] || m[3] || "").replace(/^the /, "").trim();
+      S.lastQ = S.lastQ || question;
+      let w; try { w = await getWeather({ place }); } catch (e) { return place ? `I couldn't get the weather for **${place.replace(/\b\p{L}/gu, x => x.toUpperCase())}** just now (${e.message.replace(/ Ask the person.*$/, "")}). Try again in a minute.` : "Tell me the city, like \"weather in Baltimore\", or allow location access, and I'll check the live forecast."; }
+      const us = /united states|usa/i.test(w.place), T2 = (c, f) => (c === null || c === undefined ? "–" : us ? `${f}°F (${c}°C)` : `${c}°C (${f}°F)`);
+      const n = w.now, day = /tomorrow/.test(q) && w.days[1] ? w.days[1] : w.days[0], which = day === w.days[1] ? "Tomorrow" : "Today";
+      return `In **${w.place}** it is ${n.conditions}, ${T2(n.temperature_c, n.temperature_f)}, feeling like ${us ? n.feels_like_f + "°F" : n.feels_like_c + "°C"}; humidity ${n.humidity_pct}%, wind ${n.wind_kmh} km/h.` +
+        (day ? `\n\n**${which}:** ${day.conditions}, high ${T2(day.high_c, day.high_f)}, low ${T2(day.low_c, day.low_f)}, ${day.chance_of_rain_pct ?? 0}% chance of rain.` : "") +
+        `\n\nLive forecast from Open-Meteo${w.local_time ? `, as of ${w.local_time.replace("T", " ")} local time` : ""}.`;
+    }
+    return null;
   }
   async function getRate(a) {
     const from = String(a.from || "").toUpperCase().slice(0, 3), to = String(a.to || "").toUpperCase().slice(0, 3); if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) throw new Error("Give three-letter currency codes, like USD and INR.");
@@ -1376,6 +1410,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     }
     const basic = Everyday.answer(question,S.deep);
     if (basic !== null) return {how:"instant",text:basic};
+    try { const now = await liveEveryday(question); if (now) return {how:"instant",text:now}; } catch (e) { if (signal.aborted) throw stopped(); }   // time and weather from live sources, no model
     const L = AI.local;
     if (S.brain !== "builtin" && L?.ready() && !(typeof OWN !== "undefined" && OWN.isOwn(L.S.model))) {
       const engine = L.S.engine;
@@ -1849,6 +1884,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (kind === "table") {
       w.b.classList.add("dataset-start");
       Desk.preview(w.b, T);
+      if (typeof Overview !== "undefined") Overview.render(w.b, T);    // the first look: dictionary, quality, suggestions (overview.js)
       if (!DATA_AI_URL) tableActions(w.b);
     }
     if (DATA_AI_URL && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
