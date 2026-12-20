@@ -1758,6 +1758,16 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   /* ================= opening ================= */
   const ICON = { none: "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.5 4.5M8 10.5h5M10.5 8v5", document: "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4M9 12h6M9 15.5h6", table: "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13", image: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.5-2.5 5 5M15.5 9.2a.9.9 0 1 0 0 .01" };
   const fileName = () => (S.kind === "none" ? "Research chat" : S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name);
+  function questionHint() {
+    const input = $("#fc-q"), name = $("#fc-file").textContent;
+    if (!S.kind) return;
+    if (S.kind === "none") input.placeholder = "Ask a follow-up, or attach a file";
+    else if (S.kind === "table") {
+      const full = "Ask about " + name + " · @ for columns";
+      input.placeholder = input.clientWidth >= full.length * 10 ? full : "Ask or type @ for a column";
+    } else input.placeholder = "Ask about this " + S.kind + "…";
+  }
+  new ResizeObserver(questionHint).observe($("#fc-q"));
   function header() {                                                    // the chip at the top: what is open
     const kind = S.kind, name = fileName();
     $("#fc-meta").textContent = kind === "none" ? "No file · papers from OpenAlex · attach a file any time" : kind === "document" ? `${S.doc.format} · ${plural(S.doc.pages.length, S.doc.label)} · ${S.doc.words.toLocaleString("en-US")} words` : kind === "image" ? `Image · ${S.img.ow} × ${S.img.oh} pixels` : `${T.n.toLocaleString("en-US")} rows · ${plural(T.cols.length, "column")}${T.edited ? " · changed in this chat" : ""}`;
@@ -1765,8 +1775,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     $("#insert-col").hidden = kind !== "table";
     Desk.dismissColumns();
     $("#fc-icon").innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${ICON[kind]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    $("#fc-file").textContent = name; $("#fc-file").title = name; $("#fc-q").placeholder = kind === "none" ? "Ask a follow-up, or attach a file" :
-      kind === "table" ? "Ask or type @ for a column" : "Ask about this " + kind + "…";
+    $("#fc-file").textContent = name;
+    $("#fc-file").title = name;
+    questionHint();
     const vt = $("#viewtabs"); if (vt) { vt.hidden = !(kind === "table" || kind === "document"); const ex = $("#v-explore"); if (ex) ex.lastChild.textContent = kind === "document" ? "Document" : "Explore"; ex.setAttribute("aria-label", ex.lastChild.textContent); }
     const py = $("#fc-py"); if (py && kind !== "table") py.hidden = true;
     let pick = $("#fc-sheet");                                            // a file with several sheets or tables: choose one here too
