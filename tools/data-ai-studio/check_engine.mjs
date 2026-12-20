@@ -40,8 +40,9 @@ check("scipy: a Welch t-test", r.ok && r.result.length === 2 && r.result[1] >= 0
 r = await run("from sklearn.cluster import KMeans\nkm = KMeans(3, n_init=5, random_state=0).fit(df[['sales','units']].dropna())\nint(len(set(km.labels_)))");
 check("scikit-learn: clustering", r.result === 3, r);
 
+r = await run("import os, sys\nos.path.join('data', 'x.csv'), len(sys.argv), os.environ.get('HOME')"); check("os and sys stand-ins do what scripts use them for", r.ok && JSON.stringify(r.result) === JSON.stringify(["data/x.csv", 1, null]), r);
 /* what code may not do */
-for (const [name, code, want] of [["os", "import os\nos.listdir('/')", /not available here/], ["the browser bridge", "import js\njs.fetch('https://example.com')", /not available here/], ["pyodide itself", "import pyodide\npyodide.http", /not available here/],
+for (const [name, code, want] of [["os.system (os is a stand-in with paths only)", "import os\nos.system('ls')", /has no attribute/], ["os.remove", "import os\nos.remove('x')", /has no attribute/], ["the real sys (sys is a stand-in)", "import sys\nsys.modules", /has no attribute/], ["subprocess", "import subprocess", /not available here/], ["the browser bridge", "import js\njs.fetch('https://example.com')", /not available here/], ["pyodide itself", "import pyodide\npyodide.http", /not available here/],
   ["sub-module of a banned package", "from urllib import request", /not available here/], ["dunder access", "().__class__.__bases__", /may not be used/], ["getattr", "getattr(pd, 'read_csv')", /may not be used/], ["eval", "eval('1+1')", /may not be used/],
   ["exec", "exec('import os')", /may not be used/], ["open", "open('/etc/passwd').read()", /may not be used/], ["__import__", "__import__('os')", /may not be used/], ["import hidden in a function", "def f():\n    import subprocess\n    return 1\nf()", /not available here/]]) {
   r = await run(code); check(`refused: ${name}`, !r.ok && want.test(r.error), r);

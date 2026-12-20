@@ -14,7 +14,7 @@ const Code = (() => {
     r: { label: "R", ext: "R", hint: "R code. The table is the data frame data. Ctrl/⌘+Enter runs the selection, or everything." },
     python: { label: "Python", ext: "py", hint: "Python with pandas. The table is df. Ctrl/⌘+Enter runs the selection, or everything." },
   };
-  let mode = "stata", busy = false, built = false;
+  let mode = "stata", busy = false, built = false, scriptName = "";
   const scripts = { stata: "", r: "", python: "" }, history = [];
   let log, box, runBtn, note, chips;
 
@@ -88,6 +88,41 @@ const Code = (() => {
   }
   /* ---------- R (webR) ---------- */
   let R = null, rReady = null, rTable = null;
+  /* a script written for a desk says read.csv("sales.csv"): that file is not inside the studio's R, and the open table
+     (data) is, so the usual readers hand that over and say so. Defined in the global environment, which R looks in
+     before any package, so read_csv, read_excel, read_dta and fread are covered once their packages are attached too. */
+  const R_READERS = `
+.studio_reader <- function(pkg, name) function(file, ...) {
+  if (is.character(file) && length(file) == 1 && !grepl("://", file, fixed = TRUE) && !file.exists(file) && exists("data", envir = globalenv(), inherits = FALSE)) {
+    message(sprintf("[%s is not inside the studio's R, so the open table was used instead]", basename(file)))
+    return(get("data", envir = globalenv()))
+  }
+  getExportedValue(pkg, name)(file, ...)
+}
+for (.f in c("read.csv", "read.csv2", "read.table", "read.delim")) assign(.f, .studio_reader("utils", .f), envir = globalenv())
+readRDS <- .studio_reader("base", "readRDS")
+for (.f in c("read_csv", "read_tsv", "read_delim")) assign(.f, .studio_reader("readr", .f), envir = globalenv())
+for (.f in c("read_excel", "read_xlsx", "read_xls")) assign(.f, .studio_reader("readxl", .f), envir = globalenv())
+for (.f in c("read_dta", "read_sav", "read_sas")) assign(.f, .studio_reader("haven", .f), envir = globalenv())
+fread <- .studio_reader("data.table", "fread")
+rm(.f)
+`;
+  const BASE_R = new Set(["base", "stats", "utils", "graphics", "grDevices", "methods", "datasets", "tools", "parallel", "compiler", "grid", "splines", "stats4", "tcltk"]);
+  /* the packages a script asks for (library(x), require(x), x::f) that R does not have yet are fetched from the webR
+     package repository. Only the package names go out; the data stays here. */
+  async function rPackages(code, into) {
+    const want = new Set(); let m;
+    const a = /(?:library|require|requireNamespace|loadNamespace)\s*\(\s*["']?([A-Za-z][\w.]*)["']?/g, b = /\b([A-Za-z][\w.]*):{2,3}[A-Za-z.]/g;
+    while ((m = a.exec(code))) want.add(m[1]); while ((m = b.exec(code))) want.add(m[1]);
+    const names = [...want].filter(n => !BASE_R.has(n) && /^[A-Za-z][\w.]*$/.test(n)); if (!names.length) return;
+    const missing = (await R.evalRString(`paste(setdiff(c(${names.map(n => JSON.stringify(n)).join(",")}), rownames(installed.packages())), collapse = ",")`)).split(",").filter(Boolean);
+    if (!missing.length) return;
+    note.textContent = `Getting ${missing.join(", ")} from the R package repository…`;
+    try { await R.installPackages(missing, { quiet: true }); } catch (e) { /* reported below */ }
+    const still = (await R.evalRString(`paste(setdiff(c(${missing.map(n => JSON.stringify(n)).join(",")}), rownames(installed.packages())), collapse = ",")`)).split(",").filter(Boolean);
+    if (still.length) text(into, `${still.join(", ")} could not be downloaded from the R package repository (repo.r-wasm.org). Check the connection, or the package may not be built for R in the browser.`, "err");
+    else text(into, `(${missing.join(", ")} downloaded from the R package repository; only the package names were sent)`, "quiet");
+  }
   function webR() {
     return rReady || (rReady = (async () => {
       note.textContent = "Starting R (first time only, about 25 MB)…";
@@ -95,6 +130,7 @@ const Code = (() => {
       R = new WebR({ baseUrl: new URL("vendor/webr/", document.baseURI).href, repoUrl: "https://repo.r-wasm.org/", channelType: ChannelType.PostMessage, interactive: false });
       await R.init();
       await R.evalRVoid('options(width = 100, digits = 7, warn = 1); Sys.setenv(LANG = "en")');
+      await R.evalRVoid(R_READERS);
       return R;
     })().catch(e => { rReady = null; throw e; }));
   }
@@ -123,14 +159,14 @@ const Code = (() => {
     } finally { await sh.purge(); }
   }
   async function runR(code, into) {
-    await webR(); await sendTable();
+    await webR(); await sendTable(); await rPackages(code, into);
     note.textContent = "Running…";
     const sh = await new R.Shelter();
     try {
       const w = Math.min(900, Math.max(480, log.clientWidth - 40));
       const res = await sh.captureR(code, { withAutoprint: true, captureStreams: true, captureConditions: false, captureGraphics: { width: w, height: Math.round(w * 0.6), bg: "white" } });
       let buf = "", err = false;
-      const flush = () => { if (buf) text(into, buf.replace(/\n$/, ""), err ? "err" : ""); buf = ""; };
+      const flush = () => { if (buf) text(into, buf.replace(/\n$/, ""), err ? "err soft" : ""); buf = ""; };
       for (const o of res.output) { const e2 = o.type === "stderr"; if (e2 !== err) { flush(); err = e2; } buf += o.data + "\n"; }
       flush();
       for (const img of res.images || []) { const c = el("canvas", "cd-plot"); c.width = img.width; c.height = img.height; c.getContext("2d").drawImage(img, 0, 0); into.append(c); }
@@ -161,11 +197,15 @@ const Code = (() => {
     if (!s.trim()) { note.textContent = "Type a command first."; return; }
     busy = true; runBtn.disabled = true; note.classList.remove("bad");
     history.push(s); if (history.length > 50) history.shift();
-    const into = entry(mode === "stata" ? null : s.trim()); const t0 = performance.now();
+    const t0 = performance.now(); let into = null;
     try {
-      if (mode === "stata") await runStata(s, into); else if (mode === "r") await runR(s, into); else await runPython(s, into);
+      for (const part of cellsOf(s, mode)) {
+        into = entry(mode === "stata" ? null : part.trim()); into.dataset.mode = mode; into._code = part.trim();
+        if (mode === "stata") await runStata(part, into); else if (mode === "r") await runR(part, into); else await runPython(part, into);
+        if (into.querySelector(".cd-out.err:not(.soft)")) break;                    // a cell that failed stops the run, as a notebook does
+      }
       note.textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
-    } catch (e) { text(into, e.message || String(e), "err"); note.textContent = ""; }
+    } catch (e) { text(into || entry(null), e.message || String(e), "err"); note.textContent = ""; }
     finally { busy = false; runBtn.disabled = false; log.scrollTop = log.scrollHeight; }
   }
   function setMode(m) {
@@ -175,11 +215,47 @@ const Code = (() => {
     if (m === "r" && !rReady) note.textContent = "R starts the first time you run something (about 25 MB, then kept by the browser).";
   }
   const lead = () => mode === "stata" ? "Stata commands run on the open table in this browser: summarize, tabulate, regress, logit, ttest, generate, egen, collapse, graphs and more (type help)." : mode === "r" ? "Real R, running in this browser (webR). The open table is the data frame data. Plots appear below." : "Python with pandas, statsmodels and scikit-learn. The open table is df; change df to change the table.";
+  /* "# %%" (the cell marker VS Code, Spyder and Jupytext use) splits Python and R code into cells */
+  const CELL = /^[ \t]*#[ \t]*%%.*$/m;
+  const cellsOf = (code, m) => (m === "stata" || !CELL.test(code) ? [code] : code.split(new RegExp(CELL.source, "gm")).map(c => c.replace(/^\n+|\s+$/g, "")).filter(c => c.trim()));
+  const base = () => (T && T.name || "analysis").replace(/\.[^.]+$/, "");
+  /* ---------- a notebook of this session: every run is a cell, with its output ---------- */
+  function notebook(m = mode) {
+    const src = t => { const l = t.split("\n"); return l.map((x, i) => (i < l.length - 1 ? x + "\n" : x)); };
+    const entries = [...log.querySelectorAll(".cd-entry")].filter(e => e.dataset.mode === m && e._code);
+    const data = `${base()}.csv`, hasRead = entries.some(e => /read[._](csv|table|excel|dta|delim)|read_parquet|import\s+delimited|\buse\s+"/.test(e._code));
+    const load = { python: `import pandas as pd\n\ndf = pd.read_csv(${JSON.stringify(data)})`, r: `data <- read.csv(${JSON.stringify(data)})`, stata: `import delimited ${JSON.stringify(data)}, clear` }[m];
+    const cells = [{ cell_type: "markdown", metadata: {}, source: src(`# Analysis of ${T ? T.name : "a table"}\n\nMade in Data AI Studio. To run it elsewhere, save the table as CSV from the studio (Save, then CSV) and put \`${data}\` beside this notebook.${hasRead ? "" : " In the studio the open table is already loaded; the first cell loads it for you everywhere else."}`) }];
+    let n = 0; const code = (text, outputs) => cells.push({ cell_type: "code", execution_count: outputs ? ++n : null, metadata: {}, outputs: outputs || [], source: src(text) });
+    if (!hasRead) code(load, null);
+    for (const e of entries) {
+      const outs = [];
+      for (const k of e.children) {
+        if (k.classList.contains("cd-cmd")) continue;
+        if (k.matches("pre.cd-out")) { const t = k.textContent + "\n", bad = k.classList.contains("err"); const last = outs[outs.length - 1]; if (last && last.output_type === "stream" && last.name === (bad ? "stderr" : "stdout")) last.text.push(...src(t)); else outs.push({ output_type: "stream", name: bad ? "stderr" : "stdout", text: src(t) }); }
+        else if (k.matches("figure.cd-fig")) { const i = k.querySelector("img"); if (i) outs.push({ output_type: "display_data", metadata: {}, data: { "image/png": i.src.split(",")[1], "text/plain": [i.alt || "figure"] } }); }
+        else if (k.matches("canvas")) { try { outs.push({ output_type: "display_data", metadata: {}, data: { "image/png": k.toDataURL("image/png").split(",")[1], "text/plain": ["plot"] } }); } catch (x) { /* not readable */ } }
+        else if (k.querySelector && k.querySelector("table")) { const t = k.querySelector("table"); outs.push({ output_type: "display_data", metadata: {}, data: { "text/html": src(t.outerHTML), "text/plain": src([...t.rows].map(r => [...r.cells].map(c => c.textContent).join("\t")).join("\n")) } }); }
+        else if (k.querySelector && k.querySelector("svg")) { const g = k.querySelector("svg"); outs.push({ output_type: "display_data", metadata: {}, data: { "image/svg+xml": src(new XMLSerializer().serializeToString(g)), "text/plain": [(k.querySelector("figcaption") || {}).textContent || "graph"] } }); }
+      }
+      code(e._code, outs);
+    }
+    const kernel = { python: { kernelspec: { display_name: "Python 3", language: "python", name: "python3" }, language_info: { name: "python", file_extension: ".py", mimetype: "text/x-python" } },
+      r: { kernelspec: { display_name: "R", language: "R", name: "ir" }, language_info: { name: "R", file_extension: ".r", mimetype: "text/x-r-source" } },
+      stata: { kernelspec: { display_name: "Stata", language: "stata", name: "stata" }, language_info: { name: "stata", file_extension: ".do", mimetype: "text/x-stata" } } }[m];
+    return { cells, metadata: kernel, nbformat: 4, nbformat_minor: 5 };
+  }
+  function saveNotebook() {
+    const nb = notebook(), ran = nb.cells.filter(c => c.cell_type === "code" && c.execution_count).length;
+    if (!ran) { note.textContent = `Run something in ${MODES[mode].label} first; each run becomes a cell of the notebook.`; return; }
+    const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(nb, null, 1)], { type: "application/x-ipynb+json" })); a.download = `${base()}-${mode}.ipynb`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    note.textContent = `Saved a notebook of ${ran} cell${ran === 1 ? "" : "s"} with their output.`;
+  }
   function saveLog() {
     const t = [...log.querySelectorAll("pre")].map(p => (p.classList.contains("cd-cmd") ? (mode === "stata" ? ". " : "> ") + p.textContent : p.textContent)).join("\n\n");
     const a = el("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain" })); a.download = `${(T && T.name || "session").replace(/\.[^.]+$/, "")}-${mode}.log`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  function saveScript() { const a = el("a"); a.href = URL.createObjectURL(new Blob([box.value], { type: "text/plain" })); a.download = `script.${MODES[mode].ext}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  function saveScript() { const a = el("a"); a.href = URL.createObjectURL(new Blob([box.value], { type: "text/plain" })); a.download = `${scriptName || base() + "-script"}.${MODES[mode].ext}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   function build() {
     const root = $("#pane-code"); if (!root || built) return; built = true;
     root.innerHTML = `
@@ -188,12 +264,12 @@ const Code = (() => {
 <div class="cd-log" id="cd-log" aria-live="polite" tabindex="0" role="log" aria-label="Output"></div>
 <div class="cd-chips" id="cd-chips" aria-label="Examples"></div>
 <div class="cd-editor"><textarea id="cd-box" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Code"></textarea>
-<div class="cd-bar"><span id="cd-note" role="status"></span><label class="cd-open" title="Open a .do, .R or .py file into the editor">Open script<input type="file" accept=".do,.ado,.r,.R,.py,.txt,.ipynb" hidden id="cd-file"></label><button type="button" id="cd-savescript">Save script</button><button type="button" id="cd-savelog">Save log</button><button type="button" id="cd-clear">Clear</button><kbd>⌘/Ctrl + Enter</kbd><button type="button" id="cd-run" class="primary">Run</button></div></div>`;
+<div class="cd-bar"><span id="cd-note" role="status"></span><label class="cd-open" title="Open a .do, .R or .py file into the editor">Open script<input type="file" accept=".do,.ado,.r,.R,.py,.txt,.ipynb" hidden id="cd-file"></label><button type="button" id="cd-savescript" title="The code in the editor, as a .py, .R or .do file">Save script</button><button type="button" id="cd-savenb" title="Every run of this session as a Jupyter notebook, with its output">Save notebook</button><button type="button" id="cd-savelog">Save log</button><button type="button" id="cd-clear">Clear</button><kbd>⌘/Ctrl + Enter</kbd><button type="button" id="cd-run" class="primary">Run</button></div></div>`;
     log = $("#cd-log"); box = $("#cd-box"); runBtn = $("#cd-run"); note = $("#cd-note"); chips = $("#cd-chips");
     $$("#cd-modes button").forEach(b => { b.onclick = () => setMode(b.dataset.m); });
     runBtn.onclick = () => run(box.value);
-    $("#cd-clear").onclick = () => log.replaceChildren(); $("#cd-savelog").onclick = saveLog; $("#cd-savescript").onclick = saveScript;
-    $("#cd-file").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; let t = await f.text(); if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : c.source)).join("\n\n"); } catch (x) { /* as text */ } } const m = /\.(do|ado)$/i.test(f.name) ? "stata" : /\.r$/i.test(f.name) ? "r" : /\.(py|ipynb)$/i.test(f.name) ? "python" : mode; setMode(m); box.value = t; note.textContent = `Opened ${f.name}. Run it with Run.`; };
+    $("#cd-clear").onclick = () => log.replaceChildren(); $("#cd-savelog").onclick = saveLog; $("#cd-savescript").onclick = saveScript; $("#cd-savenb").onclick = saveNotebook;
+    $("#cd-file").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; let t = await f.text(); if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : c.source)).filter(c => c.trim()).join("\n\n# %%\n"); } catch (x) { /* as text */ } } const m = /\.(do|ado)$/i.test(f.name) ? "stata" : /\.r$/i.test(f.name) ? "r" : /\.(py|ipynb)$/i.test(f.name) ? "python" : mode; scriptName = f.name.replace(/\.[^.]+$/, ""); setMode(m); box.value = t; note.textContent = `Opened ${f.name}. Run it with Run.`; };
     $("#cd-file").setAttribute("accept", ".do,.ado,.r,.R,.py,.txt,.ipynb,text/x-python,text/x-python-script,text/plain,application/x-ipynb+json,application/json,application/octet-stream");
     let hi = -1;
     box.addEventListener("keydown", e => {
@@ -209,9 +285,10 @@ const Code = (() => {
   /* a script file opened from the page while a table is open: into the editor, in its language, and run */
   async function openFile(f) {
     build(); let t = await f.text();
-    if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : c.source)).filter(c => c.trim()).map(c => c.split("\n").filter(l => !/^\s*[%!]/.test(l)).join("\n")).join("\n\n"); } catch (x) { /* shown as text */ } }
+    if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : String(c.source || ""))).map(c => c.split("\n").filter(l => !/^\s*[%!]/.test(l)).join("\n")).filter(c => c.trim()).join("\n\n# %%\n"); } catch (x) { /* shown as text */ } }
+    scriptName = (f.name || "").replace(/\.[^.]+$/, "");
     setMode(/\.(do|ado)$/i.test(f.name) ? "stata" : /\.(r|rmd)$/i.test(f.name) ? "r" : "python"); box.value = t; note.textContent = `Running ${f.name} on ${T.name}…`;
     return run(t);
   }
-  return { show, openFile, run: (code, m) => { build(); if (m) setMode(m); box.value = code; return run(code); }, mode: () => mode, setMode: m => { build(); setMode(m); } };
+  return { show, openFile, notebook, cells: cellsOf, run: (code, m) => { build(); if (m) setMode(m); box.value = code; return run(code); }, mode: () => mode, setMode: m => { build(); setMode(m); } };
 })();

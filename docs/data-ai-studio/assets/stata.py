@@ -1225,7 +1225,7 @@ def c_set(c):
             if n > len(df):
                 _set(_pd.concat([df, _pd.DataFrame(index=range(n - len(df)), columns=df.columns)], ignore_index=True))
         return
-    raise StataError(f"set {a[0] if a else ''} is not available here")
+    _say(f"(set {a[0] if a else ''} has no effect here)")
 
 
 def c_display(c):
@@ -2247,50 +2247,270 @@ def _by_run(fn, c, df):
     _set(d if c["bysort"] else df)
 
 
+# ---- what a do-file opens and closes with, macros, loops, stored results ----
+_MAC, _GLO = {}, {}
+
+
+def _note(msg):
+    _say(f"({msg})")
+
+
+def c_usefile(c):
+    """use / import / sysuse / insheet: the file named is on the person's disk, not here; the open table is the data."""
+    _df()
+    name = _re.findall(r'"([^"]+)"', c["args"]) or [a for a in c["args"].replace("using", " ").split() if a not in ("delimited", "excel", "clear")][:1]
+    _note(f"{name[0] if name else 'that file'} is not inside the studio: the open table is used as the data")
+
+
+def c_noop(c):
+    what = {"clear": "the open table is kept", "log": "the log is the output shown here; save it with Save log", "cd": "there are no folders here",
+            "save": "nothing is written to disk here; use Save for the table", "export": "nothing is written to disk here; use Save for the table",
+            "outsheet": "nothing is written to disk here; use Save for the table", "graph": "graphs are shown here; save them from the output"}.get(c["cmd"])
+    if what:
+        _note(what)
+
+
+def c_notrun(c):
+    _note(f"{c['cmd']} is not available here, so this line was skipped")
+
+
+def _fmt_num(v):
+    if v is None or (isinstance(v, float) and _np.isnan(v)):
+        return "."
+    return repr(int(v)) if float(v).is_integer() and abs(v) < 1e15 else repr(float(v))
+
+
+def _stored(full, c):
+    """r() after summarize and count, as Stata leaves them"""
+    try:
+        df = _df()
+        rows = _rows(df, c)
+        if full == "count":
+            _ST["r"] = {"N": float(rows.sum())}
+        elif full == "summarize":
+            cols = _vars(c["args"], df) if c["args"] else list(map(str, df.columns))
+            x = _pd.to_numeric(df.loc[rows, cols[-1]], errors="coerce").dropna()
+            r = {"N": float(len(x))}
+            if len(x):
+                r.update(mean=float(x.mean()), sd=float(x.std(ddof=1)) if len(x) > 1 else _np.nan, Var=float(x.var(ddof=1)) if len(x) > 1 else _np.nan,
+                         min=float(x.min()), max=float(x.max()), sum=float(x.sum()), p50=float(x.median()), p25=float(x.quantile(0.25)), p75=float(x.quantile(0.75)))
+            _ST["r"] = r
+    except Exception:
+        pass
+
+
+def _expand(line):
+    for _ in range(6):
+        new = _re.sub(r"`([A-Za-z_]\w*)'", lambda m: _MAC.get(m.group(1), ""), line)
+        new = _re.sub(r"\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)", lambda m: _GLO.get(m.group(1) or m.group(2), m.group(0)), new)
+        if new == line:
+            break
+        line = new
+    r = _ST.get("r") or {}
+    return _re.sub(r"\br\((\w+)\)", lambda m: _fmt_num(r[m.group(1)]) if m.group(1) in r else m.group(0), line)
+
+
+def _macro(line, store):
+    """local x = exp | local x "text" | local x text | local x : word count ... (not handled: kept as text)"""
+    m = _re.match(r"^(?:local|global|loc|gl)\s+([A-Za-z_]\w*)\s*(.*)$", line)
+    name, rest = m.group(1), m.group(2).strip()
+    if rest.startswith("="):
+        exp = rest[1:].strip()
+        df = NS.get("df")  # noqa: F821
+        v = _eval(exp, df if isinstance(df, _pd.DataFrame) else _pd.DataFrame(index=[0]))
+        if isinstance(v, _pd.Series):
+            v = v.iloc[0] if len(v) else _np.nan
+        store[name] = _fmt_num(v) if isinstance(v, (int, float, _np.floating, _np.integer, bool, _np.bool_)) else str(v)
+    else:
+        store[name] = rest[1:-1] if len(rest) >= 2 and rest[0] == '"' and rest[-1] == '"' else rest
+
+
+def _numlist(s):
+    out = []
+    for part in s.replace(",", " ").split():
+        m = _re.match(r"^(-?\d+)\s*/\s*(-?\d+)$", part)
+        m2 = _re.match(r"^(-?\d+)\((-?\d+)\)(-?\d+)$", part)
+        if m:
+            out += list(range(int(m.group(1)), int(m.group(2)) + 1))
+        elif m2 and int(m2.group(2)):
+            out += list(range(int(m2.group(1)), int(m2.group(3)) + (1 if int(m2.group(2)) > 0 else -1), int(m2.group(2))))
+        else:
+            out.append(part)
+    return [str(x) for x in out]
+
+
+def _block(lines, i):
+    """the lines between the { that ends line i and its matching }, and the index after it"""
+    depth, j = 1, i + 1
+    while j < len(lines):
+        t = lines[j].strip()
+        if t.endswith("{"):
+            depth += 1
+        if t.startswith("}"):
+            depth -= 1
+            if depth == 0:
+                return lines[i + 1:j], j
+        j += 1
+    raise StataError("a { is not closed with }", 198)
+
+
+def _cond_true(exp):
+    df = NS.get("df")  # noqa: F821
+    v = _eval(exp, df if isinstance(df, _pd.DataFrame) else _pd.DataFrame(index=[0]))
+    if isinstance(v, _pd.Series):
+        v = v.iloc[0] if len(v) else 0
+    return bool(v) and not (isinstance(v, float) and _np.isnan(v))
+
+
+def _one(line):
+    """run one command line; returns an error text, or None"""
+    capture = False
+    m = _re.match(r"^(cap|capt|captu|captur|capture)\s*:?\s+(.*)$", line)
+    if m:
+        capture, line = True, m.group(2)
+    line = _re.sub(r"^(noi|noisily)\s*:?\s+", "", line)
+    OUT.append(". " + line)
+    start = len(OUT)
+    try:
+        if _re.match(r"^(local|global|loc|gl)\s+[A-Za-z_]", line):
+            _macro(line, _GLO if line.startswith("g") else _MAC)
+            OUT.append("")
+            return None
+        c = _split(line)
+        name = c["cmd"].lower()
+        full = ABBR.get(name, name)
+        if full not in CMDS:
+            hit = [k for k in CMDS if k.startswith(name) and len(name) >= 3]
+            full = hit[0] if len(hit) == 1 else full
+        if full not in CMDS:
+            raise StataError(f"command {c['cmd']} is unrecognized", 199)
+        c["cmd"] = full
+        fn = CMDS[full]
+        if c["by"] and full not in ("generate", "replace", "egen"):
+            _by_run(fn, c, _df())
+        else:
+            fn(c)
+        if full in ("summarize", "count"):
+            _stored(full, c)
+        if c["quietly"]:
+            del OUT[start:]
+    except StataError as e:
+        if capture:
+            del OUT[start:]
+        else:
+            OUT.append(str(e))
+            OUT.append(f"r({e.code});")
+            return str(e)
+    except KeyError as e:
+        if capture:
+            del OUT[start:]
+        else:
+            OUT.append(f"variable {e.args[0]} not found")
+            OUT.append("r(111);")
+            return str(e)
+    except Exception as e:  # a bug or a case not handled: say so plainly, as Stata would stop
+        if capture:
+            del OUT[start:]
+        else:
+            OUT.append(f"{type(e).__name__}: {e}")
+            OUT.append("r(198);")
+            return str(e)
+    OUT.append("")
+    return None
+
+
+def _program(lines, depth=0):
+    """run lines in order, with foreach / forvalues / if { } else { }; returns an error text, or None"""
+    if depth > 8:
+        raise StataError("loops are nested too deeply", 198)
+    i, budget = 0, [0]
+    while i < len(lines):
+        raw = lines[i]
+        head = _expand(raw)
+        m_each = _re.match(r"^foreach\s+(\w+)\s+(in|of\s+varlist|of\s+local|of\s+global|of\s+numlist|of\s+newlist)\s+(.*?)\s*\{$", head)
+        m_vals = _re.match(r"^forv(?:alues|alue|alu|al|a)?\s+(\w+)\s*=\s*(.*?)\s*\{$", head)
+        m_if = _re.match(r"^if\s+(.*?)\s*\{$", head)
+        if m_each or m_vals:
+            body, end = _block(lines, i)
+            if m_vals:
+                var, items = m_vals.group(1), _numlist(m_vals.group(2).replace(" ", ""))
+            else:
+                var, kind, rest = m_each.group(1), m_each.group(2).split()[-1], m_each.group(3)
+                items = (_vars(rest, _df()) if kind == "varlist" else (_MAC if kind == "local" else _GLO).get(rest.strip(), "").split() if kind in ("local", "global")
+                         else _numlist(rest) if kind == "numlist" else _re.findall(r'"[^"]*"|\S+', rest))
+                items = [x[1:-1] if len(x) >= 2 and x[0] == '"' and x[-1] == '"' else x for x in items]
+            if len(items) > 500:
+                raise StataError("a loop of more than 500 passes is not run here", 198)
+            for item in items:
+                _MAC[var] = str(item)
+                err = _program(body, depth + 1)
+                if err:
+                    return err
+            i = end + 1
+            continue
+        if m_if:
+            body, end = _block(lines, i)
+            took = _cond_true(m_if.group(1))
+            if took:
+                err = _program(body, depth + 1)
+                if err:
+                    return err
+            i = end + 1
+            # else { ... } on the closing line or the next one
+            tail = lines[end].strip()[1:].strip() if end < len(lines) else ""
+            nxt = tail if tail.startswith("else") else (lines[i].strip() if i < len(lines) and lines[i].strip().startswith("else") else "")
+            if nxt.endswith("{"):
+                at = end if tail.startswith("else") else i
+                body2, end2 = _block(lines, at)
+                if not took:
+                    err = _program(body2, depth + 1)
+                    if err:
+                        return err
+                i = end2 + 1
+            continue
+        if head.strip() == "}":
+            i += 1
+            continue
+        if _re.match(r"^(exit|end)\b", head.strip()):
+            return None
+        err = _one(head)
+        if err:
+            return err
+        i += 1
+    return None
+
+
+CMDS.update({"use": c_usefile, "import": c_usefile, "sysuse": c_usefile, "webuse": c_usefile, "insheet": c_usefile, "infile": c_usefile,
+             "clear": c_noop, "log": c_noop, "cd": c_noop, "version": c_noop, "save": c_noop, "export": c_noop, "outsheet": c_noop, "more": c_noop, "pause": c_noop,
+             "compress": c_noop, "macro": c_noop, "program": c_noop, "set": CMDS["set"],
+             "ssc": c_notrun, "net": c_notrun, "eststo": c_notrun, "esttab": c_notrun, "estout": c_notrun, "outreg2": c_notrun, "estimates": c_notrun, "putexcel": c_notrun})
+_graph_was = CMDS.get("graph")
+
+
+def c_graph2(c):
+    if c["args"].split()[:1] == ["export"]:
+        return c_noop(dict(c, cmd="graph"))
+    return _graph_was(c)
+
+
+if _graph_was:
+    CMDS["graph"] = c_graph2
+
+
 def stata_run(text):
     OUT.clear()
     _ST["graphs"] = []
+    _MAC.clear()
     was = NS.get("df")  # noqa: F821
     was_cols = list(map(str, was.columns)) if isinstance(was, _pd.DataFrame) else []
     before = _finger(was) if isinstance(was, _pd.DataFrame) else None  # noqa: F821
     keep = was.copy() if isinstance(was, _pd.DataFrame) and was.memory_usage(deep=False).sum() < 4e8 else None
-    error = None
-    for line in _lines(text):
-        OUT.append(". " + line)
-        start = len(OUT)
-        try:
-            c = _split(line)
-            name = c["cmd"].lower()
-            full = ABBR.get(name, name)
-            if full not in CMDS:
-                hit = [k for k in CMDS if k.startswith(name) and len(name) >= 3]
-                full = hit[0] if len(hit) == 1 else full
-            if full not in CMDS:
-                raise StataError(f"command {c['cmd']} is unrecognized", 199)
-            c["cmd"] = full
-            fn = CMDS[full]
-            if c["by"] and full not in ("generate", "replace", "egen"):
-                _by_run(fn, c, _df())
-            else:
-                fn(c)
-            if c["quietly"]:
-                del OUT[start:]
-        except StataError as e:
-            OUT.append(str(e))
-            OUT.append(f"r({e.code});")
-            error = str(e)
-            break
-        except KeyError as e:
-            OUT.append(f"variable {e.args[0]} not found")
-            OUT.append("r(111);")
-            error = str(e)
-            break
-        except Exception as e:  # a bug or a case not handled: say so plainly, as Stata would stop
-            OUT.append(f"{type(e).__name__}: {e}")
-            OUT.append("r(198);")
-            error = str(e)
-            break
-        OUT.append("")
+    try:
+        error = _program(_lines(text))
+    except StataError as e:
+        OUT.append(str(e))
+        OUT.append(f"r({e.code});")
+        error = str(e)
     out = {"out": "\n".join(OUT).rstrip() + "\n", "graphs": _ST["graphs"], "error": error}
     d = NS.get("df")  # noqa: F821
     after = _finger(d) if isinstance(d, _pd.DataFrame) else None  # noqa: F821

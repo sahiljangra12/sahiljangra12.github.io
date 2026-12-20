@@ -26,8 +26,9 @@ ALLOWED = {
     "pandas", "numpy", "scipy", "statsmodels", "sklearn", "patsy", "dateutil", "math", "statistics", "re", "datetime", "collections",
     "itertools", "functools", "operator", "json", "string", "textwrap", "decimal", "fractions", "random", "calendar", "time", "typing",
     "dataclasses", "enum", "numbers", "bisect", "heapq", "copy", "unicodedata", "difflib", "warnings", "io",
-    "matplotlib", "mpl_toolkits", "csv",
+    "matplotlib", "mpl_toolkits", "csv", "seaborn", "pathlib", "glob", "os", "sys",
 }
+SHIMMED = ("os", "sys")      # scripts import these out of habit; they get a small safe stand-in, never the real module
 BANNED = {"eval", "exec", "compile", "__import__", "open", "input", "breakpoint", "globals", "locals", "vars", "getattr", "setattr",
           "delattr", "exit", "quit", "help", "memoryview"}
 
@@ -42,14 +43,45 @@ def check(tree):
         elif isinstance(node, ast.ImportFrom):
             if node.level or (node.module or "").split(".")[0] not in ALLOWED:
                 return f"The module '{node.module}' is not available here. Use pandas, numpy, scipy, statsmodels or sklearn."
-        elif isinstance(node, ast.Name) and (node.id in BANNED or node.id.startswith("__")):
+        elif isinstance(node, ast.Name) and (node.id in BANNED or (node.id.startswith("__") and node.id != "__name__")):
             return f"'{node.id}' may not be used here."
         elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             return f"'.{node.attr}' may not be used here."
     return None
 
 
+def _shims():
+    import posixpath
+    import types
+    import os as real_os
+    import sys as real_sys
+    o = types.ModuleType("os")
+    o.path, o.sep, o.linesep, o.curdir, o.pardir, o.name = posixpath, "/", "\n", ".", "..", "posix"
+    o.environ = {}
+    o.getenv = lambda k, default=None: default
+    o.getcwd = real_os.getcwd
+    o.listdir = lambda p=".": [f for f in real_os.listdir(p) if not f.startswith(".")]
+    o.makedirs = lambda p, mode=0o777, exist_ok=True: real_os.makedirs(p, exist_ok=True)
+    o.mkdir = lambda p, mode=0o777: real_os.makedirs(p, exist_ok=True)
+    o.chdir = lambda p: None
+    o.cpu_count = lambda: 1
+    y = types.ModuleType("sys")
+    y.argv, y.path, y.platform, y.maxsize = ["script.py"], [], "emscripten", real_sys.maxsize
+    y.version, y.version_info, y.float_info = real_sys.version, real_sys.version_info, real_sys.float_info
+    y.exit = lambda *a: None
+    y.getsizeof = real_sys.getsizeof
+    y.stdout = y.stderr = type("Out", (), {"write": staticmethod(lambda t: print(t, end="")), "flush": staticmethod(lambda: None)})()
+    return {"os": o, "sys": y, "os.path": posixpath}
+
+
+_SHIM = _shims()
+
+
 def _import(name, globals=None, locals=None, fromlist=(), level=0):
+    if not level and name.split(".")[0] in SHIMMED:
+        if name in _SHIM:
+            return _SHIM[name] if (fromlist or "." not in name) else _SHIM[name.split(".")[0]]
+        raise ImportError(f"The module '{name}' is not available here.")
     if level or name.split(".")[0] not in ALLOWED:
         raise ImportError(f"The module '{name}' is not available here.")
     return _b.__import__(name, globals, locals, fromlist, level)
@@ -100,7 +132,7 @@ def _reader(orig):
         return orig(path, *a, **k)
     return read
 
-NS = {"pd": pd, "np": np, "df": None, "__builtins__": SAFE, "__name__": "analysis"}
+NS = {"pd": pd, "np": np, "df": None, "__builtins__": SAFE, "__name__": "__main__"}
 STATE = {"prev": None, "name": "table"}
 
 

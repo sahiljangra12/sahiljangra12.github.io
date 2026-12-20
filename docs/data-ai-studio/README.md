@@ -118,3 +118,21 @@ Stata · R · Python), not only read. For Python:
   (`to_csv`) stay inside the sandbox. Use Save for the table.
 
 With no table open, a script is read for the chat (explain, find bugs). Checked by `tools/data-ai-studio/browser/test_script.py`.
+
+### Scripts as people write them, and getting them back
+
+- **Python**: `seaborn` is vendored (0.13.2, pure Python, from PyPI; registered in `pyodide-lock.json`). `import os` and
+  `import sys` give small stand-ins (`os.path`, `os.getcwd`, `sys.argv`, `sys.exit` …), never the real modules, so the
+  sandbox is unchanged. `pathlib`, `glob` and `csv` are allowed. `if __name__ == "__main__":` runs.
+- **Stata**: do-files run past their housekeeping. `use`, `import`, `sysuse`, `insheet` say that the open table is the data;
+  `clear`, `log`, `cd`, `version`, `save`, `export`, `graph export` explain themselves and carry on; `capture` swallows an
+  error. Local and global macros, `r()` after `summarize` and `count`, `foreach` (in, of varlist, of local, of numlist),
+  `forvalues`, and `if { } else { }` work. Still missing: `merge`, `append`, `reshape`, `margins`, `while`, programs.
+- **R**: `read.csv`, `read.table`, `readRDS`, `read_csv`, `read_excel`, `read_dta`, `fread` return the open table (`data`)
+  when the named file is not there. Packages a script asks for (`library(x)`, `x::f`) are fetched from the webR package
+  repository (repo.r-wasm.org): only package names are sent. This is the one place the console reaches the network.
+- **Cells**: `# %%` splits Python and R code into cells; a notebook opens as its code cells. Each cell runs and shows
+  its output on its own; a cell that fails stops the run.
+- **Save script** gives the editor's code back as `.py`, `.R` or `.do`, under the name it came with. **Save notebook**
+  writes every run of the session as a Jupyter notebook (`.ipynb`) with text, tables, figures and plots, and the right
+  kernel (python3, ir, stata). A first cell loads the table from a CSV so the notebook runs outside the studio.
