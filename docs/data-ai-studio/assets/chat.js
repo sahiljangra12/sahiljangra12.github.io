@@ -808,6 +808,99 @@ const FileChat = (() => {
       xLabel:plan.measure||"Rows",label:plan.group,rows:result.bars
     });
     return result;
+  /* ================= understanding a question about the table as a whole =================
+     Open questions (what is this about, what affects y, which group is best, compare boys and girls, what does a column
+     mean, how many passed, is anything wrong) are answered from computed results: on the device, and, when the cloud AI
+     is allowed, interpreted by it from those results and the column summaries. */
+  const OPEN = /\b(about|overview|explain|describe|summar\w*|interesting|insights?|story|stand out|wrong|problems?|issues?|quality|clean|analy[sz]e|analysis|what can i|affect\w*|influenc\w*|driv\w*|determin\w*|factors?|predictors?|impact\w*|matter\w*|help\w*|improv\w*|why|how come|recommend\w*|should|advice|compare|comparison|versus|vs\.?|better|best|worst|mean(s|ing)?|stand for|represent\w*)\b/i;
+  const isBin = c => c && c.kind === "num" && c.p.unique === 2 && c.p.min === 0 && c.p.max === 1;
+  function primary(not) {
+    const N = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike && !isBin(c) && c !== not && !/(^|_)(id|code|zip)$/i.test(c.name));
+    return N.find(c => /(score|grade|mark|outcome|result|revenue|sales|profit|income|price|value|yield|output|gpa|wage|salary|spend)/i.test(c.name) && !/parent|household/i.test(c.name)) || N[N.length - 1] || null;
+  }
+  const SYN = { boys: "male", boy: "male", men: "male", man: "male", males: "male", girls: "female", girl: "female", women: "female", woman: "female", females: "female" };
+  function valuesIn(q) {                                   // category values the question names, by column
+    const ws = q.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g) || [], want = new Set(ws.map(w => SYN[w] || w)), out = new Map();
+    for (const c of T.cols) { if (c.kind !== "cat" || !c.p.top || c.p.unique > 15) continue;
+      for (const [v] of c.p.top) { const lv = String(v).toLowerCase(); if (want.has(lv) || (lv.includes(" ") && q.toLowerCase().includes(lv)) || (lv.length > 3 && ws.some(w => w.length > 3 && lv.startsWith(w)))) { if (!out.has(c)) out.set(c, []); out.get(c).push(v); } } }
+    return out;
+  }
+  const strength = r => (Math.abs(r) < 0.1 ? "almost no" : Math.abs(r) < 0.3 ? "a weak" : Math.abs(r) < 0.5 ? "a moderate" : "a strong");
+  const pNum = x => (typeof x === "string" ? (/^\s*</.test(x) ? 0 : +x) : +x), pText = x => (pNum(x) < 0.001 ? "p < 0.001" : "p = " + pNum(x).toFixed(3));
+  function localInsight(q, box) {
+    const l = q.toLowerCase(), M = mentioned(q), nums = M.filter(c => c.kind === "num" && !c.p.yearLike), cats = M.filter(c => c.kind === "cat" && c.p.unique <= 30);
+    if (/\b(write|draft|story|poem|essay|e-?mail|letter|song|tweet|post|slogan|headline|caption)\b/.test(l)) return null;   // writing is the model's job, not a table summary
+    // what a column means
+    const mean = /\b(what (does|is)|meaning of|what's|whats)\b[^?]*\b(mean|stand for|measure|represent)\w*|^(what is|what's|whats|define)\s+(the\s+)?[\w-]+\??$/.exec(l);
+    if (mean && M.length === 1 && typeof Overview !== "undefined") { const c = M[0], d = Overview.descFor(T, c.name), p = c.p;
+      return { text: `**${c.name}**: ${d ? d + " (as you described it)" : c.label ? c.label + " (the label stored in the file)" : Overview.semantic(c).toLowerCase() + " — inferred from its name and values; the file does not say, so check its documentation"}.\n\n` + (c.kind === "num" ? `Its values run from ${sig(p.min)} to ${sig(p.max)} (middle ${sig(p.median)}, average ${sig(p.mean)}), ${(c.n - c.missing).toLocaleString("en-US")} filled.` : `It has ${p.unique} different values; the most common are ${(p.top || []).slice(0, 4).map(([k, n]) => `${k} (${n})`).join(", ")}.`) + (d ? "" : " You can write what it means in the data dictionary above, and it will be used from then on.") }; }
+    // how many / what share of a yes-no column
+    const bin = nums.find(isBin) || (/\b(pass\w*|fail\w*|yes|churn\w*|default\w*|survived|died|converted|won|lost)\b/.test(l) ? T.cols.find(c => isBin(c) && l.includes(c.name.toLowerCase().replace(/_/g, " ").slice(0, 4))) : null);
+    if (bin && /\b(how many|number of|count|percent\w*|share|proportion|rate|fraction|%)\b/.test(l)) {
+      const v = Array.from(bin.v).filter(x => !isNaN(x)), k = v.filter(x => x === 1).length, g = cats[0];
+      let text = `**${k.toLocaleString("en-US")} of ${v.length.toLocaleString("en-US")}** rows have ${bin.name} = 1 (**${(100 * k / v.length).toFixed(1)}%**); ${(v.length - k).toLocaleString("en-US")} have 0.`;
+      if (g) { const c = showChart({ kind: "bar", group_by: g.name, y: bin.name, stat: "mean", n: 15, order: "top" }, box); text += `\n\nShare with ${bin.name} = 1 by ${g.name}: ` + c.groups.map(x => `${x.group} ${(100 * x.value).toFixed(1)}%`).join(", ") + "."; }
+      return { text, parts: { y: bin.name, stat: "mean", g: g && g.name } };
+    }
+    // which group is best or worst
+    const rank = /\b(best|worst|top[- ]performing|doing (best|worst|well|badly)|strongest|weakest|leading|lagging)\b/.exec(l);
+    if (rank && !nums.length && (cats[0] || (S.lastRank && T === S.lastRank.t))) {
+      const g = cats[0] || S.lastRank.g, y = (S.lastRank && !cats[0] && S.lastRank.y) || primary(); if (!y) return null;
+      const c = showChart({ kind: "bar", group_by: g.name, y: y.name, stat: "mean", n: 15, order: /worst|weakest|lagging|badly/.test(rank[0]) ? "bottom" : "top" }, box), gs = c.groups.slice().sort((a, b) => b.value - a.value);
+      const low = /worst|weakest|lagging|badly/.test(rank[0]), pick = low ? gs[gs.length - 1] : gs[0]; S.lastRank = { t: T, g, y };
+      return { text: `Judged by average **${y.name}**, the ${low ? "lowest" : "highest"} ${g.name} is **${pick.group}** (${sig(pick.value)}). All: ${gs.map(x => `${x.group} ${sig(x.value)}`).join(", ")}.\n\n${y.name} is the measure I took as "${low ? "worst" : "best"}"; name another (for example "best ${g.name} by ${(T.cols.find(x => x.kind === "num" && x !== y && !x.p.idLike) || y).name}") to judge differently. Differences between groups can come from who is in them, not only from the group itself.`, parts: { y: y.name, stat: "mean", g: g.name } };
+    }
+    // compare named groups (boys and girls, East and West)
+    const vals = valuesIn(q), named = [...vals].find(([c, v]) => v.length >= 2 || (/\b(compare|versus|vs|differ\w*|between)\b/.test(l) && v.length >= 1));
+    const cmpCol = named ? named[0] : (/\b(compare|comparison)\b/.test(l) && cats[0]) || null;
+    if (cmpCol && !nums.filter(c => !isBin(c)).length || (cmpCol && /\b(compare|comparison|versus|vs)\b/.test(l))) {
+      const y = nums.find(c => !isBin(c)) || primary(); if (!y) return null;
+      let r; try { r = runTest({ test: "compare_groups", y: y.name, x: cmpCol.name }); } catch (e) { return { text: e.message } }
+      const others = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike && c !== y).slice(0, 6);
+      const rows = [...new Set(r.groups.map(x => x.group))].map(gv => { const idx = [...Array(T.n).keys()].filter(i => String(shown(cmpCol, i)) === String(gv)); const m = c => { const xs = idx.map(i => c.v[i]).filter(x => !isNaN(x)); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; }; return [gv, idx.length, m(y), ...others.map(m)]; });
+      drawTable({ title: `Averages by ${cmpCol.name}`, columns: [cmpCol.name, "Rows", y.name, ...others.map(c => c.name)], rows: rows.map(rw => rw.map(v => (typeof v === "number" ? +(+v).toPrecision(5) : v))), rows_total: rows.length }, box);
+      const test = r.welch_p !== undefined ? `Welch's t-test on ${y.name}: difference ${sig(r.difference_in_means)} (95% CI ${sig(r.diff_95_range[0])} to ${sig(r.diff_95_range[1])}), ${pText(r.welch_p)}` : `ANOVA on ${y.name}: F = ${sig(r.anova_F)}, ${pText(r.anova_p)}`;
+      return { text: `**${y.name} by ${cmpCol.name}**: ${r.groups.map(x => `${x.group} ${sig(x.mean)} (n = ${x.rows})`).join(", ")}. ${test}. The table shows the other measures too.\n\nA gap between groups describes this data; it does not show that ${cmpCol.name} causes it.`, parts: { y: y.name, stat: "mean", g: cmpCol.name } };
+    }
+    // what affects y / does x help
+    const pair = M.length >= 2 && /\b(relat\w*|associat\w*|correlat\w*|linked|connection|between)\b/.test(l);
+    const drv = !pair && (/\b(affect\w*|influenc\w*|driv\w*|determin\w*|factors?|predictors?|impact\w*|matter\w*|related to|associated with|linked to)\b/.test(l) || /\bdoes\b.*\b(help|matter|affect|improve|increase|raise|reduce|lower)\b/.test(l));
+    if (drv) {
+      const y = /\bdoes\b/.test(l) ? (nums.find(c => c === primary()) || primary()) : (nums.find(c => !isBin(c)) || nums[0] || primary()); if (!y) return null;
+      const xs = /\bdoes\b/.test(l) ? nums.filter(c => c !== y) : [];
+      const cand = (xs.length ? xs : T.cols.filter(c => c !== y && c.p.n && !c.p.idLike && !(c.kind === "num" && c.p.yearLike) && (c.kind === "num" || (c.kind === "cat" && c.p.unique <= 15)))).slice(0, 14);
+      const out = [];
+      for (const x of cand) { try {
+        if (x.kind === "num") { const r = runTest({ test: "relationship", y: y.name, x: x.name }); out.push({ x, kind: "num", r: r.spearman_rho, p: r.spearman_p, n: r.rows_used, slope: r.slope }); }
+        else { const r = runTest({ test: "compare_groups", y: y.name, x: x.name }); const eff = r.eta_squared !== undefined ? Math.sqrt(Math.max(0, r.eta_squared)) : Math.abs(r.cohens_d || 0) / Math.sqrt((r.cohens_d || 0) ** 2 + 4); out.push({ x, kind: "cat", r: eff, p: r.anova_p !== undefined ? r.anova_p : r.welch_p, groups: r.groups }); }
+      } catch (e) { /* not testable */ } }
+      if (!out.length) return null;
+      out.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+      try { Charts.bars(figure(box, `How strongly each column goes with ${y.name}`, "Numbers: Spearman rank correlation (−1 to 1). Categories: correlation ratio η (0 to 1). Associations, not causes."), { xLabel: "Strength of association", label: "Column", rows: out.slice(0, 12).map(o => ({ label: o.x.name, value: +o.r.toFixed(3) })) }); } catch (e) { /* the text still stands */ }
+      const line = o => o.kind === "num" ? `**${o.x.name}**: ${strength(o.r)} ${o.r >= 0 ? "positive" : "negative"} association (ρ = ${o.r.toFixed(2)}, ${pText(o.p)}) — higher ${o.x.name} goes with ${o.r >= 0 ? "higher" : "lower"} ${y.name}` : `**${o.x.name}**: groups differ ${o.r < 0.1 ? "very little" : o.r < 0.3 ? "a little" : "clearly"} (η = ${o.r.toFixed(2)}, ${pText(o.p)}; highest ${o.groups[0].group} ${sig(o.groups[0].mean)})`;
+      const strong = out.filter(o => pNum(o.p) < 0.05 && Math.abs(o.r) >= 0.1);
+      const top = strong.slice(0, 3).map(o => o.x).filter(c => /^[A-Za-z_]\w*$/.test(c.name));
+      return { text: `${xs.length ? `How **${xs.map(c => c.name).join(" and ")}** relates to **${y.name}**` : `What goes with **${y.name}**`}, one column at a time, over all ${T.n.toLocaleString("en-US")} rows:\n${out.slice(0, 8).map(o => "- " + line(o)).join("\n")}\n\n${strong.length ? `The clearest: ${strong.slice(0, 3).map(o => o.x.name).join(", ")}.` : "None stands out at the 5% level."} These are associations, one column at a time; columns can overlap, and none of this shows cause. A regression with several of them together separates their effects.`,
+        next: top.length ? [`Regression of ${y.name} on ${top.join(", ")}`] : [], parts: { y: y.name } };
+    }
+    // the table as a whole: what it is about, what stands out, what is wrong, what to analyse
+    if (/\b(about|overview|explain|describe|summar\w*|tell me about|what is (this|it)|what can i|what should i|interesting|insights?|stand out|story|wrong|problems?|issues?|quality|clean)\b/.test(l) && typeof Overview !== "undefined") {
+      const o = Overview.compute(T), y = primary(), parts = [];
+      const vars = T.cols.slice(0, 12).map(c => `${c.name} (${(Overview.descFor(T, c.name) || c.label || Overview.semantic(c)).toLowerCase()})`).join(", ");
+      if (/\b(wrong|problems?|issues?|quality|clean)\b/.test(l)) return { text: o.warn.length ? `Things to check before analysing ${T.name}:\n${o.warn.slice(0, 10).map(w => "- " + w[1]).join("\n")}` : `Nothing obvious is wrong: no empty or constant columns, no repeated rows, no extreme values beyond 3 × IQR.` };
+      parts.push(`**${T.name}** has ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns: ${vars}${T.cols.length > 12 ? ", …" : ""}. The meanings are read from the column names and values${T.cols.some(c => c.label) ? " and the file's labels" : ""}, so check any that matter.`);
+      if (o.ids.length) parts.push(`Each row looks like one ${o.ids[0].replace(/_?id$/i, "").replace(/_/g, " ") || "record"} (identifier: ${o.ids[0]}).`);
+      if (o.time.length) parts.push(`It covers ${o.time.map(t => `${t.from} to ${t.to} (${t.name})`).join("; ")}.`);
+      if (y) parts.push(`The main measure looks like **${y.name}**: ${sig(y.p.min)} to ${sig(y.p.max)}, average ${sig(y.p.mean)}.`);
+      if (o.links.length) parts.push(`Strongest relationships: ${o.links.slice(0, 3).map(k => `${k.a} and ${k.b} (ρ = ${k.r.toFixed(2)})`).join("; ")} — associations, not causes.`);
+      const g = T.cols.find(c => c.kind === "cat" && c.p.unique >= 2 && c.p.unique <= 8);
+      if (y && g) { try { const r = runTest({ test: "compare_groups", y: y.name, x: g.name }); parts.push(`By ${g.name}, average ${y.name} ranges from ${sig(r.groups[r.groups.length - 1].mean)} (${r.groups[r.groups.length - 1].group}) to ${sig(r.groups[0].mean)} (${r.groups[0].group}), ${pText(r.anova_p !== undefined ? r.anova_p : r.welch_p)}.`); } catch (e) { /* skip */ } }
+      if (o.warn.some(w => w[0] !== "info")) parts.push(`Watch out for: ${o.warn.filter(w => w[0] !== "info").slice(0, 3).map(w => w[1]).join(" ")}`);
+      const rec = y ? [`What affects ${y.name}?`, ...(g ? [`Does ${y.name} differ by ${g.name}? Run the right test`] : []), `Is there anything wrong with the data?`] : [];
+      return { text: parts.join("\n\n"), next: rec };
+    }
+    return null;
+  }
   }
   function builtinTable(q, box) {
     const l = q.toLowerCase(), M = mentioned(q), num = M.filter(c => c.kind === "num" && !c.p.yearLike), grp = M.filter(c => c.kind === "cat" || (c.kind === "num" && c.p.unique <= 12) || c.kind === "date" || (c.kind === "num" && c.p.yearLike));
@@ -1719,7 +1812,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       ? StudioContext.resolve(T,question,S.log) : null;
     const bareStat=withTable && /^(?:what(?:'s|’s| is| are) (?:the )?|show (?:me )?(?:the )?|give me (?:the )?|the )?(?:average|mean|total|sum|median|max(?:imum)?|min(?:imum)?|highest|lowest)s?(?: values?)?\??$/i.test(question.trim());
     const basicReply=withTable && !bareStat ? Everyday.answer(question,S.deep) : null;
-    const concept=!context && withTable && !bareStat && (basicReply!==null || Everyday.conceptual(question,T.cols));
+    const aboutLast = withTable && !!S.lastAnswer && /^(why|how come|why so|why is that|explain (that|this|it)|what does (that|this|it) mean|so what|is that (good|bad|significant)|what does that tell (me|us))\??$/i.test(question.trim());
+    const concept=!context && withTable && !bareStat && !aboutLast && (basicReply!==null || Everyday.conceptual(question,T.cols));
     const full=tableCloudOn() && /\b(run a full analysis|full analysis|analy[sz]e (my |this |the )?(dataset|data|table)|audit this dataset)\b/i.test(question) && !/\b(predict|regression|forecast|classify)\b/i.test(question);
     const auditOnly=full || !concept && !DATA_AI_URL && S.kind==="table" && !regSpec(question) && !regFollow(question) && (Analyst.isAudit(question) || (T.n<40 && Analyst.wants(question)));
     if (!context && !concept && !auditOnly && !DATA_AI_URL && S.kind==="table" && !regFollow(question) && !regSpec(question) && !/\b(differ\w*|difference|significant\w*|compare)\b[^?]*\b(by|across|between)\b/i.test(question) && Analyst.wants(question)) {
@@ -1752,6 +1846,16 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       }
       const reg = !res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !S.research ? (regFollow(question) || regSpec(question)) : null;
       if (reg) { try { res = await regressionTurn(reg, viz, say, used); how = "model"; } catch (e) { if (e.reason === "stopped") throw e; res = { text: "The model could not be fitted on this device: " + (e.message || e) }; how = "none"; } }
+      let insight = null;
+      if (!res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !study && !auditOnly) { try { insight = localInsight(question, viz); } catch (e) { console.warn("insight", e); insight = null; } }
+      const openQ = !res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !study && OPEN.test(question);
+      if (openQ && (cloudAuto() || cloudOK()) && navigator.onLine && Date.now() >= cloudUntil) {
+        const was = S.forceCloud; S.forceCloud = true;
+        try { const computed = (insight ? insight.text : "") + (S.lastAnswer ? "\n\nThe previous answer in this chat:\n" + S.lastAnswer.slice(0, 1200) : ""); const reply = await tableTurn(question, used, say, computed || null); if (reply) { res = { text: reply, next: insight && insight.next }; how = "hosted"; note = "To answer this, your question, the column summaries and the results computed on this device were sent to the cloud AI. Your rows were not."; } }
+        catch (e) { if (e.reason === "stopped") throw e; } finally { S.forceCloud = was; }
+      }
+      if (!res && insight) { res = insight; how = "builtin"; if (insight.parts) S.lastParts = insight.parts; }
+      if (!res && openQ && /\bwhy\b|\bhow come\b|\bshould\b|\brecommend/i.test(question)) { res = { text: "That needs reasoning beyond what the numbers show, which is the cloud AI's job, and it is not available just now (or cloud use is off under Privacy & help). What the data itself shows is in the answers above; ask again in a minute for an explanation." }; how = "none"; }
       const reasoning=/^(?:why|explain|interpret|recommend|suggest|what (?:drives|causes|explains)|how (?:does|do|can))\b/i.test(question);
       const exact=!reasoning && !res && !sqlQ && !concept && !DATA_AI_URL && S.kind==="table" && !study && !auditOnly && !ownSkill && !(tableCloudOn() && /\b(where|only|excluding|among|when|if|between|above|below|except|greater than|less than|under|over \d+)\b/i.test(question)) ? builtinTable(question,viz) : null;
       const interpret = /\b(why|explain|interpret|compare|insights?|recommend|drivers?|outliers?|anomal\w*|implications?|patterns?|suggest|actionable|conclusions?|where|among|only|excluding|when|if|between|above|below|than|but|except|and then)\b/i.test(question);
@@ -1846,6 +1950,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         else res = { cloudAsk: S.kind === "table" && !DATA_AI_URL, text: S.kind === "table" && !DATA_AI_URL ? `This question needs an AI model. The built-in reader answers counts, totals, averages, figures by group, top rows, trends, correlations and SQL straight from your file; for anything more open-ended, choose below.` : `I couldn’t calculate that locally. Try ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: S.kind === "table" && !DATA_AI_URL ? [] : suggestions().slice(1, 4) };
       }
       }
+      if (res && res.text && how !== "none" && S.kind === "table") S.lastAnswer = `Q: ${said}\nA: ${res.text.replace(/\n+/g, " ").slice(0, 1200)}`;
 
       if (!res?.text?.trim()) res={text:"I couldn’t verify that result. Try a shorter question or name one column to analyse."};
       if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add

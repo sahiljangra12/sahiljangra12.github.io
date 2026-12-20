@@ -178,7 +178,12 @@ const Analyst = (() => {
       const objective=norm(question.split(/\b(?:using|based on|from|with predictors|given)\b/i)[0]);
       const pick=cols.filter(c=>objective.includes(norm(c.name)) && c.p.unique>=2 && (c.kind==="num"||c.p.unique===2))
         .sort((a,b)=>objective.indexOf(norm(a.name))-objective.indexOf(norm(b.name))||b.name.length-a.name.length)[0];
-      if(pick)y.value=String(cols.indexOf(pick));
+      // the outcome by meaning when no column is named: the first hint the chat found, or a yes/no column whose name is the
+      // word asked about or its opposite ("who will fail" -> passed)
+      const OPP={fail:"pass",pass:"fail",lose:"win",win:"lose",stay:"churn",churn:"stay",die:"surviv",surviv:"die",default:"repay",repay:"default"};
+      const bin=cols.filter(c=>c.p.unique===2), stems=(question.toLowerCase().match(/[a-z]{4,}/g)||[]).map(w=>w.replace(/(ed|ing|s|ure|ers?)$/,""));
+      const byMeaning=!pick&&(bin.find(c=>stems.some(w=>c.name.toLowerCase().includes(w)||(OPP[w]&&c.name.toLowerCase().includes(OPP[w]))))||(hints||[]).find(c=>c&&c.p&&c.p.unique>=2&&(c.kind==="num"||c.p.unique===2)));
+      if(pick||byMeaning)y.value=String(cols.indexOf(pick||byMeaning));
       split.add(new Option("Independent rows","random"));split.add(new Option("Keep groups together","group"));split.add(new Option("Later dates for testing","time"));
       if(/forecast|future|over time/i.test(question)||cols.some(c=>c.kind==="date"||c.p.yearLike))split.value="time";
       else if(cols.some(c=>/\bid\b|_id$/i.test(c.name)&&c.p.unique<c.p.n))split.value="group";

@@ -247,6 +247,28 @@ with sync_playwright() as pw:
     case("report", "the LaTeX article compiles", rr.returncode == 0, rr.stdout[-200:])
     src = open(os.path.join(dz, "main.tex")).read(); case("report", "the article carries the regression's figures", f"{ref.params['age']:.3f}"[:5] in src or "Linear regression" in src, "")
     mdp = save("Markdown"); case("report", "the Markdown report has the questions and answers", "bmi" in open(mdp).read(), "")
+    c.close()
+    # ===== 4. understanding a dataset as a whole, in plain words (cloud off: what the device itself must get right) =====
+    c, p, errs = make(b, public=True); c.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}")
+    p.goto(BASE); p.wait_for_load_state("networkidle")
+    n4 = 400; S4 = pd.DataFrame({"student_id": np.arange(1, n4 + 1), "school": rng.choice(["Lincoln High", "Roosevelt High", "Jefferson High"], n4), "gender": rng.choice(["Female", "Male"], n4),
+                                 "study_hours": np.round(rng.gamma(3, 2, n4), 1), "attendance_pct": np.round(rng.uniform(60, 100, n4), 1)})
+    S4["math_score"] = np.round(40 + 2.5 * S4.study_hours + 0.3 * S4.attendance_pct + rng.normal(0, 8, n4)).clip(0, 100); S4["passed"] = (S4.math_score >= 60).astype(int)
+    STU = os.path.join(tmp, "students.csv"); S4.to_csv(STU, index=False); opn(p, STU); p.wait_for_function("() => document.querySelector('#fc-thread .ov')", timeout=30000)
+    best = S4.groupby("school").math_score.mean(); rho = S4.study_hours.corr(S4.math_score, method="spearman")
+    for q, chk in [("what is this dataset about?", lambda t: "400 rows" in t and "math_score" in t),
+                   ("what affects math scores?", lambda t: "study_hours" in t and f"{rho:.2f}" in t and "not" in t.lower()),
+                   ("does studying more help?", lambda t: "study_hours" in t and f"{rho:.2f}" in t),
+                   ("which school is doing best?", lambda t: best.idxmax() in t.split("All:")[0]),
+                   ("and which is worst?", lambda t: best.idxmin() in t.split("All:")[0]),
+                   ("how many students passed?", lambda t: f"{int(S4.passed.sum())} of 400" in t.replace(",", "")),
+                   ("what percentage passed?", lambda t: f"{100 * S4.passed.mean():.1f}%" in t),
+                   ("compare boys and girls", lambda t: "gender" in t and "Male" in t and "Female" in t),
+                   ("is there anything wrong with the data?", lambda t: "check" in t.lower() or "Nothing obvious" in t),
+                   ("what does attendance_pct mean?", lambda t: "attendance_pct" in t and "inferred" in t.lower()),
+                   ("why?", lambda t: "cloud AI" in t),
+                   ("what is the average math score by school", lambda t: all(any(abs(x - v) < 0.01 for x in nums(t)) for v in best.round(2)))]:
+        t, s_, _ = ask(p, q); case("dataset understanding", q, chk(t) and not s_, t.replace("\n", " ")[:160])
     case("no errors on the page", "no script errors", not [e for e in errs if "Unsupported ZIP" not in e], errs[:2])
     c.close(); b.close()
 

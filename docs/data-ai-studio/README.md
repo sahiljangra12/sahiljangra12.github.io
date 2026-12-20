@@ -342,3 +342,25 @@ Everything on the device is free. The cloud service reserves about $0.00125 per 
 ($0.10 / $0.50 per million tokens), with default limits of $0.04 a day and $0.30 a month (about 30 answers a day);
 after that the free backup model answers. On 20 Dec 2026 the live service reported 86% of the day's and 53% of the
 month's allowance left. No paid service was added.
+
+## Understanding a dataset in plain words (20 Dec 2026, afternoon)
+
+Reported: after uploading a dataset, the studio did not understand questions about it. Reproduced on a students table:
+"what affects math scores?" gave a summary of one column, "how many students passed?" described the column, "which
+school is doing best?" counted rows, "and which is worst?" switched to another column, "explain this data" and
+"compare boys and girls" failed, and open questions never reached the cloud AI because the reader answered first.
+
+Now (`localInsight` in chat.js), computed on the device first:
+- **What it is about / explain / what can I analyse / something interesting**: rows and columns with their meanings,
+  what a row is, coverage, the main measure, the strongest relationships, a group comparison, and what to ask next.
+- **What affects y / does x help**: every column tested against y (Spearman ρ for numbers, η for categories), ranked,
+  with a chart and a suggested regression; association, not cause.
+- **Which group is best / worst**: judged by the main measure (named), with the follow-up kept.
+- **How many / what share passed**: counts and percentages of a yes/no column, by group if asked.
+- **Compare boys and girls** (or any named groups): averages of every measure and the right test.
+- **What does a column mean**: the dictionary entry, saying whether it is from the file, written by you, or inferred.
+- **Is anything wrong**: the data-quality notes.
+- **Predict who will fail**: the planner opens with the outcome already chosen (passed).
+Open questions ("why?", "what should we do?", "explain this data") then go to the cloud AI with those computed results
+and the previous answer, never the rows, and the answer says so. With cloud use off, "why?" says plainly that it needs
+the AI. Checked by 12 new cases in `test_eval.py` (215 in all).
