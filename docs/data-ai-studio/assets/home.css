@@ -173,3 +173,9 @@
   .studio:not(.has-file):has(#examples[aria-expanded=true]) .studio-signature { display:none }
 }
 @media (max-height:490px) { .studio:not(.has-file) .studio-signature { display:none } }
+
+/* the home says what the studio takes in one line, then three questions to try */
+#any-format { margin:0; max-width:34em; text-align:center; font:15px/1.6 var(--body); color:var(--ink3) }
+#quick .start-links:not(:has(button:not([hidden]))) { display:none }
+#quick-ask .asklabel { font:13px var(--body); color:var(--ink3); margin-right:2px }
+@media (max-width:740px) { #any-format { font-size:13.5px; line-height:1.55 } }

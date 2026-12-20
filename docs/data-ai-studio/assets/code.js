@@ -52,6 +52,14 @@ const Code = (() => {
     try { Charts[k](host, k === "line" ? { ...g, x: g.x || "num" } : g); } catch (e) { host.textContent = "The graph could not be drawn."; }
   }
   function image(into, d) { const f = el("figure", "cd-fig"), i = el("img"); i.src = "data:image/png;base64," + d.png; i.alt = d.title || "Figure"; f.append(i); const a = el("a", "", "Save picture"); a.href = i.src; a.download = (d.title || "figure").replace(/[^\w -]+/g, "").trim().slice(0, 60) + ".png"; f.append(a); into.append(f); }
+  /* a file the script wrote: there is no disk for it to land on, so it is offered here */
+  function fileOut(into, d) {
+    const row = el("p", "cd-file"), kb = d.size < 1024 ? `${d.size} bytes` : d.size < 1048576 ? `${(d.size / 1024).toFixed(1)} KB` : `${(d.size / 1048576).toFixed(1)} MB`;
+    if (!d.b64) { row.textContent = `The script wrote ${d.name} (${kb}), which is too large to hand over here.`; into.append(row); return; }
+    const bin = atob(d.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const a = el("a", "", `Save ${d.name}`); a.href = URL.createObjectURL(new Blob([bytes])); a.download = d.name.split("/").pop();
+    row.append(document.createTextNode("The script wrote a file: "), a, document.createTextNode(` (${kb})`)); into.append(row);
+  }
   function table(into, t, title) {
     const wrap = el("div", "tablewrap cd-table"), tb = el("table"), hr = tb.createTHead().insertRow();
     if (title) into.append(el("p", "cd-cap", title));
@@ -82,7 +90,7 @@ const Code = (() => {
     if (r.stdout) text(into, r.stdout);
     if (r.error) { text(into, r.error, "err"); return; }
     if (r.result !== undefined && r.result !== null) { if (r.result && r.result.columns) table(into, r.result); else text(into, typeof r.result === "string" ? r.result : JSON.stringify(r.result, null, 1)); }
-    (r.display || []).forEach(d => d.type === "image" ? image(into, d) : (d.type === "chart" ? chart(into, { ...d, kind: d.kind === "bar" ? "bars" : d.kind }) : table(into, d, d.title)));
+    (r.display || []).forEach(d => d.type === "file" ? fileOut(into, d) : d.type === "image" ? image(into, d) : (d.type === "chart" ? chart(into, { ...d, kind: d.kind === "bar" ? "bars" : d.kind }) : table(into, d, d.title)));
     if (!r.stdout && (r.result === undefined || r.result === null) && !(r.display || []).length && !r.table_changed) text(into, "(done)", "quiet");
     await adopt(into, r);
   }

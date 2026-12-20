@@ -626,3 +626,11 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 @media print{.sharebar{display:none}}
 
 .pyfig{display:block;max-width:min(100%,720px);height:auto;margin:10px 0;border-radius:10px;border:1px solid var(--line);background:#fff}
+
+/* Privacy & help: the cloud switch reads as a title and a plain explanation, not a block of bold text */
+.ns-install.ns-main, .ns-install.ns-sub { align-items:flex-start }
+.ns-install.ns-main input, .ns-install.ns-sub input { margin-top:3px; flex:none }
+.ns-install span { display:block; min-width:0 }
+.ns-install.ns-main b { display:block; font-weight:600 }
+.ns-install.ns-sub span { font-weight:500 }
+.ns-install small { display:block; margin-top:3px; font:400 13px/1.45 var(--body); color:var(--ink3) }

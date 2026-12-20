@@ -136,3 +136,16 @@ With no table open, a script is read for the chat (explain, find bugs). Checked 
 - **Save script** gives the editor's code back as `.py`, `.R` or `.do`, under the name it came with. **Save notebook**
   writes every run of the session as a Jupyter notebook (`.ipynb`) with text, tables, figures and plots, and the right
   kernel (python3, ir, stata). A first cell loads the table from a CSV so the notebook runs outside the studio.
+
+## Layout checks at phone size (20 Dec 2026)
+
+Every main screen was opened at 390 × 760 and looked at: home, a table opening, answers with charts, the Save menu, each
+Explore tab, the chart builder, the sidebar, Privacy & help and Memory. Fixed from that pass:
+
+- **Home** shows one line saying any format is taken and three questions to try; the sample-data link and the collapsed
+  "Example questions" menu are gone.
+- **Chart builder** fits the screen and scrolls inside it, with Cancel and Pin always in reach; its fields sit two to a row.
+- **Dashboard figure cards** sit two to a row on phones, with their tools on a line under the title so none spill out, and
+  the tools are visible without hovering.
+- **Privacy & help** has one main cloud switch, with a title and a plain explanation instead of a block of bold text.
+- **Files a Python script writes** (`to_csv`, `savefig`) are offered as downloads under the output.

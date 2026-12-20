@@ -579,7 +579,7 @@ const FileChat = (() => {
       const code = String(a.code || "").slice(0, 12000); if (!code.trim()) throw new Error("No code was given.");
       const r = await Py.run(code, t => used.say(t + "."), AI.stop && AI.stop.signal), { display, table, ...slim } = r;
       used.shown = (used.shown || []).concat(display || []);
-      (display || []).forEach(d => { try { if (d.type === "image") { const i = el("img", "pyfig"); i.src = "data:image/png;base64," + d.png; i.alt = d.title || "Figure"; used.box.append(i); return; } (d.type === "chart" ? drawChart : drawTable)(d, used.box); if (d.type === "chart") used.charts = (used.charts || 0) + 1; } catch (e) { console.warn("not drawn", e); } });
+      (display || []).forEach(d => { try { if (d.type === "file") return; if (d.type === "image") { const i = el("img", "pyfig"); i.src = "data:image/png;base64," + d.png; i.alt = d.title || "Figure"; used.box.append(i); return; } (d.type === "chart" ? drawChart : drawTable)(d, used.box); if (d.type === "chart") used.charts = (used.charts || 0) + 1; } catch (e) { console.warn("not drawn", e); } });
       if (table && r.table_changed) { await adopt(table, T.name, T.format, true); header(); changeNote(r.table_changed, used.box); }
       if (!r.ok) slim.hint = "Fix the code and call run_python again.";
       return slim;

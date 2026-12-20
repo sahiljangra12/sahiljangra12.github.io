@@ -41,6 +41,13 @@ with sync_playwright() as pw:
     check("Save notebook downloads it, named after the table", d.value.suggested_filename == "sample-shop-sales-python.ipynb" and len(saved["cells"]) == 4 and saved["cells"][0]["cell_type"] == "markdown")
     with p.expect_download() as d: p.click("#cd-savescript")
     check("Save script gives back the edited script under its own name", d.value.suggested_filename == "model.py" and "# %%" in open(d.value.path()).read())
+    # ---- files a script writes are handed over
+    P3 = os.path.join(tmp, "export.py"); open(P3, "w").write('import pandas as pd\ntop = df.groupby("region")["revenue"].sum().reset_index()\ntop.to_csv("by_region.csv", index=False)\nprint("saved")\n')
+    p.click("#cd-clear"); p.set_input_files("#file", P3); p.wait_for_function("() => /saved/.test(document.querySelector('#cd-log').textContent) && !document.querySelector('#cd-run').disabled", timeout=60000)
+    p.wait_for_selector("#cd-log .cd-file a")
+    with p.expect_download() as d: p.click("#cd-log .cd-file a")
+    got = open(d.value.path()).read()
+    check("a file the script writes (to_csv) can be saved from the output", d.value.suggested_filename == "by_region.csv" and got.startswith("region,revenue") and "East,23066.5" in got, got[:80])
     # ---- a Stata do-file as people write them
     DO = os.path.join(tmp, "analysis.do"); open(DO, "w").write('* Sales\nclear all\nset more off\ncd "C:/Users/me"\nlog using "r.log", replace\nuse "sales.dta", clear\nlocal cut = 20\ngen big = revenue > `cut\'\nquietly summarize revenue\ndisplay "Mean: " r(mean)\nforeach v of varlist revenue units {\n    summarize `v\'\n}\nforvalues i = 1/2 {\n    display "pass `i\'"\n}\nif r(N) > 10 {\n    display "many rows"\n}\nelse {\n    display "few rows"\n}\ncapture drop nothere\nregress revenue units i.region, robust\nexport delimited using "out.csv", replace\nlog close\n')
     p.click("#cd-clear"); p.set_input_files("#file", DO); p.wait_for_function("() => /log close/.test(document.querySelector('#cd-log').textContent) && !document.querySelector('#cd-run').disabled", timeout=110000)

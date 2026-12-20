@@ -25,7 +25,7 @@
   new MutationObserver(wake).observe($(".studio") || document.body, { attributes: true, attributeFilter: ["class"] });   // back from a file to the home screen
   wake();
 
-  const sample = $("#try-sample"), examples = $("#examples");
+  const sample = $("#try-sample") || document.createElement("button"), examples = $("#examples") || document.createElement("button");      // neither is on the page now: the home shows one line and three questions
   examples.onclick = () => {
     $("#quick-ask").hidden = !$("#quick-ask").hidden;
     examples.setAttribute("aria-expanded", String(!$("#quick-ask").hidden));

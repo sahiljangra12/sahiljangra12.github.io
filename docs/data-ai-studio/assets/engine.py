@@ -119,6 +119,31 @@ def _figs(keep=True):
         plt.close("all")
 
 
+def _listing():
+    try:
+        return {f: _os.stat(f).st_mtime_ns for f in _os.listdir(".") if _os.path.isfile(f) and not f.startswith(".")}
+    except OSError:
+        return {}
+
+
+def _written(before):
+    """Files the code wrote (df.to_csv("out.csv"), plt.savefig("fig.png")) are handed over so the person can save them:
+    there is no disk here for them to land on."""
+    import base64
+    now = _listing()
+    made = [f for f, t in now.items() if before.get(f) != t][:8]
+    for f in made:
+        try:
+            size = _os.path.getsize(f)
+            if size <= 8_000_000:
+                with io.open(f, "rb") as h:
+                    DISPLAY.append({"type": "file", "name": _short(f, 120), "size": int(size), "b64": base64.b64encode(h.read()).decode("ascii")})
+            else:
+                DISPLAY.append({"type": "file", "name": _short(f, 120), "size": int(size), "b64": None})
+        except OSError:
+            pass
+
+
 def _reader(orig):
     """A script written for a desk says pd.read_csv("sales.csv"). That file is not inside the studio's Python, and the
     table the person opened is: hand that over, and say so."""
@@ -411,6 +436,7 @@ def run(code):
     if bad:
         return json.dumps({"ok": False, "error": bad})
     was = NS.get("df")
+    files_before = _listing()
     before = _finger(was)
     keep = was.copy() if isinstance(was, pd.DataFrame) and was.memory_usage(deep=False).sum() < 4e8 else None
     last = ast.Expression(tree.body.pop().value) if tree.body and isinstance(tree.body[-1], ast.Expr) else None
@@ -436,6 +462,7 @@ def run(code):
             NS["df"] = keep                                     # a failed run leaves the table as it was
         return json.dumps({"ok": False, "error": _short(f"{type(e).__name__}: {msg}", 900) + (f" (line {line})" if line else ""), "stdout": _short(buf.getvalue(), 1200)})
     _figs()
+    _written(files_before)
     if isinstance(NS.get("df"), pd.Series):                      # df = df.groupby(...)[col].sum() gives a Series: keep it as a table
         NS["df"] = _frame(NS["df"])
     if not isinstance(NS.get("df"), pd.DataFrame):

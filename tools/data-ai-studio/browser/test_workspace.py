@@ -1,4 +1,5 @@
 """Responsive workspace regression checks with a local CSV and no external requests."""
+import os
 from playwright.sync_api import sync_playwright
 from lib import BASE
 
@@ -24,10 +25,9 @@ with sync_playwright() as pw:
     page.reload()
     assert not page.is_visible("#profile") and "Mira" not in page.inner_text(".greet")
     # Home keeps examples available without filling the opening screen.
-    assert page.is_visible("#try-sample") and not page.is_visible("#quick-ask")
-    page.click("#examples")
+    # Home: one line saying any format is taken, three questions to try, and no sample-data link.
+    assert page.locator("#try-sample").count() == 0 and "any format" in page.inner_text("#any-format")
     assert page.locator("#quick .askchip:visible").count() == 3
-    page.click("#examples")
     d0 = page.get_attribute(".studio-signature svg path", "d"); page.wait_for_timeout(400)
     assert page.get_attribute(".studio-signature svg path", "d") != d0, "the waves behind the logo should move"
     page.click("#analysis-settings")
@@ -125,7 +125,7 @@ with sync_playwright() as pw:
     assert "table.csv" in page.inner_text("#fc-file")
     page.click("#side-open")
     page.click("#side-new")
-    page.click("#try-sample")
+    page.set_input_files("#file", {"name": "Sample shop sales.csv", "mimeType": "text/csv", "buffer": open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "data-ai-studio", "data", "sample-shop-sales.csv"), "rb").read()})
     page.wait_for_function("() => T && T.n > 3000")
     page.get_by_text("View rows",exact=True).click()
     page.click("#rows-next")
