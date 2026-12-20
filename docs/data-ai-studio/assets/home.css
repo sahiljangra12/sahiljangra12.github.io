@@ -162,5 +162,9 @@
 #quick .askchip { border:1px solid var(--line2); background:none; color:var(--ink2); border-radius:999px; padding:6px 13px; font:500 13px var(--body); cursor:pointer }
 #quick .askchip:hover { background:var(--wash); color:var(--ink) }
 #quick button:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
-@media (max-width:740px) { .studio:not(.has-file) #quick { margin-bottom:20px; gap:12px } #quick-line { font-size:13px } }
+@media (max-width:740px) { .studio:not(.has-file) #quick { margin-bottom:20px; gap:12px } #quick-line { font-size:13px }
+  /* phones: the chat box sits at the bottom of the screen, as in chat apps; the greeting is centred in the space above it */
+  .studio:not(.has-file) .stage { margin-top:auto }
+  .studio:not(.has-file) #quick { margin-bottom:auto }
+  .studio:not(.has-file) .askbar { margin-top:18px; padding-bottom:max(10px,env(safe-area-inset-bottom)) } }
 @media (max-height:640px) and (max-width:740px) { #quick-ask { display:none } }
