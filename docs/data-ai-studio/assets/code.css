@@ -46,3 +46,6 @@
 
 .cd-file{margin:8px 0;font:13px/1.5 var(--body);color:var(--ink2)}
 .cd-file a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* a loaded script waits for the person to press Run */
+#cd-run.cd-attention { box-shadow: 0 0 0 3px color-mix(in srgb, var(--s1) 45%, transparent); }

@@ -357,7 +357,7 @@ const Readers = (() => {
     else if (NOT_YET[e]) throw new Error(`${NOT_YET[e][0].toUpperCase() + NOT_YET[e].slice(1)} cannot be read here yet. Export the table as CSV, Excel, Parquet, SPSS or Stata and open that instead.`);
     else if (e === "jsonl" || e === "ndjson") out = Object.assign(lines(decode(u8, notes), notes), { format: "JSON Lines" });
     else if (e === "json" || e === "geojson") out = Object.assign(json(JSON.parse(decode(u8, notes)), notes), { format: e === "geojson" ? "GeoJSON" : "JSON" });
-    else { let nul = 0; for (let i = 0; i < Math.min(u8.length, 4000); i++) if (u8[i] === 0) nul++; if (nul > 40 && !(u8[0] === 0xFF && u8[1] === 0xFE) && !(u8[0] === 0xFE && u8[1] === 0xFF)) throw new Error("This looks like a binary file in a format this page does not read. Export the table as CSV, Excel, Parquet, SPSS or Stata."); out = text(decode(u8, notes), notes); }
+    else { let nul = 0, ctl = 0; const m = Math.min(u8.length, 4000); for (let i = 0; i < m; i++) { const b = u8[i]; if (b === 0) nul++; if (b < 9 || (b > 13 && b < 32 && b !== 27)) ctl++; } if ((nul > 40 || ctl > m * 0.05) && !(u8[0] === 0xFF && u8[1] === 0xFE) && !(u8[0] === 0xFE && u8[1] === 0xFF)) throw new Error("This looks like a binary file in a format this page does not read. Export the table as CSV, Excel, Parquet, SPSS or Stata."); out = text(decode(u8, notes), notes); }
     if (!out.columns.length || !out.rows.length) throw new Error("No table was found in the file.");
     return Object.assign({ labels: {}, notes: [] }, out, { notes: notes.concat(out.notes || []), name });
   }

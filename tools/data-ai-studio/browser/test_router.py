@@ -92,23 +92,27 @@ def found(text, want):                               # a number shown rounded or
     return any(abs(g - w) <= max(0.005 * abs(w), 0.051) for g in got)
 tally = {}
 def score(cat, ok): t = tally.setdefault(cat, [0, 0]); t[0] += ok; t[1] += 1
-with sync_playwright() as pw:
-    b = pw.chromium.launch(); c, p, errs = make(b, public=True)
-    c.route("https://geocoding-api.open-meteo.com/**", geo); c.route("https://open-data-ai.netlify.app/**", cloud)
-    p.goto(BASE); p.wait_for_load_state("networkidle")
-    for q, route, want in GENERAL:
-        text, used_cloud, _ = ask(p, q)
-        if route == "local": ok = not used_cloud and CLOUD not in text and (want is None or want.lower() in text.lower())
-        else: ok = used_cloud and CLOUD in text
-        score(route, ok); check(f"[{route}] {q}", ok, text.replace("\n", " ")[:160] + (" (cloud asked)" if used_cloud else ""))
-    tmp = tempfile.mkdtemp(); F = os.path.join(tmp, "sales.csv"); df.to_csv(F, index=False)
-    p.set_input_files("#file", F); p.wait_for_function("() => document.querySelector('#fc-file').textContent === 'sales.csv' && document.querySelector('#fc-thread .ov')", timeout=30000)
-    for q, route, want in TABLE:
-        text, used_cloud, visual = ask(p, q)
-        if route == "data": ok = not used_cloud and CLOUD not in text and not re.search(r"needs an AI model|can.t work this one out|couldn.t", text) and found(text, want)
-        else: ok = not used_cloud and want.lower() in text.lower() and not visual
-        score(route, ok); check(f"[{route}] {q}", ok, text.replace("\n", " ")[:160] + (" (cloud asked)" if used_cloud else ""))
-    check("no errors on the page", not errs, errs[:3])
-    b.close()
-print("by route: " + ", ".join(f"{k} {v[0]}/{v[1]}" for k, v in tally.items()))
-print(f"{sum(res)}/{len(res)} checks passed"); sys.exit(0 if all(res) else 1)
+def main():
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(); c, p, errs = make(b, public=True)
+        c.route("https://geocoding-api.open-meteo.com/**", geo); c.route("https://open-data-ai.netlify.app/**", cloud)
+        p.goto(BASE); p.wait_for_load_state("networkidle")
+        for q, route, want in GENERAL:
+            text, used_cloud, _ = ask(p, q)
+            if route == "local": ok = not used_cloud and CLOUD not in text and (want is None or want.lower() in text.lower())
+            else: ok = used_cloud and CLOUD in text
+            score(route, ok); check(f"[{route}] {q}", ok, text.replace("\n", " ")[:160] + (" (cloud asked)" if used_cloud else ""))
+        tmp = tempfile.mkdtemp(); F = os.path.join(tmp, "sales.csv"); df.to_csv(F, index=False)
+        p.set_input_files("#file", F); p.wait_for_function("() => document.querySelector('#fc-file').textContent === 'sales.csv' && document.querySelector('#fc-thread .ov')", timeout=30000)
+        for q, route, want in TABLE:
+            text, used_cloud, visual = ask(p, q)
+            if route == "data": ok = not used_cloud and CLOUD not in text and not re.search(r"needs an AI model|can.t work this one out|couldn.t", text) and found(text, want)
+            else: ok = not used_cloud and want.lower() in text.lower() and not visual
+            score(route, ok); check(f"[{route}] {q}", ok, text.replace("\n", " ")[:160] + (" (cloud asked)" if used_cloud else ""))
+        check("no errors on the page", not errs, errs[:3])
+        b.close()
+    print("by route: " + ", ".join(f"{k} {v[0]}/{v[1]}" for k, v in tally.items()))
+    print(f"{sum(res)}/{len(res)} checks passed"); sys.exit(0 if all(res) else 1)
+
+if __name__ == "__main__":
+    main()

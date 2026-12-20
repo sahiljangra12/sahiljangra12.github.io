@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     check("python: a change to df becomes the working table", "30 rows" in txt and p.evaluate("T.n") == 30 and p.evaluate("T.cols.map(c => c.name).includes('price')") and "changed in this chat" in p.inner_text("#fc-meta"), txt[:200])
     check("python: the change is announced with Undo, and the conversation is kept", t.locator(".changed button", has_text="Undo").count() == 1 and p.locator("#fc-thread .msg.user").count() == 5)
     check("python: the deeper analysis below follows the changed table", "30" in p.inner_text("#tiles") and "price" in p.inner_text("#coltable"))
-    p.click("#fc-save"); check("save: the menu offers the table in six formats and the conversation in four (typeset report, PDF, Word, Markdown), plus a share link", p.locator("#fc-savemenu button").count() == 11 and "as changed in this chat" in p.inner_text("#fc-savemenu").lower(), p.inner_text("#fc-savemenu")[:200])
+    p.click("#fc-save"); check("save: the menu offers the table in six formats and the conversation in six (typeset report, slides, LaTeX, PDF, Word, Markdown), plus a share link", p.locator("#fc-savemenu button").count() == 13 and "as changed in this chat" in p.inner_text("#fc-savemenu").lower(), p.inner_text("#fc-savemenu")[:200])
     with p.expect_download() as dl: p.locator("#fc-savemenu button", has_text="Stata").click()
     raw = open(dl.value.path(), "rb").read(); check("save: Stata file written by the engine", raw.startswith(b"<stata_dta>") and dl.value.suggested_filename == "shops-edited.dta", dl.value.suggested_filename)
     import pandas as pd

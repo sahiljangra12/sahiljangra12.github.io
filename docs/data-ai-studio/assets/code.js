@@ -307,8 +307,10 @@ rm(.f)
     build(); let t = await f.text();
     if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : String(c.source || ""))).map(c => c.split("\n").filter(l => !/^\s*[%!]/.test(l)).join("\n")).filter(c => c.trim()).join("\n\n# %%\n"); } catch (x) { /* shown as text */ } }
     scriptName = (f.name || "").replace(/\.[^.]+$/, "");
-    setMode(/\.(do|ado)$/i.test(f.name) ? "stata" : /\.(r|rmd)$/i.test(f.name) ? "r" : "python"); box.value = t; note.textContent = `Running ${f.name} on ${T.name}…`;
-    return run(t);
+    setMode(/\.(do|ado)$/i.test(f.name) ? "stata" : /\.(r|rmd)$/i.test(f.name) ? "r" : "python"); box.value = t;
+    /* an uploaded script is never run by itself: it waits in the editor until the person presses Run */
+    note.textContent = `${f.name} is loaded and has not run. Read it, then press Run to run it on ${T.name} in this browser's sandbox (no internet, no files on your computer).`;
+    runBtn.classList.add("cd-attention"); runBtn.focus({ preventScroll: true }); runBtn.addEventListener("click", () => runBtn.classList.remove("cd-attention"), { once: true });
   }
   return { show, openFile, notebook, cells: cellsOf, run: (code, m) => { build(); if (m) setMode(m); box.value = code; return run(code); }, mode: () => mode, setMode: m => { build(); setMode(m); } };
 })();

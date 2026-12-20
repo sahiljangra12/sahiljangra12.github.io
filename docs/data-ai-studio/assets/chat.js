@@ -94,7 +94,7 @@ const FileChat = (() => {
 
   /* a small search engine: BM25 over the chunks, with plain stemming */
   const STOP = new Set("a an and are as at be by for from has have how i in is it its of on or that the this to was were what when where which who why will with does do did can could should would about into than then there their these those they them we you your our not no yes but if so also may any all each more most other some such only own same very just over under between per".split(" "));
-  const stem = w => w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ed|es|s)$/, "") : w;
+  const stem = w => { const v = w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(ing|ed|es|s)$/, "") : w; return v.length > 6 && /^[a-z]+$/.test(v) ? v.slice(0, 6) : v; };   // "conclude" and "conclusion" meet at "conclu"
   // marks stay inside a word (Hindi, Tamil and other scripts write vowels as marks); Latin accents go, so "ano" finds "año"
   const words = t => (String(t).toLowerCase().normalize("NFKD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1").match(/[\p{L}\p{M}\p{N}]+/gu) || []).filter(w => !STOP.has(w) && (w.length > 1 || /\d/.test(w))).map(stem);
   function index(doc) { const df = new Map(); let total = 0; doc.chunks.forEach(c => { c.w = words(c.text); total += c.w.length; c.tf = new Map(); c.w.forEach(w => c.tf.set(w, (c.tf.get(w) || 0) + 1)); c.tf.forEach((_, w) => df.set(w, (df.get(w) || 0) + 1)); }); doc.df = df; doc.avg = total / Math.max(1, doc.chunks.length); }
@@ -644,7 +644,7 @@ const FileChat = (() => {
     search_document: a => { const hits = search(S.doc, a.query || "", Math.max(1, Math.min(8, a.n || 5))); return hits.length ? { query: a.query, passages: hits.map(h => ({ [S.doc.label]: h.page, text: h.text })) } : { query: a.query, passages: [], note: "Nothing matched. Try other words, or read_pages." }; },
     read_pages: a => { const d = S.doc, from = Math.max(1, Math.min(d.pages.length, a.from | 0 || 1)), to = Math.max(from, Math.min(d.pages.length, a.to | 0 || from)); let text = "", last = from - 1; for (let p = from; p <= to; p++) { const piece = `[${d.label} ${p}]\n${d.pages[p - 1]}\n`; if (text && text.length + piece.length > 5200) break; text += piece; last = p; } if (text.length > 5200) text = text.slice(0, 5200) + " …"; return { [d.label + "s"]: `${from}-${last}`, of: d.pages.length, text }; },
   };
-  const SAYS = { get_weather: a => `Checking the weather${a.place ? " in " + String(a.place).slice(0, 40) : " where you are"}`, get_exchange_rate: a => `Checking the ${String(a.from || "").toUpperCase()} to ${String(a.to || "").toUpperCase()} rate`, search_database: a => `Searching Open Data Company's database for "${String(a.query || "").slice(0, 60)}"`, open_dataset: a => `Opening ${[].concat(a.datasets || a.dataset || []).length > 1 ? [].concat(a.datasets).length + " datasets" : "the dataset"}${[].concat(a.places || a.place || []).length ? " for " + [].concat(a.places || a.place).slice(0, 3).join(", ") : ""} from the database`, save_file: a => `Making the ${String(a.format || "").toUpperCase()} file`, open_link: a => `Opening the data at ${String(a.url || "").replace(/^https?:\/\//, "").slice(0, 60)}`, look_up: a => `Looking up "${String(a.query || "").slice(0, 60)}"`, remember: () => "Saving that to memory",
+  const SAYS = { run_stata: () => "Fitted the model with statsmodels in this browser (Stata syntax)", get_weather: a => `Checking the weather${a.place ? " in " + String(a.place).slice(0, 40) : " where you are"}`, get_exchange_rate: a => `Checking the ${String(a.from || "").toUpperCase()} to ${String(a.to || "").toUpperCase()} rate`, search_database: a => `Searching Open Data Company's database for "${String(a.query || "").slice(0, 60)}"`, open_dataset: a => `Opening ${[].concat(a.datasets || a.dataset || []).length > 1 ? [].concat(a.datasets).length + " datasets" : "the dataset"}${[].concat(a.places || a.place || []).length ? " for " + [].concat(a.places || a.place).slice(0, 3).join(", ") : ""} from the database`, save_file: a => `Making the ${String(a.format || "").toUpperCase()} file`, open_link: a => `Opening the data at ${String(a.url || "").replace(/^https?:\/\//, "").slice(0, 60)}`, look_up: a => `Looking up "${String(a.query || "").slice(0, 60)}"`, remember: () => "Saving that to memory",
     run_sql: () => "Running your SQL with DuckDB on this device", describe_columns: () => "Reading the column profiles", aggregate: a => `Working out the ${a.stat || "count"}${a.measure ? " of " + a.measure : ""}${a.group_by ? " by " + a.group_by : ""}`, get_rows: a => `Reading rows${a.sort_by ? " sorted by " + a.sort_by : ""}`,
     run_test: a => `Running a ${String(a.test || "").replace("_", " ")} test`, search_papers: a => `Searching the research literature for "${String(a.query || "").slice(0, 80)}"`, run_python: a => (a.purpose ? String(a.purpose).replace(/[.\s]+$/, "").slice(0, 110) : "Running Python on your table"), make_table: () => "Turning the picture's table into data", show_chart: a => `Drawing a ${a.kind} chart`, search_document: a => `Searching the document for "${a.query || ""}"`, read_pages: a => `Reading ${S.doc ? S.doc.label : "page"}s ${a.from}${a.to && a.to !== a.from ? "–" + a.to : ""}` };
   /* ---------- research: published papers, from OpenAlex (an open index of scholarly works), searched in the browser ---------- */
@@ -719,7 +719,9 @@ const FileChat = (() => {
       const d = S.doc, all = d.pages.join("\n\n"), head = `${d.format}, ${plural(d.pages.length, d.label)}, ${d.words.toLocaleString("en-US")} words.`;
       if (all.length <= 7000) return `${head}\nThe whole text is below, so no tool is needed; cite ${d.label} numbers.\n\n` + d.pages.map((t, i) => `[${d.label} ${i + 1}]\n${t}`).join("\n\n");
       const outline = d.pages.map((t, i) => `${d.label} ${i + 1}: ${t.split("\n").find(l => l.trim().length > 3) || ""}`.slice(0, 110)).join("\n");
-      return (`${head}\nThe opening:\n${d.pages[0].slice(0, 2200)}\n\nFirst line of each ${d.label}:\n${outline}`).slice(0, 8800);
+      let hits = []; try { hits = S.lastQ ? search(d, S.lastQ, 6) : []; } catch (e) { hits = []; }
+      const found = hits.length ? `\n\nPassages that match the question (${d.label} numbers given; use search_document or read_pages for more):\n` + hits.map(h => `[${d.label} ${h.page}] ${String(h.text).slice(0, 700)}`).join("\n") : "";
+      return (`${head}\nThe opening:\n${d.pages[0].slice(0, 1800)}${found}\n\nFirst line of each ${d.label}:\n${outline}`).slice(0, 8800);
     }
     const lines = [`Table: ${T.n.toLocaleString("en-US")} rows, ${T.cols.length} columns${T.format ? ", " + T.format : ""}${T.sheet ? ", sheet " + T.sheet : ""}.`, "Columns (name: type; profile):"];
     for (const c of T.cols) { const o = colProfile(c), extra = c.kind === "num" ? `min ${o.min}, median ${o.median}, mean ${o.mean}, max ${o.max}${o.looks_like ? ", looks like " + o.looks_like : ""}` : c.kind === "date" ? `${o.from} to ${o.to}` : o.most_common ? `${o.distinct} distinct; e.g. ${o.most_common.slice(0, 4).map(x => x[0]).join("; ")}` : "empty"; lines.push(`- ${c.name}${c.label ? ` (${c.label.slice(0, 60)})` : ""}: ${o.type}, ${o.empty} empty; ${extra}`); }
@@ -734,15 +736,111 @@ const FileChat = (() => {
   function mentioned(q) {                                                  // columns named in the question, best first
     const ql = " " + q.toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ", qn = norm(q), qw = new Set(words(q));
     return T.cols.map(c => { const n = norm(c.name), parts = c.name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1); let s = 0;
-      if (n.length > 2 && qn.includes(n)) s += 10 + n.length; if (ql.includes(" " + parts.join(" ") + " ")) s += 8;
+      if (n.length > 2 && (n.length > 4 ? qn.includes(n) : ql.includes(" " + n + " ") || ql.includes(" " + n + "s "))) s += 10 + n.length;      // "age" is not inside "average" if (ql.includes(" " + parts.join(" ") + " ")) s += 8;
       const hit = parts.filter(w => qw.has(stem(w))).length; if (parts.length && hit) s += 4 * hit / parts.length + hit; if (c.label && words(c.label).filter(w => qw.has(w)).length >= 2) s += 3; return { c, s, at: qn.indexOf(n) }; })
       .filter(x => x.s >= 3).sort((a, b) => b.s - a.s).map(x => x.c);
   }
   const labelCol = not => T.cols.filter(c => c !== not && (c.kind === "text" || c.kind === "cat") && c.p.n).sort((a, b) => (b.kind === "text") - (a.kind === "text") || b.p.unique - a.p.unique)[0];
+  /* ================= regression asked in words: parsed into a model, fitted with statsmodels in the browser ================= */
+  const okName = n => /^[A-Za-z_][A-Za-z0-9_]{0,31}$/.test(n);
+  function listCols(frag) {
+    return String(frag || "").split(/,|;|\band\b|&|\+/i).map(f => f.trim()).filter(Boolean).map(f => mentioned(f)[0]).filter(Boolean);
+  }
+  function regSpec(q) {
+    const l = q.toLowerCase();
+    if (!/\b(regress\w*|ols|logit|logistic|probit|linear model|dependent variable)\b/.test(l)) return null;
+    let y = null, xs = [];
+    const dep = /(?:^|[\s,])([\w ]+?)\s+(?:is|as)\s+(?:the\s+)?(?:dependent variable|outcome|response)\b/i.exec(q);
+    const ind = /(?:^|[\s,])([\w ,]+?)\s+(?:is|are|as)\s+(?:the\s+)?(?:independent variables?|predictors?|explanatory variables?|main variables?)\b/i.exec(q);
+    const ctl = /(?:controls?|control variables?|controlling for|adjusting for|adjusted for)\s*(?:are|is|:|being)?\s+([\w ,&+]+?)(?:[.;]|$)|([\w ,&+]+?)\s+(?:are|is|as)\s+(?:the\s+)?controls?\b/i.exec(q);
+    const on = /\b(?:regression|regress|model|logit|logistic(?: regression)?|probit|ols)\b(?:\s+(?:model|analysis))?\s+(?:of\s+)?([\w ]+?)\s+(?:on|against|using)\s+([^.;]+?)(?:,?\s+(?:with|controlling|adjusting)\b|[.;]|$)/i.exec(q);
+    if (dep) y = mentioned(dep[1])[0];
+    if (!y && on) y = mentioned(on[1])[0];
+    if (ind) xs.push(...listCols(ind[1]));
+    if (on) xs.push(...listCols(on[2]));
+    if (ctl) xs.push(...listCols(ctl[1] || ctl[2]));
+    if (!y) return null;
+    xs = [...new Set(xs)].filter(c => c !== y);
+    if (!xs.length) return null;
+    const logit = /\b(logit|logistic)\b/.test(l) || (y.kind === "num" && y.p.unique === 2 && !/\blinear\b/.test(l)), probit = /\bprobit\b/.test(l);
+    const cl = /cluster(?:ed)?\s+(?:standard errors\s+)?(?:by|on|at)\s+(?:the\s+)?(\w+)/i.exec(q), clc = cl ? mentioned(cl[1])[0] : null;
+    return { y, xs, kind: probit ? "probit" : logit ? "logit" : "regress", robust: /\b(robust|heteroskedasticity|heteroscedasticity|huber|white)\b/.test(l), cluster: clc };
+  }
+  function regFollow(q) {
+    const last = S.lastReg, l = q.toLowerCase(); if (!last || T !== last.table) return null;
+    if (!/\b(same model|that model|the model|this model|it|previous|instead|add|remove|drop|without|robust|cluster|control)\b/.test(l)) return null;
+    const spec = { ...last, xs: last.xs.slice() };
+    let changed = false;
+    if (/\brobust\b/.test(l)) { spec.robust = true; spec.cluster = null; changed = true; }
+    const cl = /cluster(?:ed)?\s+(?:standard errors\s+)?(?:by|on|at)\s+(?:the\s+)?(\w+)/i.exec(q); if (cl && mentioned(cl[1])[0]) { spec.cluster = mentioned(cl[1])[0]; spec.robust = false; changed = true; }
+    const add = /\b(?:add|include|also control for|control for)\s+(.+?)(?:\s+as\s+(?:a\s+)?(?:control|predictor)s?\b|[.;]|$)/i.exec(q); if (add) { for (const c of listCols(add[1])) if (c !== spec.y && !spec.xs.includes(c)) { spec.xs.push(c); changed = true; } }
+    const rm = /\b(?:remove|drop|without|exclude|take out)\s+(.+?)(?:\s+from the model|[.;]|$)/i.exec(q); if (rm) { const out = listCols(rm[1]); if (out.length) { spec.xs = spec.xs.filter(c => !out.includes(c)); changed = true; } }
+    return changed && spec.xs.length ? spec : null;
+  }
+  const regCmd = sp => `${sp.kind} ${sp.y.name} ${sp.xs.map(c => (c.kind === "cat" || c.kind === "text" ? "i." : "") + c.name).join(" ")}${sp.cluster ? `, vce(cluster ${sp.cluster.name})` : sp.robust ? ", robust" : ""}`;
+  const regPy = sp => `import statsmodels.formula.api as smf\n\nm = smf.${sp.kind === "regress" ? "ols" : sp.kind}("${sp.y.name} ~ ${sp.xs.map(c => (c.kind === "cat" || c.kind === "text" ? `C(${c.name})` : c.name)).join(" + ")}", data=df).fit(${sp.cluster ? `cov_type="cluster", cov_kwds={"groups": df["${sp.cluster.name}"]}` : sp.robust ? `cov_type="HC1"` : sp.kind === "regress" ? "" : "disp=0"})\nprint(m.summary())`;
+  async function regressionTurn(sp, box, say, used) {
+    const bad = [sp.y, ...sp.xs, ...(sp.cluster ? [sp.cluster] : [])].find(c => !okName(c.name));
+    if (bad) return { text: `The column **${bad.name}** has a name with spaces or symbols, which the model syntax cannot use. Rename it (Explore → Sheet) or run the model in Explore → Stata · R · Python, where you can refer to it as you like.` };
+    if (sp.y.kind !== "num") return { text: `**${sp.y.name}** holds categories, not numbers. For a yes/no outcome, code it as 0 and 1 first (for example \`generate y = ${sp.y.name} == "Yes"\` in the Stata console), then ask again.` };
+    const cmd = regCmd(sp); say("Fitting the model with statsmodels on this device.");
+    const r = await Py.stata(cmd + (sp.kind === "regress" ? "" : "") , s => say(s));
+    used.reads.push({ name: "run_stata", args: { code: cmd }, r: r.fit ? { n: r.fit.n, model: r.fit.model } : { error: r.error || "no estimates" } });
+    if (r.error || !r.fit || !r.coef) return { text: "The model could not be fitted: " + String(r.error || "no estimates came back").replace(/\s+/g, " ").slice(0, 300) };
+    S.lastReg = { ...sp, table: T };
+    const f = r.fit, c = r.coef, isOLS = sp.kind === "regress", stat = c.statname || (isOLS ? "t" : "z");
+    const rows = c.names.map((n, i) => [n === "_cons" ? "Constant" : n, c.b[i], c.se[i], c.stat[i], c.p[i], c.lo[i], c.hi[i]]);
+    drawTable({ title: `${isOLS ? "Linear regression (OLS)" : f.model + " regression"} of ${sp.y.name}`, columns: ["Variable", "Coefficient", "Std. error", stat, "p-value", "95% CI low", "95% CI high"], rows, rows_total: rows.length }, box);
+    const fr = rows.filter(r2 => r2[0] !== "Constant" && isFinite(r2[1]));
+    if (fr.length) {
+      const host = figure(box, `Estimated effects with 95% confidence intervals`, isOLS ? `In units of ${sp.y.name}. The dashed line is no effect.` : "Log-odds scale. The dashed line is no effect.");
+      VL.load().then(v => v.embed(host, { $schema: "https://vega.github.io/schema/vega-lite/v6.json", width: Math.max(260, host.clientWidth || 560), autosize: { type: "fit-x", contains: "padding" }, config: VL.theme(), height: { step: 26 },
+        data: { values: fr.map((r2, i) => ({ name: r2[0], b: r2[1], lo: r2[5], hi: r2[6], i })) }, layer: [
+          { data: { values: [{ z: 0 }] }, mark: { type: "rule", strokeDash: [4, 3], color: getComputedStyle(document.documentElement).getPropertyValue("--ink3").trim() }, encoding: { x: { field: "z", type: "quantitative" } } },
+          { mark: { type: "rule", strokeWidth: 2 }, encoding: { y: { field: "name", type: "nominal", sort: { field: "i" }, title: null }, x: { field: "lo", type: "quantitative", title: "Estimate" }, x2: { field: "hi" } } },
+          { mark: { type: "point", filled: true, size: 64 }, encoding: { y: { field: "name", type: "nominal", sort: { field: "i" } }, x: { field: "b", type: "quantitative" }, tooltip: [{ field: "name", title: " " }, { field: "b", title: "Estimate", format: ",.4~r" }, { field: "lo", title: "95% low", format: ",.4~r" }, { field: "hi", title: "95% high", format: ",.4~r" }] } }] }, { actions: false, renderer: "svg", mode: "vega-lite" })).catch(() => { host.textContent = "The plot could not be drawn."; });
+    }
+    const n2 = x => sig(x), sigP = x => (x < 0.001 ? "< 0.001" : x.toFixed(3));
+    const lines = fr.map(r2 => { const [n, b, , , p, lo, hi] = r2, lvl = /^(.+)=(.+)$/.exec(n) || /^(-?[\d.]+)\.(.+)$/.exec(n), who = lvl ? (n.includes("=") ? `**${lvl[1]} = ${lvl[2]}** (compared with the base group)` : `**${lvl[2]} = ${lvl[1]}** (compared with the base group)`) : `one more unit of **${n}**`;
+      const eff = isOLS ? `${b >= 0 ? "higher" : "lower"} ${sp.y.name} by ${n2(Math.abs(b))}` : `${b >= 0 ? "higher" : "lower"} log-odds of ${sp.y.name} = 1 by ${n2(Math.abs(b))} (odds ×${n2(Math.exp(b))})`;
+      return `- ${who.replace(/^./, x => x.toUpperCase())} goes with ${eff} (95% CI ${n2(lo)} to ${n2(hi)}; p ${sigP(p)})${p < 0.05 ? "" : ", which is not distinguishable from no effect at the 5% level"}.` });
+    const fit = isOLS ? `R² = ${f.r2.toFixed(3)} (adjusted ${f.adj_r2.toFixed(3)})` : `pseudo R² = ${f.pseudo_r2.toFixed(3)}`;
+    const text = `**${isOLS ? "Linear regression" : f.model + " regression"} of ${sp.y.name}** on ${sp.xs.map(c => c.name).join(", ")}: ${f.n.toLocaleString("en-US")} rows, ${fit}${f.dropped ? `. ${f.dropped.toLocaleString("en-US")} row${f.dropped === 1 ? "" : "s"} with a missing value in one of these columns ${f.dropped === 1 ? "was" : "were"} left out (listwise deletion)` : ""}. Standard errors: ${sp.cluster ? `clustered by ${sp.cluster.name}` : sp.robust ? "robust (HC1)" : isOLS ? "conventional (they assume constant error variance)" : "conventional"}.\n\n` +
+      `Holding the other variables in the model constant:\n${lines.join("\n")}\n\nThese are associations in this data, not proof of cause: the model cannot rule out other differences between the rows.` +
+      `\n\n**Reproduce it**\n\n\`\`\`stata\n${cmd}\n\`\`\`\n\n\`\`\`python\n${regPy(sp)}\n\`\`\``;
+    const others = T.cols.filter(c2 => c2 !== sp.y && !sp.xs.includes(c2) && c2.p.n && !c2.p.idLike && okName(c2.name) && (c2.kind === "num" || (c2.kind === "cat" && c2.p.unique <= 12)));
+    return { text, next: [sp.robust || sp.cluster ? null : "Same model with robust standard errors", others[0] ? `Add ${others[0].name} as a control` : null, sp.xs.length > 1 ? `Remove ${sp.xs[sp.xs.length - 1].name} from the model` : null].filter(Boolean) };
+  }
+  /* a follow-up about a table ("now by channel", "and the average instead", "what about the West?") borrows what it leaves
+     out (the measure, the statistic, the grouping) from the last table question, and the answer says how it was read */
+  const STATWORD = { mean: "average", median: "median", sum: "total", max: "highest", min: "lowest", sd: "spread of", distinct: "distinct" };
+  function tableParts(q) {
+    const l = q.toLowerCase(), M = mentioned(q), y = M.find(c => c.kind === "num" && !c.p.yearLike), stat = (WANT.find(([, re]) => re.test(l)) || [])[0];
+    const g = /\b(by|per|for each|across|each)\b/.test(l) ? M.find(c => c !== y && (c.kind === "cat" || c.kind === "date" || (c.kind === "num" && (c.p.unique <= 12 || c.p.yearLike)))) : null;
+    return { y: y && y.name, stat, g: g && g.name };
+  }
+  function followUp(q) {
+    const last = S.lastParts, t = q.trim(), l = t.toLowerCase();
+    if (!last || !last.y || S.kind !== "table" || (typeof SQL !== "undefined" && SQL.looksLike(t))) return null;
+    const cue = /^(now|and|what about|how about|same|but|instead|also|then|ok(?:ay)?|just)\b|\binstead\b|^by\s|^(?:for|in|only)\s/.test(l);
+    if (!cue) return null;
+    const p = tableParts(t), y = p.y || last.y, stat = p.stat || last.stat, g = p.g || (/\b(overall|in total|altogether)\b/.test(l) ? null : last.g);
+    return `${STATWORD[stat] || (stat === "count" ? "count of" : "total")} ${y}${g ? " by " + g : ""}`;
+  }
   function builtinTable(q, box) {
     const l = q.toLowerCase(), M = mentioned(q), num = M.filter(c => c.kind === "num" && !c.p.yearLike), grp = M.filter(c => c.kind === "cat" || (c.kind === "num" && c.p.unique <= 12) || c.kind === "date" || (c.kind === "num" && c.p.yearLike));
     const stat = (WANT.find(([, re]) => re.test(l)) || [])[0], topN = (/\b(?:top|bottom|first)\s+(\d+)|\b(\d+)\s+(?:highest|largest|biggest|lowest|smallest|cheapest|priciest|most expensive|least expensive|best|worst)/.exec(l) || []).slice(1).find(Boolean), wantChart = /\b(chart|plot|graph|draw|visual|show me|histogram|distribution)\b/.test(l), by = /\b(by|per|for each|across|each|in each|grouped)\b/.test(l);
     const say = [];
+    const measures = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike);
+    if (stat && !M.length && /^(?:what(?:'s|’s| is| are) (?:the )?|show (?:me )?(?:the )?|give me (?:the )?|the )?(?:average|mean|total|sum|median|max(?:imum)?|min(?:imum)?|highest|lowest)s?(?: values?)?\??$/.test(l.trim()) && measures.length) {
+      const v = c => stat === "mean" ? c.p.mean : stat === "median" ? c.p.median : stat === "max" ? c.p.max : stat === "min" ? c.p.min : stat === "sum" ? Array.from(c.v).reduce((a, x) => (isNaN(x) ? a : a + x), 0) : c.p.mean;
+      return { text: `The ${STATWORD[stat] || stat} of each number column:\n` + measures.slice(0, 12).map(c => `- **${c.name}**: ${sig(v(c))}`).join("\n") + "\n\nName a column for one figure, or add \"by\" and a category to compare groups.", next: measures.slice(0, 2).map(c => `${STATWORD[stat] || stat} ${c.name} by ${(T.cols.find(x => x.kind === "cat" && x.p.unique <= 12) || {}).name || "month"}`) };
+    }
+    if (/\b(regress\w*|ols|linear model)\b/.test(l) && !num.length && measures.length >= 2) {
+      const ys = measures.slice().sort((a, b) => (/(revenue|sales|income|price|score|outcome|amount|wage|value)/i.test(b.name) - /(revenue|sales|income|price|score|outcome|amount|wage|value)/i.test(a.name))).slice(0, 3);
+      const xs = y => T.cols.filter(c => c !== y && c.p.n && !c.p.idLike && (c.kind === "num" || (c.kind === "cat" && c.p.unique <= 12))).slice(0, 4).map(c => c.name);
+      return { text: "Which outcome should the regression explain? A regression needs one number column to model; the others become predictors and controls. Pick one below or write, for example, \"regression of " + ys[0].name + " on " + xs(ys[0]).slice(0, 2).join(" and ") + "\".", next: ys.map(y => `Regression of ${y.name} on ${xs(y).join(", ")}`) };
+    }
     if (/\b(missing|empty|blank|null|nan)\b/.test(l)) { const holes = T.cols.filter(c => c.missing).sort((a, b) => b.missing - a.missing); return { text: holes.length ? `${plural(holes.length, "column")} ${holes.length===1?"has":"have"} empty cells. The most: ` + holes.slice(0, 8).map(c => `**${c.name}** ${c.missing.toLocaleString("en-US")} (${Math.round(c.missing / c.n * 100)}%)`).join(", ") + "." : "No column has empty cells." }; }
     if (/\b(how many|number of|count)\b.*\b(rows|records|entries|observations|lines)\b|^rows\??$/.test(l) && !grp.length) return { text: `The table has **${T.n.toLocaleString("en-US")}** rows and **${T.cols.length}** columns.` };
     if (/\b(columns|variables|fields|what('?s| is) in (it|this|the (file|table|data))|what does (it|this|the data) (contain|have))\b/.test(l) && !M.length) return { text: `The ${T.cols.length} columns are: ` + T.cols.map(c => `**${c.name}** (${({ num: "number", date: "date", cat: "category", text: "text" })[c.kind]})`).join(", ") + "." };
@@ -757,6 +855,13 @@ const FileChat = (() => {
     const cheap = /\b(cheapest|least expensive|bottom)\b/.test(l), dear = /\b(priciest|most expensive)\b/.test(l);
     if (topN && !num.length && (cheap || dear)) { const pc = T.cols.find(c => c.kind === "num" && /(price|cost|fee|amount|charge|rate)/i.test(c.name)); if (pc) num.push(pc); }
     if (topN && num.length && (!by || !g || /\brows?\b/.test(l))) { const y = num[0], lab = labelCol(y), low = stat === "min" || cheap, r = getRows({ sort_by: y.name, order: low ? "bottom" : "top", n: +topN, columns: [lab, y].filter(Boolean).map(c => c.name) }); return { text: `The ${r.rows.length} ${low ? "lowest" : "highest"} rows by **${y.name}**:\n` + r.rows.map((x, i) => `- ${lab ? x[lab.name] : "Row " + x.row}: **${sig(x[y.name])}**`).join("\n") }; }
+    if (g && num.length && /\b(differ\w*|difference|significant\w*|test|compare|comparison|vary|varies)\b/.test(l) && g.kind !== "date") {      // a group comparison: the right test, run here
+      const y = num[0]; let r; try { r = runTest({ test: "compare_groups", y: y.name, x: g.name }); } catch (e) { return { text: e.message } }
+      try { showChart({ kind: "bar", group_by: g.name, y: y.name, stat: "mean", n: 15, order: "top" }, box); } catch (e) { /* the numbers still stand */ }
+      const pv = x => (x === "<0.001" || x < 0.001 ? "< 0.001" : "= " + (+x).toFixed(3)), gs = r.groups.map(x => `${x.group} ${sig(x.mean)} (n = ${x.rows.toLocaleString("en-US")})`).join(", ");
+      if (r.welch_p !== undefined) return { text: `**${y.name} by ${g.name}** (means: ${gs}). Welch's t-test: difference in means **${sig(r.difference_in_means)}** (95% CI ${sig(r.diff_95_range[0])} to ${sig(r.diff_95_range[1])}), p ${pv(r.welch_p)}; Cohen's d ${sig(r.cohens_d)}. Mann–Whitney U (no normality assumed): p ${pv(r.mann_whitney_p)}.\n\n${(+r.welch_p < 0.05 || r.welch_p === "<0.001") ? "The groups differ by more than chance alone would usually produce." : "The difference is within what chance alone could produce at the 5% level."} A difference between groups does not show that ${g.name} causes it.` };
+      return { text: `**${y.name} by ${g.name}** (means: ${gs}). One-way ANOVA: F = ${sig(r.anova_F)}, p ${pv(r.anova_p)}, η² = ${sig(r.eta_squared)}. Kruskal–Wallis (no normality assumed): H = ${sig(r.kruskal_H)}, p ${pv(r.kruskal_p)}.\n\n${(+r.anova_p < 0.05 || r.anova_p === "<0.001") ? "At least one group differs from the others; the test does not say which." : "The differences are within what chance alone could produce at the 5% level."} A difference between groups does not show that ${g.name} causes it.` };
+    }
     if (g && (by || stat || wantChart)) { const y = num[0], st = stat && stat !== "distinct" ? (y ? stat : "count") : y ? (additive(y) ? "sum" : "mean") : "count", useSt = ["max", "min"].includes(st) && !y ? "count" : st;
       const g2 = grp.find(c => c !== g && c !== y && !(c.kind === "date" || c.p.yearLike) && c.p.unique >= 2 && c.p.unique <= 40);
       const c = showChart({ kind: "bar", group_by: g.name, ...(g2 ? { split_by: g2.name } : {}), y: y && y.name, stat: useSt === "sd" ? "mean" : useSt, n: +topN || 15, order: stat === "min" && !y ? "bottom" : "top" }, box), top = c.groups[0];
@@ -910,9 +1015,25 @@ const FileChat = (() => {
   }
   const NEXT = /(?:^|\n)[ \t]*>>[ \t]*([^\n]+)\s*$/;
   const stopped = () => Object.assign(new Error("Stopped"), { reason: "stopped" });
+  /* Facts a document states in a fixed form (e-mail, phone, web links), read straight from its text with where they are.
+     A name is only offered as the likely one when no AI model can be asked. Returns null when the question is not one of these. */
+  function docFacts(question, d, guessName) {
+    const q = question.toLowerCase(), all = d.pages.join("\n"), where = t => { const i = d.pages.findIndex(p => p.includes(t)); return i >= 0 ? ` (${d.label} ${i + 1})` : ""; };
+    const pick = (re, what) => { const m = [...new Set(all.match(re) || [])].slice(0, 5); return m.length ? `${what.replace(/^./, c => c.toUpperCase())}: ${m.map(x => `**${x}**${where(x)}`).join(", ")}.` : `I found no ${what} in ${d.name}.`; };
+    if (/\b(e-?mail|email address)\b/.test(q)) return pick(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "e-mail address");
+    if (/\b(phone|telephone|mobile|contact number|cell)\b/.test(q)) return pick(/(?:\+?\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, "phone number");
+    if (/\b(linkedin|website|web site|url|links?|github)\b/.test(q)) return pick(/\b(?:https?:\/\/|www\.)[^\s)>\]]+|\b(?:linkedin\.com|github\.com)\/[^\s)>\]]+/gi, "web link");
+    if (guessName && /\b(name|who (is|wrote|sent)|whose|candidate|applicant|author)\b/.test(q)) {
+      const lines = all.split("\n").map(l => l.trim()).filter(Boolean).slice(0, 8);
+      const name = lines.find(l => /^(?:[A-Z][a-z'’-]+|[A-Z]\.)(?:\s+(?:[A-Z][a-z'’-]+|[A-Z]\.)){1,3}$/.test(l) && !/^(Curriculum Vitae|Resume|Résumé|Cover Letter|Dear|To Whom)/i.test(l));
+      return name ? `The name at the top of ${d.name} is **${name}**${where(name)}. (Read from the layout of the document, without an AI model: check it if the document has several names.)` : null;
+    }
+    return null;
+  }
   async function hostedTurn(question, used, say, live) {
     const file = S.kind === "none" ? { name: "", kind: "none" } : { name: S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name, kind: S.kind, brief: S.brief || (S.brief = brief()) };
     if (S.kind === "image") file.image = { media_type: S.img.type, data: S.img.data };
+    if (S.kind === "document" && S.doc && S.doc.picture && S.doc.picture.data) { file.kind = "image"; file.image = { media_type: S.doc.picture.type || "image/jpeg", data: S.doc.picture.data }; file.brief = `A picture. Its text, read on the device by OCR (may contain mistakes):\n` + S.doc.pages.join("\n").slice(0, 7000); }
     const notes = Notes.all(); if (notes.length) file.memory = notes;
     try { const d = new Date(); file.now = `${d.toLocaleString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`; } catch (e) { /* the date alone is still known */ }
     const lean = () => JSON.stringify({ messages, brief: file.brief || "" }).length;
@@ -920,14 +1041,14 @@ const FileChat = (() => {
     const ROUNDS = S.deep ? 14 : 7;
     for (let round = 0; round < ROUNDS; round++) {
       if (stop.signal.aborted) throw stopped();
-      if (S.kind !== file.kind) { file.kind = S.kind; file.name = T.name; file.brief = S.brief || (S.brief = brief()); delete file.image; }   // the picture became a table
+      if (S.kind !== file.kind && S.kind === "table") { file.kind = S.kind; file.name = T.name; file.brief = S.brief || (S.brief = brief()); delete file.image; }   // the picture became a table
       else if (S.kind === "table" && !S.brief) file.brief = S.brief = brief();
       if (file.kind === "none") delete file.brief;                                                              // Python changed the table
       for (let i = 0; lean() > 50000 && i < messages.length - 1; i++) { const m = messages[i]; if (m.role === "user" && Array.isArray(m.content)) m.content = m.content.map(b => ({ ...b, content: '{"note":"left out to save space"}' })); }
       const body = JSON.stringify({ mode: "file", file, messages, stream: true, options: { studio: true, deep: !!S.deep, research: !!S.research } });
       const c = new AbortController(), t = setTimeout(() => c.abort(), 75000), end = () => c.abort(); stop.signal.addEventListener("abort", end);
       let r, j, shown = "";
-      try { r = await fetch(DATA_AI_URL, { method: "POST", headers: { "content-type": "application/json" }, body, signal: c.signal }); j = r.ok && (r.headers.get("content-type") || "").includes("ndjson") ? await readLines(r, p => { shown += p; live(shown); }) : await r.json(); }
+      try { r = await fetch(DATA_AI_URL || tableEndpoint, { method: "POST", headers: { "content-type": "application/json" }, body, signal: c.signal }); j = r.ok && (r.headers.get("content-type") || "").includes("ndjson") ? await readLines(r, p => { shown += p; live(shown); }) : await r.json(); }
       catch (e) { if (stop.signal.aborted) throw stopped(); throw Object.assign(new Error("unreachable"), { reason: "error" }); } finally { clearTimeout(t); stop.signal.removeEventListener("abort", end); }
       if (j && j.reason === "slow" && (S.slowTries = (S.slowTries || 0) + 1) <= 6) {         // the free model's per-minute limit: wait it out, then take the same step again
         const secs = Math.max(5, Math.min(65, +j.wait || 20));
@@ -1066,8 +1187,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     d.append(el("summary", "", py ? `How this was worked out: ${plural(used.reads.length, "step")}, with the code` : searches === used.reads.length ? `How the papers were found (${searches} ${searches === 1 ? "search" : "searches"})` : `What was read from your file (${plural(used.reads.length, "step")})`));
     used.reads.forEach(x => { const li = el("li"); li.append(el("b", "", (SAYS[x.name] || (() => x.name))(x.args || {}) + ". "));
       if (x.name === "run_sql") li.append(Markdown.render("```sql\n" + String((x.args && x.args.sql) || "").trim() + "\n```"));
+      else if (x.name === "run_stata") li.append(Markdown.render("```stata\n" + String((x.args && x.args.code) || "").trim() + "\n```"));
       if (x.name === "run_python") { li.append(Markdown.render("```python\n" + String((x.args && x.args.code) || "").trim() + "\n```")); const out = resultText(x.r); if (out) { const pre = el("pre", "pyout" + (x.r.error ? " bad" : ""), out); li.append(pre); } if (x.r.ms !== undefined && !x.r.error) li.append(el("small", "ran", `Ran in your browser in ${x.r.ms < 1000 ? x.r.ms + " ms" : (x.r.ms / 1000).toFixed(1) + " s"}.`)); }
-      else { const js = JSON.stringify(x.r); li.append(el("code", "", js.slice(0, 600) + (js.length > 600 ? " …" : ""))); }
+      else { const js = JSON.stringify(x.r === undefined ? null : x.r); li.append(el("code", "", js.slice(0, 600) + (js.length > 600 ? " …" : ""))); }
       list.append(li); });
     d.append(list); col.querySelector(".bubble").append(d);
   }
@@ -1113,7 +1235,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   const rank = n => (/(revenue|sales|amount|total|income|profit|turnover)/i.test(n) ? 2 : /(value|spend|cost|price|gdp|score|count|qty|quantity|units)/i.test(n) ? 1 : 0);   // the column a person most likely means by "how much"
   function suggestions(smart) {
     if (S.kind === "none") return [];
-    if (!DATA_AI_URL && S.kind === "image") return [];
+    if (!DATA_AI_URL && S.kind === "image" && !cloudAuto()) return [];
     if (S.kind === "image") return ["Describe this image", "Read all the text in it", "Turn the table in it into data", "What does this chart show?"];
     if (S.kind === "document" && S.doc.picture) return [];
     if (S.kind === "document") return /^(Code file|Jupyter)/.test(S.doc.format) ? ["Explain what this code does", "Are there bugs or risks in it?", "How could it be simpler or faster?", "Write a short README for it"] : KINDS[docKind(S.doc)].ask;
@@ -1145,8 +1267,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   };
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
-  const hostedNote = (used, picture) => (used.provider ? used.provider + " · " : "") + (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "The AI used the Python code below to analyse your data in this browser. Check the figures that matter." : "Based on column summaries and calculated results. Check important figures.");
-  const HOW_NOTE = { sql:"Run with DuckDB on this device · Nothing left this device.", fallback:"Computed locally after the cloud request could not finish.", cloud:"Cloud AI · Only this question was sent. Check important facts.", study:"Computed on this device · Review assumptions before use", instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
+  const hostedNote = (used, picture) => (used.provider ? used.provider + " · " : "") + (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "The AI used the Python code below to analyse your data in this browser. Check the figures that matter." : S.kind === "document" ? "Written by an AI model from the document's text. Check what matters against the document." : S.kind === "none" ? "Written by an AI model. Check important facts." : "Based on column summaries and calculated results. Check important figures.");
+  const HOW_NOTE = { model:"Fitted on this device with statsmodels (Python in the browser) · Nothing left this device.", sql:"Run with DuckDB on this device · Nothing left this device.", fallback:"Computed locally after the cloud request could not finish.", cloud:"Cloud AI · This question and the recent conversation were sent. Check important facts.", study:"Computed on this device · Review assumptions before use", instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
     if (kind === "none") return { none: true };
     const BIG = 60e6, f = kind === "document" ? S.doc.file : kind === "image" ? S.img.file : T.file;
@@ -1442,7 +1564,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (signal.aborted) throw stopped();
       if (question.length > 300) return {how:"none",text:"I couldn’t answer locally. Shorten the question to 300 characters for cloud help."};
       if (navigator.onLine && Date.now() >= cloudUntil) {
-        say("Checking cloud availability.");
+        say("Thinking.");
+        try { const r = await hostedTurn(question, used, say, live); if (r && r.text) return {how:"cloud",text:r.text,next:r.next}; }
+        catch (e) { if (signal.aborted || e.reason === "stopped") throw stopped(); live(""); if (e.reason === "budget") cloudUntil = Date.now() + 600000; }
+        if (Date.now() < cloudUntil) return {how:"none",text:"The AI's allowance for now is used up, so I can't answer this one. Sums, definitions the studio knows, time, weather and anything about an attached file still work."};
         const answer = await cloudAnswer(question,signal);
         if (signal.aborted) throw stopped();
         if (answer) return {how:"cloud",text:answer};
@@ -1575,14 +1700,16 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     question = String(question || "").trim(); if (!question || S.busy) return;
     const said = question; let taught = [];                             // words this person taught the studio are read as their columns (learn.js)
     if (S.kind === "table" && typeof Learn !== "undefined") { const r = Learn.rewrite(question, T); question = r.q; taught = r.used; }
-    let study=null;
+    let study=null, readAs=null;
     // An attached table supplies context without turning a definition into a column query.
     const withTable=!DATA_AI_URL && S.kind==="table";
-    const basicReply=withTable ? Everyday.answer(question,S.deep) : null;
-    const concept=withTable && (basicReply!==null || Everyday.conceptual(question,T.cols));
+    if (withTable) { const f = followUp(question); if (f && f !== question) { readAs = f; question = f; } }
+    const bareStat=withTable && /^(?:what(?:'s|’s| is| are) (?:the )?|show (?:me )?(?:the )?|give me (?:the )?|the )?(?:average|mean|total|sum|median|max(?:imum)?|min(?:imum)?|highest|lowest)s?(?: values?)?\??$/i.test(question.trim());
+    const basicReply=withTable && !bareStat ? Everyday.answer(question,S.deep) : null;
+    const concept=withTable && !bareStat && (basicReply!==null || Everyday.conceptual(question,T.cols));
     const full=tableCloudOn() && /\b(run a full analysis|full analysis|analy[sz]e (my |this |the )?(dataset|data|table)|audit this dataset)\b/i.test(question) && !/\b(predict|regression|forecast|classify)\b/i.test(question);
-    const auditOnly=full || !concept && !DATA_AI_URL && S.kind==="table" && (Analyst.isAudit(question) || (T.n<40 && Analyst.wants(question)));
-    if (!concept && !auditOnly && !DATA_AI_URL && S.kind==="table" && Analyst.wants(question)) {
+    const auditOnly=full || !concept && !DATA_AI_URL && S.kind==="table" && !regSpec(question) && !regFollow(question) && (Analyst.isAudit(question) || (T.n<40 && Analyst.wants(question)));
+    if (!concept && !auditOnly && !DATA_AI_URL && S.kind==="table" && !regFollow(question) && !regSpec(question) && !/\b(differ\w*|difference|significant\w*|compare)\b[^?]*\b(by|across|between)\b/i.test(question) && Analyst.wants(question)) {
       const table=T;
       study=await Analyst.review(table,question,mentioned(question));
       if (!study || T!==table || S.busy) return;
@@ -1605,7 +1732,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       // then the model answers (its figures checked against the file) and the reader is the fallback
       const sqlQ = S.kind === "table" && typeof SQL !== "undefined" && SQL.looksLike(question);
       if (sqlQ) { say("Running your SQL with DuckDB on this device."); const r = await runTool("run_sql", { sql: question }, used); if (r.error) { res = { text: `That SQL could not run: ${String(r.error).replace(/^(Binder|Parser|Catalog|Conversion|Invalid Input) Error: /, "")}`, next: [] }; how = "none"; } else { res = { text: `**${r.rows_total.toLocaleString("en-US")} ${r.rows_total === 1 ? "row" : "rows"}** from your query, run in ${r.ms} ms.${r.rows_total > r.rows_shown ? ` The first ${r.rows_shown} are above; open **Explore → SQL** to page through or save them all.` : ""}`, next: [] }; how = "sql"; } }
-      const exact=!sqlQ && !concept && !DATA_AI_URL && S.kind==="table" && !study && !auditOnly && !ownSkill && !(tableCloudOn() && /\b(where|only|excluding|among|when|if|between|above|below|except|greater than|less than|under|over \d+)\b/i.test(question)) ? builtinTable(question,viz) : null;
+      const reg = !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !S.research ? (regFollow(question) || regSpec(question)) : null;
+      if (reg) { try { res = await regressionTurn(reg, viz, say, used); how = "model"; } catch (e) { if (e.reason === "stopped") throw e; res = { text: "The model could not be fitted on this device: " + (e.message || e) }; how = "none"; } }
+      const exact=!res && !sqlQ && !concept && !DATA_AI_URL && S.kind==="table" && !study && !auditOnly && !ownSkill && !(tableCloudOn() && /\b(where|only|excluding|among|when|if|between|above|below|except|greater than|less than|under|over \d+)\b/i.test(question)) ? builtinTable(question,viz) : null;
       const interpret = /\b(why|explain|interpret|compare|insights?|recommend|drivers?|outliers?|anomal\w*|implications?|patterns?|suggest|actionable|conclusions?|where|among|only|excluding|when|if|between|above|below|than|but|except|and then)\b/i.test(question);
       const useCloud=!sqlQ && tableCloudOn() && !study && (full || (!auditOnly && (S.deep || interpret || (!exact && !basicReply && !ownSkill))));
       // A general definition does not require the attached table's profile.
@@ -1621,6 +1750,20 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           else if(!exact && !concept) {res={text:Analyst.audit(T)+"\n\nI couldn’t complete the requested interpretation. Try again in a minute or use Explore."};how="study";}
         }
       }
+      /* a document in the published studio: fixed-form facts from the text; anything else goes to the cloud AI with the
+         document's text (the whole of a short one, the opening and the matching passages of a long one), when cloud use is on */
+      if (!res && !DATA_AI_URL && S.kind === "document" && S.doc && !S.research) {
+        const fact = docFacts(question, S.doc, false);
+        let plain = null; try { plain = builtinDoc(question); } catch (e) { plain = null; }
+        if (fact) { res = { text: fact }; how = "builtin"; }
+        else if (plain && !plain.searched && !(/\b(summar\w*|gist|main (points|ideas?)|key (points|findings)|overview|explain|tl;?dr|about|conclu\w*|argue\w*|findings?|recommend\w*|why|how)\b/i.test(question) && (cloudAuto() || cloudOK()))) { /* something the reader does itself (the whole text, a greeting, a summary of its own sentences, dates and amounts): the usual path below */ }
+        else if ((cloudAuto() || cloudOK()) && navigator.onLine && Date.now() >= cloudUntil) {
+          try { S.brief = null; res = await hostedTurn(question, used, say, live); how = "hosted"; note = S.doc.picture ? "To answer this, the picture was sent to the cloud AI with the text read from it. It is not stored." : `To answer this, the text of ${S.doc.name}${S.doc.words > 1200 ? " (its opening and the passages that match)" : ""} was sent to the cloud AI. It is not stored.`; }
+          catch (e) { if (e.reason === "stopped") throw e; viz.replaceChildren(); text.replaceChildren(); live(""); if (e.reason === "budget") cloudUntil = Date.now() + 600000; note = "The cloud AI could not answer just now, so this is read straight from the document."; }
+        }
+        else if (!(plain && !plain.searched) && (cloudAuto() || cloudOK()) && !note) note = "The cloud AI is unavailable just now, so this is read straight from the document.";
+        if (!res && !(plain && !plain.searched)) { const guess = docFacts(question, S.doc, true); if (guess) { res = { text: guess }; how = "builtin"; } }
+      }
       if (!res) {
       if (concept) {
         if(basicReply!==null){res={text:basicReply};how="instant"}
@@ -1629,7 +1772,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           if(how==="none")res.text="I don’t have a reliable local explanation for that topic. For an online lookup, start a new chat and tap **Research**. Your table stays in this chat.";
         }
       }
-      else if(exact && exact.text) { res=exact;how="builtin"; }
+      else if(exact && exact.text) { res=exact;how="builtin"; const pr = tableParts(question); if (pr.y) S.lastParts = pr; }
       else if (auditOnly) {
         res={text:Analyst.audit(T), next:T.n>=40?["Run a full analysis"]:["Summarise this data"]};how="study";
       } else if (study) {
@@ -1651,9 +1794,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         res = await freeChat(question,used,say,live);
         how = res.how;
         if (answering !== S.chat) throw stopped();
-        if (how !== "none") S.memory = [...S.memory,{role:"user",content:question},{role:"assistant",content:res.text}].slice(-6);
+        if (how !== "none" && how !== "cloud") S.memory = [...S.memory,{role:"user",content:question},{role:"assistant",content:res.text}].slice(-6);
       } else if (!DATA_AI_URL && S.kind === "image") {
-        res = {text:"I can preview this image locally. For analysis, paste the text or attach a CSV or text-based PDF."}; how = "none";
+        if ((cloudAuto() || cloudOK()) && navigator.onLine && Date.now() >= cloudUntil) {
+          try { res = await hostedTurn(question, used, say, live); how = "hosted"; note = "To answer this, the picture was sent to the cloud AI. It is not stored."; }
+          catch (e) { if (e.reason === "stopped") throw e; viz.replaceChildren(); text.replaceChildren(); live(""); res = { text: "The cloud AI could not look at the picture just now, and a picture with no text cannot be read on this device. Try again in a minute." }; how = "none"; }
+        } else { res = {text:"Seeing what is in a picture needs the cloud AI, which is switched off under Privacy & help. Text in pictures is read on this device."}; how = "none"; }
       } else if (S.kind === "none" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Questions without a file, and research with published papers, need the hosted AI. Set **Who answers** to Data AI, or attach a file to use the built-in reader." : "The AI is resting just now, so questions without a file cannot be answered. Attach a file to use the built-in reader, or try again a little later.", next: [] }; how = "none"; }
       else if (S.kind === "image" && brain !== "hosted") { res = { text: S.brain !== "auto" ? "Reading a picture needs the hosted AI. Set **Who answers** to Data AI and ask again." : "The AI is resting just now, and a picture can only be read by it. Please try again a little later.", next: [] }; how = "none"; }
       else if (brain === "hosted") { try { res = await hostedTurn(question, used, say, live); how = "hosted"; } catch (e) { if (e.reason === "stopped") throw e; if (e.reason === "budget" || e.reason === "off") S.can = Promise.resolve(false);
@@ -1670,7 +1816,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         const basic = !DATA_AI_URL && (!b || (b.passages?.length === 0 && !b.next && S.kind !== "document")) ? Everyday.answer(question,S.deep) : null;
         how = "builtin";
         if (basic !== null) { res = {text:basic}; how = "instant"; note = ""; }
-        else if (b) { res = { text: b.text, next: b.next || [] }; if (b.casual) note = ""; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
+        else if (b) { res = { text: b.text, next: b.next || [] }; if (b.casual && !/cloud AI/.test(note)) note = ""; if (b.passages && b.passages.length) res.after = passageList(b.passages, b.terms); }
         else if (S.kind === "table" && !DATA_AI_URL && (cloudAuto() || S.forceCloud) && navigator.onLine) {
           const was = S.forceCloud; S.forceCloud = true;
           try { const reply = await tableTurn(question, used, say, null); if (reply) { res = { text: reply }; how = "hosted"; } } catch (e) { if (e.reason === "stopped") throw e; } finally { S.forceCloud = was; }
@@ -1679,11 +1825,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         else res = { cloudAsk: S.kind === "table" && !DATA_AI_URL, text: S.kind === "table" && !DATA_AI_URL ? `This question needs an AI model. The built-in reader answers counts, totals, averages, figures by group, top rows, trends, correlations and SQL straight from your file; for anything more open-ended, choose below.` : `I couldn’t calculate that locally. Try ${suggestions().slice(1, 3).map(s => `"${s}"`).join(" or ")}.`, next: S.kind === "table" && !DATA_AI_URL ? [] : suggestions().slice(1, 4) };
       }
       }
+      if (readAs && res && res.text && how !== "none") res.text = `_Read as: ${readAs}_\n\n` + res.text;
       if (!res?.text?.trim()) res={text:"I couldn’t verify that result. Try a shorter question or name one column to analyse."};
       if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add
       wait.hidden = true;
       // A completed local result is ready to read. Only pace streamed replies.
-      if (study || auditOnly || how === "builtin" || how === "instant") ty.stop();
+      if (study || auditOnly || how === "builtin" || how === "instant" || how === "model") ty.stop();
       else await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
       if (taught.length && how !== "none") res.text += `\n\n_Read ${taught.map(([w, c]) => `"${w}" as **${c}**`).join(" and ")}, as you taught me._`;
@@ -1879,7 +2026,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
     if (kind === "image") { const im = el("img", "thumb"); im.src = S.img.url; im.alt = `The image ${name}`; w.b.append(im); }
     if (kind === "document" && S.doc.picture) { const im = el("img", "thumb"); im.src = S.doc.picture.url; im.alt = `The picture ${name}`; w.b.append(im); }
-    const hello = !DATA_AI_URL && kind === "image" ? "I found no text in this picture to read. Attach a clearer photo, a scan with text, or a spreadsheet." : kind === "document" && S.doc.picture ? `I read the text in **${name}** on this device${S.doc.picture.languages && S.doc.picture.languages.length > 1 ? ` (in ${S.doc.picture.languages.join(" and ")})` : ""}: ${S.doc.words.toLocaleString("en-US")} words, about ${S.doc.picture.confidence}% sure of them. Ask about it, see all of it, or save it.${S.doc.picture.table ? " It looks like a table, too: I can turn it into data you can analyse." : ""}` : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." + (/\.(py|ipynb|r|do)$/i.test(name) ? " To run it, open your dataset first and then add this file again: it runs on the open table." : "") : `It looks like ${KINDS[docKind(S.doc)].name}. Ask me anything about it: the gist, ${docKind(S.doc) === "letter" ? "who it is from, its dates and amounts" : docKind(S.doc) === "paper" ? "its findings, its methods" : "its dates and amounts"}, or what it says on any topic.`}`
+    const hello = !DATA_AI_URL && kind === "image" && !cloudAuto() ? "I found no text in this picture to read. Attach a clearer photo, a scan with text, or a spreadsheet." : kind === "document" && S.doc.picture ? `I read the text in **${name}** on this device${S.doc.picture.languages && S.doc.picture.languages.length > 1 ? ` (in ${S.doc.picture.languages.join(" and ")})` : ""}: ${S.doc.words.toLocaleString("en-US")} words, about ${S.doc.picture.confidence}% sure of them. Ask about it, see all of it, or save it.${S.doc.picture.table ? " It looks like a table, too: I can turn it into data you can analyse." : ""}` : kind === "document" ? `I have read **${name}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). ${/^(Code file|Jupyter)/.test(S.doc.format) ? "Ask me what it does, where it could go wrong, or how to improve it." + (/\.(py|ipynb|r|do)$/i.test(name) ? " To run it, open your dataset first and then add this file again: it runs on the open table." : "") : `It looks like ${KINDS[docKind(S.doc)].name}. Ask me anything about it: the gist, ${docKind(S.doc) === "letter" ? "who it is from, its dates and amounts" : docKind(S.doc) === "paper" ? "its findings, its methods" : "its dates and amounts"}, or what it says on any topic.`}`
       : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
       : "**Dataset ready**";
     const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);
@@ -1889,7 +2036,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (typeof Overview !== "undefined") Overview.render(w.b, T);    // the first look: dictionary, quality, suggestions (overview.js)
       if (!DATA_AI_URL) tableActions(w.b);
     }
-    if (DATA_AI_URL && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
+    if ((DATA_AI_URL || cloudAuto()) && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
     header(); badge(); deviceBox();
     if (kind === "document" && S.doc.picture) pictureTools(w.b);
     if (kind === "document") chips(w.b, suggestions(false));
@@ -1914,7 +2061,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (!DATA_AI_URL && typeof OCR !== "undefined") {                                 // no AI to look at it: read its text on this device
         try {
           const c = ocrCanvas(im), r = await OCR.read(c, st); c.width = c.height = 0;
-          if (r.text.replace(/\s/g, "").length >= 3) return showDocument(pictureDoc(S.img.name, file, url, r));
+          if (r.text.replace(/\s/g, "").length >= 3) { const pd = pictureDoc(S.img.name, file, url, r); if (pd.picture) { pd.picture.data = S.img.data; pd.picture.type = S.img.type; } return showDocument(pd); }
         } catch (e) { console.warn("text not read from the picture", e && e.message); }   // the picture is still shown
       }
       st(""); $("#work").hidden = true; $("#docwork").hidden = true;

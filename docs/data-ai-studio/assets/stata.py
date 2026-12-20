@@ -1331,7 +1331,8 @@ def _vce(o, df, ok):
 
 def _coef_table(depname, names, b, se, stat, p, lo, hi, statname="t", eform=None, extra=None):
     head = eform or "Coefficient"
-    _ST["table"] = {"names": list(names), "b": [float(x) for x in b], "lo": [float(x) for x in lo], "hi": [float(x) for x in hi], "head": head, "dep": depname, "ref": 1.0 if eform else 0.0}
+    _ST["table"] = {"names": list(names), "b": [float(x) for x in b], "se": [float(x) for x in se], "stat": [float(x) for x in stat], "p": [float(x) for x in p],
+                    "lo": [float(x) for x in lo], "hi": [float(x) for x in hi], "head": head, "statname": statname, "dep": depname, "ref": 1.0 if eform else 0.0}
     _say(_LINE)
     _say(f"{_name(depname)} | {head:>11}{'Std. err.':>11}{statname:>9}{'P>|' + statname + '|':>8}     [95% conf. interval]")
     _say("-" * 13 + "+" + "-" * 64)
@@ -1381,6 +1382,7 @@ def c_regress(c):
     ci = r.conf_int()
     _coef_table(yname, names, r.params, r.bse, r.tvalues, r.pvalues, ci[:, 0], ci[:, 1])
     _ST["est"] = {"cmd": "regress", "res": r, "names": names, "y": yname, "args": c["args"], "kind": "ols", "ok": ok, "w": None if w is None else w.values}
+    _ST["fit"] = {"model": "OLS", "n": n, "r2": float(r.rsquared), "adj_r2": float(r.rsquared_adj), "f": float(r.fvalue) if k else None, "p_f": float(r.f_pvalue) if k else None, "vce": vce or "OLS", "dropped": int((~ok).sum() - (~_rows(df, c)).sum())}
 
 
 def _binary(c, kind):
@@ -1413,6 +1415,7 @@ def _binary(c, kind):
     else:
         _coef_table(yname, names, b, se, r.tvalues, r.pvalues, ci[:, 0], ci[:, 1], "z")
     _ST["est"] = {"cmd": kind, "res": r, "names": names, "y": yname, "args": c["args"], "kind": kind, "ok": ok, "w": None}
+    _ST["fit"] = {"model": {"logit": "Logistic", "probit": "Probit", "poisson": "Poisson"}[kind], "n": n, "pseudo_r2": float(r.prsquared), "ll": float(r.llf), "vce": vce or "OIM", "dropped": int((~ok).sum() - (~_rows(df, c)).sum())}
 
 
 def c_logit(c):
@@ -3080,6 +3083,7 @@ def stata_run(text):
     OUT.clear()
     _ST["graphs"] = []
     _MAC.clear()
+    _ST["fit"] = None
     was = NS.get("df")  # noqa: F821
     was_cols = list(map(str, was.columns)) if isinstance(was, _pd.DataFrame) else []
     before = _finger(was) if isinstance(was, _pd.DataFrame) else None  # noqa: F821
@@ -3091,6 +3095,9 @@ def stata_run(text):
         OUT.append(f"r({e.code});")
         error = str(e)
     out = {"out": "\n".join(OUT).rstrip() + "\n", "graphs": _ST["graphs"], "error": error}
+    if _ST.get("fit"):
+        out["fit"] = _ST["fit"]
+        out["coef"] = _ST.get("table")
     d = NS.get("df")  # noqa: F821
     after = _finger(d) if isinstance(d, _pd.DataFrame) else None  # noqa: F821
     if before is not None and after != before:

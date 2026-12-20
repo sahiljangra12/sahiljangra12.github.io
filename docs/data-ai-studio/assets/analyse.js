@@ -104,6 +104,12 @@ async function geoTiff(file) {
   } catch (e) { /* not a readable TIFF header: treat it as a picture */ }
   return false;
 }
+/* a text file whose "rows" are sentences (commas inside prose) is a document, not a table */
+function proseLike(raw) {
+  const cells = raw.rows.slice(0, 50).flat().filter(v => typeof v === "string"), head = raw.columns.join(" ");
+  const long = cells.filter(v => v.length > 40).length, words = cells.reduce((a, v) => a + (v.match(/[A-Za-z]{3,}\s+[A-Za-z]{3,}\s+[A-Za-z]{3,}/) ? 1 : 0), 0);
+  return raw.rows.length < 4 || head.length > 120 || /[.!?]\s/.test(head) || (cells.length && (long / cells.length > 0.3 || words / cells.length > 0.5));
+}
 async function open(file, opt = {}) {
   const chat = typeof FileChat !== "undefined" ? FileChat : null;
   if (chat && !opt.table && !opt.sheet && chat.isImage(file) && !(await geoTiff(file))) return chat.openImage(file);              // a photo, screenshot or scan: the AI looks at it
@@ -111,15 +117,16 @@ async function open(file, opt = {}) {
   /* a script (.py, .ipynb, .R, .do) while a table is open: run it on that table in the code console, instead of only reading it */
   if (!opt.table && !opt.sheet && T && T.cols && /\.(py|ipynb|r|do|ado)$/i.test(file.name || "") && typeof Code !== "undefined" && Code.openFile && file.text) {
     const tabBtn = document.querySelector('#ptabs button[data-t="pane-code"]');
-    if (tabBtn) { if (chat && chat.view) chat.view("explore"); tabBtn.click(); status(`${file.name} is running on ${T.name} in the code console.`); try { await Code.openFile(file); } finally { status(""); } return; }
+    if (tabBtn) { if (chat && chat.view) chat.view("explore"); tabBtn.click(); try { await Code.openFile(file); } finally { status(""); } return; }
   }
   if (chat && !opt.table && !opt.sheet && chat.isDocument(file) && !tableFirst) return chat.openDocument(file);        // a PDF, Word, text or code file: read for the chat
   status(`Reading ${file.name || "the table"}.`); await pause();
   try {
     const t0 = performance.now();
     let raw;
+    if (!opt.table && /\.(csv|tsv|tab)$/i.test(file.name || "") && file.size && file.size < 200000 && file.text) { const tx = (await file.text()).trim(); if (tx && tx.split(/\r?\n/).length < 2) throw new Error("The file has only one line (the column names?) and no rows of data."); }
     try { raw = opt.table || await Readers.read(file, opt); } catch (e) { if (chat && (tableFirst || /\.(txt|text)$/i.test(file.name || ""))) return chat.openDocument(file); throw e; }
-    if (chat && !opt.table && /\.(txt|text)$/i.test(file.name || "") && raw.columns.length < 2) return chat.openDocument(file);   // plain prose, not a table
+    if (chat && !opt.table && /\.(txt|text|md)$/i.test(file.name || "") && (raw.columns.length < 2 || proseLike(raw))) return chat.openDocument(file);   // plain prose, not a table
     status(`Working out what each of the ${raw.columns.length} columns holds.`); await pause();
     const colsOut = raw.columns.map((name, j) => { const col = new Array(raw.rows.length); for (let i = 0; i < raw.rows.length; i++) col[i] = raw.rows[i][j]; const c = typeColumn(name, col, raw.labels && raw.labels[name]); profile(c); return c; });
     T = { name: raw.name || file.name || "pasted table", format: raw.format || "", bytes: file.size || 0, n: raw.rows.length, cols: colsOut, notes: raw.notes || [], sheets: raw.sheets, sheet: raw.sheet, file, ms: performance.now() - t0, edited: !!opt.edited };
