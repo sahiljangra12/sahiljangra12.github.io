@@ -103,3 +103,18 @@ questions asked of the open table and its dashboard, compressed with the browser
 A link can be written by anyone, so its contents are treated as data: SQL and code questions are never carried or run,
 only known dashboard fields are kept, questions are shown before they run on the reader's file, and a link that cannot be
 read does nothing. Checked by `tools/data-ai-studio/browser/test_share.py`.
+
+## Running script files
+
+A `.py`, `.ipynb`, `.R` or `.do` file opened while a table is open is run on that table in the code console (Explore →
+Stata · R · Python), not only read. For Python:
+
+- `matplotlib` is available (vendored wheels: matplotlib, contourpy, cycler, fonttools, kiwisolver). Figures left open, or
+  shown with `plt.show()`, come back as pictures that can be saved.
+- `pd.read_csv("sales.csv")` and the other pandas readers, when the named file is not inside the studio's Python, return
+  the open table and print a line saying so. The open table is also `df`.
+- A notebook's code cells are run in order; text cells and `%`/`!` lines are left out.
+- Still not available: `seaborn`, `os`, `sys`, `requests`, reading other files from disk, and files a script writes
+  (`to_csv`) stay inside the sandbox. Use Save for the table.
+
+With no table open, a script is read for the chat (explain, find bugs). Checked by `tools/data-ai-studio/browser/test_script.py`.

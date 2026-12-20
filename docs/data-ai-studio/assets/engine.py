@@ -26,6 +26,7 @@ ALLOWED = {
     "pandas", "numpy", "scipy", "statsmodels", "sklearn", "patsy", "dateutil", "math", "statistics", "re", "datetime", "collections",
     "itertools", "functools", "operator", "json", "string", "textwrap", "decimal", "fractions", "random", "calendar", "time", "typing",
     "dataclasses", "enum", "numbers", "bisect", "heapq", "copy", "unicodedata", "difflib", "warnings", "io",
+    "matplotlib", "mpl_toolkits", "csv",
 }
 BANNED = {"eval", "exec", "compile", "__import__", "open", "input", "breakpoint", "globals", "locals", "vars", "getattr", "setattr",
           "delattr", "exit", "quit", "help", "memoryview"}
@@ -60,6 +61,45 @@ SAFE["__build_class__"] = _b.__build_class__
 SAFE["__name__"] = "analysis"
 
 DISPLAY = []          # what the code asked to show the visitor, in order
+
+import os as _os
+import sys as _sys
+_os.environ.setdefault("MPLBACKEND", "agg")          # figures are drawn off screen and handed over as pictures
+
+
+def _figs(keep=True):
+    """Every matplotlib figure the code left open becomes a picture in the output (plt.show() has no window here)."""
+    plt = _sys.modules.get("matplotlib.pyplot")
+    if plt is None:
+        return
+    try:
+        if keep:
+            import base64
+            for num in plt.get_fignums()[:12]:
+                fig = plt.figure(num)
+                if not fig.get_axes():
+                    continue
+                title = (fig._suptitle.get_text() if getattr(fig, "_suptitle", None) else "") or next((a.get_title() for a in fig.get_axes() if a.get_title()), "")
+                raw = io.BytesIO()
+                fig.savefig(raw, format="png", dpi=130, bbox_inches="tight", facecolor="white")
+                DISPLAY.append({"type": "image", "png": base64.b64encode(raw.getvalue()).decode("ascii"), "title": _short(title or f"Figure {num}", 120)})
+    finally:
+        plt.close("all")
+
+
+def _reader(orig):
+    """A script written for a desk says pd.read_csv("sales.csv"). That file is not inside the studio's Python, and the
+    table the person opened is: hand that over, and say so."""
+    import functools
+
+    @functools.wraps(orig)
+    def read(path=None, *a, **k):
+        if isinstance(path, (str, _os.PathLike)) and "://" not in str(path) and not _os.path.exists(str(path)) and isinstance(NS.get("df"), pd.DataFrame):      # a web address is still refused
+            print(f"[{_os.path.basename(str(path)) or path} is not inside the studio's Python, so the open table was used instead]")
+            return NS["df"].copy()
+        return orig(path, *a, **k)
+    return read
+
 NS = {"pd": pd, "np": np, "df": None, "__builtins__": SAFE, "__name__": "analysis"}
 STATE = {"prev": None, "name": "table"}
 
@@ -358,10 +398,12 @@ def run(code):
         msg = str(e)
         if isinstance(e, KeyError) and isinstance(was, pd.DataFrame):
             msg = f"{msg}. The columns of df are: {', '.join(map(str, was.columns[:60]))}"
+        _figs(False)
         DISPLAY.clear()
         if keep is not None:
             NS["df"] = keep                                     # a failed run leaves the table as it was
         return json.dumps({"ok": False, "error": _short(f"{type(e).__name__}: {msg}", 900) + (f" (line {line})" if line else ""), "stdout": _short(buf.getvalue(), 1200)})
+    _figs()
     if isinstance(NS.get("df"), pd.Series):                      # df = df.groupby(...)[col].sum() gives a Series: keep it as a table
         NS["df"] = _frame(NS["df"])
     if not isinstance(NS.get("df"), pd.DataFrame):
@@ -393,3 +435,8 @@ def run(code):
         out["table_changed"] = {"rows": int(len(d)), "columns": int(d.shape[1]), "rows_before": int(before[0][0]), "columns_before": int(before[0][1]),
                                 "added": [c for c in new if c not in old][:20], "removed": [c for c in old if c not in set(new)][:20], "can_undo": keep is not None}
     return json.dumps(out, default=_cell)
+
+
+for _n in ("read_csv", "read_excel", "read_table", "read_parquet", "read_stata", "read_spss", "read_sas", "read_feather"):
+    if hasattr(pd, _n):
+        setattr(pd, _n, _reader(getattr(pd, _n)))

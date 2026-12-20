@@ -624,3 +624,5 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 .sharebar button{border:1px solid var(--line2);background:none;color:var(--ink);border-radius:9px;padding:6px 12px;font:550 13px var(--body);cursor:pointer}
 .sharebar button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media print{.sharebar{display:none}}
+
+.pyfig{display:block;max-width:min(100%,720px);height:auto;margin:10px 0;border-radius:10px;border:1px solid var(--line);background:#fff}

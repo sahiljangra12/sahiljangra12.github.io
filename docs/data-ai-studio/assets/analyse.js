@@ -108,6 +108,11 @@ async function open(file, opt = {}) {
   const chat = typeof FileChat !== "undefined" ? FileChat : null;
   if (chat && !opt.table && !opt.sheet && chat.isImage(file) && !(await geoTiff(file))) return chat.openImage(file);              // a photo, screenshot or scan: the AI looks at it
   const tableFirst = typeof Formats !== "undefined" && Formats.tableFirst(file.name || "");             // HTML, SQL, YAML: a table if one is in it, else read as a document
+  /* a script (.py, .ipynb, .R, .do) while a table is open: run it on that table in the code console, instead of only reading it */
+  if (!opt.table && !opt.sheet && T && T.cols && /\.(py|ipynb|r|do|ado)$/i.test(file.name || "") && typeof Code !== "undefined" && Code.openFile && file.text) {
+    const tabBtn = document.querySelector('#ptabs button[data-t="pane-code"]');
+    if (tabBtn) { if (chat && chat.view) chat.view("explore"); tabBtn.click(); status(`${file.name} is running on ${T.name} in the code console.`); try { await Code.openFile(file); } finally { status(""); } return; }
+  }
   if (chat && !opt.table && !opt.sheet && chat.isDocument(file) && !tableFirst) return chat.openDocument(file);        // a PDF, Word, text or code file: read for the chat
   status(`Reading ${file.name || "the table"}.`); await pause();
   try {

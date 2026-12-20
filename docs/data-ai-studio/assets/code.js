@@ -51,6 +51,7 @@ const Code = (() => {
     const host = el("div", "chart"); box.append(host); into.append(box);
     try { Charts[k](host, k === "line" ? { ...g, x: g.x || "num" } : g); } catch (e) { host.textContent = "The graph could not be drawn."; }
   }
+  function image(into, d) { const f = el("figure", "cd-fig"), i = el("img"); i.src = "data:image/png;base64," + d.png; i.alt = d.title || "Figure"; f.append(i); const a = el("a", "", "Save picture"); a.href = i.src; a.download = (d.title || "figure").replace(/[^\w -]+/g, "").trim().slice(0, 60) + ".png"; f.append(a); into.append(f); }
   function table(into, t, title) {
     const wrap = el("div", "tablewrap cd-table"), tb = el("table"), hr = tb.createTHead().insertRow();
     if (title) into.append(el("p", "cd-cap", title));
@@ -81,7 +82,7 @@ const Code = (() => {
     if (r.stdout) text(into, r.stdout);
     if (r.error) { text(into, r.error, "err"); return; }
     if (r.result !== undefined && r.result !== null) { if (r.result && r.result.columns) table(into, r.result); else text(into, typeof r.result === "string" ? r.result : JSON.stringify(r.result, null, 1)); }
-    (r.display || []).forEach(d => (d.type === "chart" ? chart(into, { ...d, kind: d.kind === "bar" ? "bars" : d.kind }) : table(into, d, d.title)));
+    (r.display || []).forEach(d => d.type === "image" ? image(into, d) : (d.type === "chart" ? chart(into, { ...d, kind: d.kind === "bar" ? "bars" : d.kind }) : table(into, d, d.title)));
     if (!r.stdout && (r.result === undefined || r.result === null) && !(r.display || []).length && !r.table_changed) text(into, "(done)", "quiet");
     await adopt(into, r);
   }
@@ -193,6 +194,7 @@ const Code = (() => {
     runBtn.onclick = () => run(box.value);
     $("#cd-clear").onclick = () => log.replaceChildren(); $("#cd-savelog").onclick = saveLog; $("#cd-savescript").onclick = saveScript;
     $("#cd-file").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; let t = await f.text(); if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : c.source)).join("\n\n"); } catch (x) { /* as text */ } } const m = /\.(do|ado)$/i.test(f.name) ? "stata" : /\.r$/i.test(f.name) ? "r" : /\.(py|ipynb)$/i.test(f.name) ? "python" : mode; setMode(m); box.value = t; note.textContent = `Opened ${f.name}. Run it with Run.`; };
+    $("#cd-file").setAttribute("accept", ".do,.ado,.r,.R,.py,.txt,.ipynb,text/x-python,text/x-python-script,text/plain,application/x-ipynb+json,application/json,application/octet-stream");
     let hi = -1;
     box.addEventListener("keydown", e => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); return; }
@@ -204,5 +206,12 @@ const Code = (() => {
   }
   const show = () => { build(); drawChips(); $("#cd-lead").textContent = lead(); };
   (function wire() { const t = $('#ptabs button[data-t="pane-code"]'); if (t) t.addEventListener("click", () => requestAnimationFrame(show)); })();
-  return { show, run: (code, m) => { build(); if (m) setMode(m); box.value = code; return run(code); }, mode: () => mode, setMode: m => { build(); setMode(m); } };
+  /* a script file opened from the page while a table is open: into the editor, in its language, and run */
+  async function openFile(f) {
+    build(); let t = await f.text();
+    if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : c.source)).filter(c => c.trim()).map(c => c.split("\n").filter(l => !/^\s*[%!]/.test(l)).join("\n")).join("\n\n"); } catch (x) { /* shown as text */ } }
+    setMode(/\.(do|ado)$/i.test(f.name) ? "stata" : /\.(r|rmd)$/i.test(f.name) ? "r" : "python"); box.value = t; note.textContent = `Running ${f.name} on ${T.name}…`;
+    return run(t);
+  }
+  return { show, openFile, run: (code, m) => { build(); if (m) setMode(m); box.value = code; return run(code); }, mode: () => mode, setMode: m => { build(); setMode(m); } };
 })();

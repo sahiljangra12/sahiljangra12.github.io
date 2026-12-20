@@ -150,6 +150,7 @@ with sync_playwright() as pw:
     check("image: the made table carries a warning to check it", "read from an image by an AI" in p.inner_text("#worth"))
     brain(p, "builtin"); t = fask(p, "total amount"); check("image: the new table answers like any other", "14.75" in t.inner_text(), t.inner_text()[:160])
     # ---- a code file opens as a document ----
+    p.evaluate("document.querySelector('#side-new').click()"); p.wait_for_function("() => !(typeof T !== 'undefined' && T && T.cols)", timeout=10000)      # with a table open a script would run on it (test_script.py)
     opn(p, PY); check("code file: opens for the chat with code suggestions", "Code file (.py)" in p.inner_text("#fc-meta") and "Explain what this code does" in p.locator("#fc-thread .quick").first.inner_text())
     t = fask(p, "drop_duplicates"); check("code file: built-in finds the line", "drop_duplicates" in t.inner_text())
     # ---- the app shell: sidebar, saved chats, copy and regenerate ----
