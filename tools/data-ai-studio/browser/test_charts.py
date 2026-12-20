@@ -51,7 +51,8 @@ with sync_playwright() as pw:
     shot(p, "charts-light.png")
     # Explore's analyses use the same charts
     p.click("#v-explore"); p.click('#ptabs button[data-t="analyse"]')
-    p.evaluate("[...document.querySelectorAll('#suggest button')].find(b => /over time/.test(b.textContent)).click()")
+    p.click(".analysis-choices summary")
+    p.locator("#suggest button", has_text="over time").click()
     p.wait_for_function("() => document.querySelector('#results .vl svg')", timeout=15000)
     check("Explore: analysis charts are Vega-Lite too", p.locator("#results .vl svg").count() >= 1, p.locator("#results").inner_text()[:150])
     check("no page errors", not errs, errs[:3]); c.close()

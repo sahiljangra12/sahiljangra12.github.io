@@ -2,7 +2,7 @@
 const Desk = (() => {
   const kinds = { num:"Number", cat:"Category", date:"Date", text:"Text" };
   const count = n => n.toLocaleString("en-US");
-  const panelButtons = $$("#ptabs button");
+  const panelButtons = $$("#ptabs button[data-t]");
   const search = $("#col-search"), filter = $("#col-type");
   const limit = 50;
   let start = 0;
@@ -12,21 +12,116 @@ const Desk = (() => {
     b.onclick = action;
     return b;
   }
+  // Keep frequent tools in reach at any split width. The same buttons move into
+  // a disclosure when the panel is narrow, preserving their existing handlers.
+  const more = $("#more-tools"), extra = $("#extra-tools");
+  const isSplit = () => document.documentElement.classList.contains("paired");
+  const scroller = () => isSplit() ? $("#explore") : $(".pane > main");
+  function toggleMore(open) {
+    more.setAttribute("aria-expanded", String(open));
+    if (open && extra.getBoundingClientRect().bottom > innerHeight)
+      more.scrollIntoView({block:"start"});
+  }
+  more.onclick = () => toggleMore(more.getAttribute("aria-expanded") !== "true");
+  $("#ptabs").addEventListener("keydown", event => {
+    if (event.key === "Escape" && more.getAttribute("aria-expanded") === "true") {
+      toggleMore(false);
+      more.focus({preventScroll:true});
+    }
+  });
+  function outside(event) {
+    if (more.getAttribute("aria-expanded") === "true" && !more.contains(event.target) && !extra.contains(event.target)) toggleMore(false);
+  }
+  document.addEventListener("pointerdown", outside);
+  document.addEventListener("focusin", outside);
+
   function panel(id) {
+    const selected = panelButtons.find(b => b.dataset.t === id);
+    const overflow = extra.contains(selected);
+    more.classList.toggle("selected", overflow);
+    more.textContent = !overflow ? "More" : id === "pane-code" ? "Code" : selected.textContent;
+    const returnFocus = extra.contains(document.activeElement) && more.offsetWidth > 0;
+    toggleMore(false);
     panelButtons.forEach(b => {
-      const active = b.dataset.t === id;
+      const active = b === selected;
       b.setAttribute("aria-pressed", String(active));
       document.getElementById(b.dataset.t).hidden = !active;
     });
-    if (id === "pane-rows" && !$("#rowtable tbody")) rows(0);
+    if (returnFocus) more.focus({preventScroll:true});
+    if (id === "pane-rows" && !$("#rowtable tbody") && !searching) rows(0);
   }
   panelButtons.forEach(b => {
     b.setAttribute("aria-controls", b.dataset.t);
-    b.onclick = () => panel(b.dataset.t);
+    b.onclick = () => {
+      panel(b.dataset.t);
+      // A long previous panel must not land the user halfway down the next one.
+      const nav = $("#ptabs"), viewport = scroller();
+      if (nav.getBoundingClientRect().top <= viewport.getBoundingClientRect().top + 1) {
+        const pane = document.getElementById(b.dataset.t);
+        viewport.scrollTop += pane.getBoundingClientRect().top - nav.getBoundingClientRect().bottom - 15;
+      }
+    };
   });
+  function openRows() {
+    if (!isSplit()) $("#v-explore").click();
+    panel("pane-rows");
+    scroller().scrollTop = 0;
+    $('[data-t="pane-rows"]').focus({preventScroll:true});
+  }
 
+  // Row filters are a view, never a change to the source table or its exports.
+  const query = $("#row-query"), gaps = $("#row-gaps"), note = $("#rownote");
+  let hits = null, pending, searching = false;
+  function clearRows() {
+    clearTimeout(pending);
+    searching = false;
+    hits = null;
+    query.value = "";
+    gaps.setAttribute("aria-pressed","false");
+    gaps.hidden = !T.cols.some(c => c.missing);
+    $("#row-empty").hidden = true;
+    $("#rowtable").replaceChildren();
+  }
+  function filterRows() {
+    clearTimeout(pending);
+    const q = query.value.trim().toLowerCase();
+    const missing = gaps.getAttribute("aria-pressed") === "true";
+    hits = null;
+    if (!missing && !q) { searching = false; rows(0); return; }
+    searching = true;
+    $("#rows-prev").disabled = $("#rows-next").disabled = true;
+    $("#row-empty").hidden = true;
+    $("#rowtable tbody")?.remove();
+    note.textContent = "Searching…";
+    const table = T, found = [];
+    const sparse = missing ? table.cols.filter(c => c.missing) : [];
+    let i = 0;
+    // Yield between chunks so typing, clearing and switching files stay responsive.
+    function scan() {
+      if (T !== table) return;
+      const until = performance.now() + 8;
+      do {
+        const end = Math.min(table.n, i + 128);
+        for (; i < end; i++) {
+          if (missing && !sparse.some(c => shown(c,i) === "")) continue;
+          if (!q || table.cols.some(c => String(shown(c,i)).toLowerCase().includes(q))) found.push(i);
+        }
+      } while (i < table.n && performance.now() < until);
+      if (i < table.n) { pending = setTimeout(scan,0); return; }
+      hits = found;
+      searching = false;
+      rows(0);
+    }
+    pending = setTimeout(scan, q ? 140 : 0);
+  }
+  query.oninput = filterRows;
+  gaps.onclick = () => {
+    gaps.setAttribute("aria-pressed", String(gaps.getAttribute("aria-pressed") !== "true"));
+    filterRows();
+  };
+  $("#row-empty button").onclick = () => { clearRows(); rows(0); query.focus(); };
   function rows(offset) {
-    const table = $("#rowtable"), end = Math.min(T.n, offset + limit);
+    const table = $("#rowtable"), total = hits ? hits.length : T.n, end = Math.min(total, offset + limit);
     start = offset;
     if (!table.tHead) {
       const head = table.createTHead().insertRow();
@@ -34,7 +129,8 @@ const Desk = (() => {
       T.cols.forEach(c => head.append(el("th", c.kind === "num" ? "num" : "", c.name)));
     }
     const body = el("tbody");
-    for (let i = start; i < end; i++) {
+    for (let j = start; j < end; j++) {
+      const i = hits ? hits[j] : j;
       const row = body.insertRow();
       row.append(el("th", "", count(i + 1)));
       T.cols.forEach(c => {
@@ -47,9 +143,10 @@ const Desk = (() => {
     table.tBodies[0]?.remove();
     table.append(body);
     table.parentElement.scrollTop = 0;
-    $("#rownote").textContent = count(start + 1) + "–" + count(end) + " of " + count(T.n);
+    note.textContent = total ? count(start + 1) + "–" + count(end) + " of " + count(total) + (hits ? " matching" : "") : "0 matches";
+    $("#row-empty").hidden = total > 0;
     $("#rows-prev").disabled = !start;
-    $("#rows-next").disabled = end >= T.n;
+    $("#rows-next").disabled = end >= total;
   }
   $("#rows-prev").onclick = () => rows(Math.max(0, start - limit));
   $("#rows-next").onclick = () => rows(start + limit);
@@ -87,6 +184,10 @@ const Desk = (() => {
             pickTool("one", {c});
             $("#run").focus({preventScroll:true});
             $("#toolform").scrollIntoView({block:"nearest"});
+          }));
+          cell.append(button("Insert in chat", () => {
+            if (!isSplit()) $("#v-chat").click();
+            writeColumn(c.name, question.selectionStart, question.selectionEnd);
           }));
           if ($(".preview-heading select")) cell.append(button("Preview in chat", () => {
             const select = $(".preview-heading select");
@@ -169,7 +270,7 @@ const Desk = (() => {
       return tile;
     }));
     checks(table.worth);
-    $("#rowtable").replaceChildren();
+    clearRows();
     columns(table);
     const was = keep ? panelButtons.find(b => b.getAttribute("aria-pressed") === "true") : null;      // a change made inside a tab (Sheet, Code, SQL) keeps that tab open
     if (was && was.dataset.t !== "pane-cols") was.click(); else { panel("pane-cols"); $("#explore").scrollTop = 0; }
@@ -243,5 +344,103 @@ const Desk = (() => {
     card.append(heading,plot,foot);
     header.after(card);
   }
-  return {show,preview};
+  // Complete a column name at the caret, keeping the rest of the question intact.
+  const question = $("#fc-q"), insert = $("#insert-col"), options = $("#column-options");
+  let active = 0, from = 0, through = 0, buttonStart = null;
+  function dismissColumns() {
+    buttonStart = null;
+    if (options.hidden) return;
+    options.hidden = true;
+    options.replaceChildren();
+    insert.setAttribute("aria-expanded","false");
+    question.removeAttribute("aria-activedescendant");
+    question.removeAttribute("aria-controls");
+    question.removeAttribute("aria-autocomplete");
+  }
+  function highlight(index) {
+    const n = options.children.length;
+    if (!n) return;
+    options.children[active]?.setAttribute("aria-selected","false");
+    active = (index + n) % n;
+    const item = options.children[active];
+    item.setAttribute("aria-selected","true");
+    question.setAttribute("aria-activedescendant",item.id);
+    item.scrollIntoView({block:"nearest"});
+  }
+  function writeColumn(name, start, end) {
+    const text = question.value;
+    const left = start && !/[\s(.,]/.test(text[start-1]) ? " " : "";
+    const right = end === text.length || !/[\s,.?!)]/.test(text[end]) ? " " : "";
+    const value = left + name + right;
+    if (text.length - (end - start) + value.length > question.maxLength) {
+      question.setCustomValidity("This column name would make the question too long.");
+      question.reportValidity();
+      question.setCustomValidity("");
+      return;
+    }
+    question.setRangeText(value,start,end,"end");
+    question.dispatchEvent(new Event("input",{bubbles:true}));
+    dismissColumns();
+    question.focus({preventScroll:true});
+  }
+  function offerColumns(buttonOpen = false) {
+    if (!T || insert.hidden || question.disabled || !$("#filechat").classList.contains("has-file")) return dismissColumns();
+    const before = question.value.slice(0,question.selectionStart);
+    const match = before.match(/(?:^|\s)@([^@\n]*)$/);
+    if (buttonOpen && !match) buttonStart = question.selectionStart;
+    if (!match && (buttonStart === null || before.length < buttonStart)) return dismissColumns();
+    from = match ? before.length - match[1].length - 1 : buttonStart;
+    through = question.selectionEnd;
+    const part = (match ? match[1] : before.slice(from)).toLowerCase();
+    const list = [];
+    for (const c of T.cols) {
+      if (!part || c.name.toLowerCase().includes(part)) list.push(c);
+      if (list.length === 60) break;
+    }
+    if (!list.length) return dismissColumns();
+    options.replaceChildren();
+    list.forEach((c,i) => {
+      const item = el("div");
+      item.id = "insert-option-" + i;
+      item.setAttribute("role","option");
+      item.setAttribute("aria-selected","false");
+      item.append(el("span","",c.name),el("small","",kinds[c.kind]));
+      item.onmousedown = event => event.preventDefault();
+      item.onclick = () => writeColumn(c.name,from,through);
+      options.append(item);
+    });
+    options.hidden = false;
+    insert.setAttribute("aria-expanded","true");
+    question.setAttribute("aria-controls",options.id);
+    question.setAttribute("aria-autocomplete","list");
+    highlight(0);
+  }
+  insert.onclick = () => {
+    question.focus({preventScroll:true});
+    if (options.hidden) offerColumns(true); else dismissColumns();
+  };
+  question.addEventListener("input", event => {
+    if (!event.isComposing) offerColumns();
+  });
+  question.addEventListener("click", () => { buttonStart = null; offerColumns(); });
+  question.addEventListener("keydown", event => {
+    if (options.hidden || event.isComposing) return;
+    if (["ArrowUp","ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      highlight(active + (event.key === "ArrowUp" ? -1 : 1));
+    } else if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      options.children[active]?.click();
+    } else if (["Escape","Tab","ArrowLeft","ArrowRight","Home","End","Enter"].includes(event.key)) {
+      if (event.key === "Escape") event.preventDefault();
+      dismissColumns();
+    }
+  }, true);
+  function closeColumns(event) {
+    if (!options.hidden && !options.contains(event.target) && !insert.contains(event.target) && event.target !== question)
+      dismissColumns();
+  }
+  document.addEventListener("pointerdown",closeColumns);
+  document.addEventListener("focusin",closeColumns);
+  return {show,preview,openRows,dismissColumns};
 })();

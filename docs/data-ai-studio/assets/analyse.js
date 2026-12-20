@@ -397,6 +397,26 @@ const TOOLS = [
 function buildTools() {
   const tabs = $("#tooltabs"); tabs.replaceChildren();
   TOOLS.forEach(t => { const ok = t.fields().every(f => f.optional || f.type === "check" || f.type === "pick" || f.from().length > (f.skip || 0) || (f.type === "multi" && f.from().length)); const b = el("button"); b.type = "button"; b.dataset.id = t.id; b.disabled = !ok; b.title = ok ? t.when : "No suitable columns in this table"; b.append(el("b", "", t.name), el("span", "", ok ? t.when : "This file has no columns of the kind it needs.")); b.onclick = () => pickTool(t.id); tabs.append(b); });
+  const select = $("#tool-choice");
+  select.replaceChildren(...Array.from(tabs.children, b => {
+    const option = new Option($("b",b).textContent, b.dataset.id);
+    option.disabled = b.disabled;
+    return option;
+  }));
+  select.onchange = () => pickTool(select.value);
+  const suggestions = $("#suggest").parentElement;
+  suggestions.open = false;
+  suggestions.hidden = !nums().some(c => measure(c) && !c.p.yearLike && c.p.unique > 2) &&
+    groupers().filter(c => c.kind === "cat" && c.p.unique <= 8).length < 2;
+  $("#suggest").replaceChildren();
+  // Ranking possible pairs scans the entire table. Only do this on demand, once per table.
+  suggestions.ontoggle = () => {
+    if (suggestions.open && !$("#suggest").childElementCount) buildSuggestions();
+  };
+  pickTool((TOOLS.find(t => !$(`#tooltabs button[data-id=${t.id}]`).disabled) || TOOLS[0]).id);
+}
+
+function buildSuggestions() {
   /* starting points worked out from the columns */
   const sug = $("#suggest"); sug.replaceChildren();
   const N = nums().filter(c => measure(c) && !c.p.yearLike && c.p.unique > 2), G = groupers().filter(c => c.kind === "cat" && c.p.unique <= 8), D = timers();
@@ -410,14 +430,12 @@ function buildTools() {
   if (D.length && N.length) offer(`${N[0].name} over time`, "time", { t: D[0], y: N[0] });
   if (G.length >= 2) offer(`${G[0].name} against ${G[1].name}`, "cross", { a: G[0], b: G[1] });
   if (N.length) offer("Summarise numeric measures", "summary");
-  sug.parentElement.hidden = !sug.children.length;
-  sug.parentElement.open = false;
-  pickTool((TOOLS.find(t => !$(`#tooltabs button[data-id=${t.id}]`).disabled) || TOOLS[0]).id);
 }
 
 let form = {};
 function pickTool(id, pre = {}) {
   tool = TOOLS.find(t => t.id === id); form = {};
+  $("#tool-choice").value = id;
   $$("#tooltabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
   const box = $("#toolform"); box.replaceChildren(el("h3", "", tool.name), el("p", "hint", tool.when)); const grid = el("div", "rgrid");
   tool.fields().forEach(f => {
@@ -459,6 +477,22 @@ function runTool() {
     (visible ? paste : toggle).focus();
   }
   toggle.onclick = () => showPaste(box.hidden);
+  // Route spreadsheet cells to the unbounded table input before the question's
+  // length limit clips them. Never replace a draft or auto-submit pasted text.
+  $("#fc-q").addEventListener("paste", event => {
+    if (event.currentTarget.value || !box.hidden || $("#filechat").classList.contains("has-file")) return;
+    const text = event.clipboardData?.getData("text/plain") || "";
+    if (!/^[^\n]*\t[^\n]*\n[^\n]*\t/.test(text)) return;
+    event.preventDefault();
+    paste.value = text;
+    showPaste(true);
+  });
+  paste.addEventListener("keydown", event => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+      event.preventDefault();
+      $("#paste-go").click();
+    }
+  });
   $("#paste-cancel").onclick = () => showPaste(false);
   box.addEventListener("keydown", e => { if (e.key === "Escape") showPaste(false); });
   $("#paste-go").onclick = () => { const t = $("#paste").value; if (!t.trim()) return status("Paste some rows first.", true); try { const table = Readers.text(t); open({ name: "pasted table", size: t.length }, { table }); } catch (e) { status(e.message || "That text could not be read as a table.", true); } };

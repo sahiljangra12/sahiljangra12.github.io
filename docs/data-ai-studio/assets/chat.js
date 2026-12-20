@@ -1203,10 +1203,15 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     finally { S.busy = false; S.restoring = null; go.disabled = false; }
   }
   /* a clean page: the greeting, no file */
+  let exploreScroll = 0;
   function view(v) {
+    if (document.documentElement.dataset.view === "explore" && !document.documentElement.classList.contains("paired"))
+      exploreScroll = $(".pane > main").scrollTop;
     const root = document.documentElement; if (v !== "explore") v = "chat"; root.dataset.view = v;
     [["#v-chat", "chat"], ["#v-explore", "explore"]].forEach(([id, k]) => { const b = $(id); if (b) { b.setAttribute("aria-selected", String(v === k)); b.tabIndex = v === k ? 0 : -1; } });
-    const m = document.querySelector(".pane > main"); if (m && v === "explore") m.scrollTop = 0;
+    // Preserve the Explore scroll position when switching back to chat.
+    const m = document.querySelector(".pane > main");
+    if (v === "explore" && m && !document.documentElement.classList.contains("paired")) m.scrollTop = exploreScroll;
   }
   function clearPaste() {
     $("#pastebox").hidden = true;
@@ -1218,7 +1223,14 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     view("chat"); const vt = $("#viewtabs"); if (vt) vt.hidden = true; if (S.busy && AI.stop) AI.stop.abort(); reset(); T = null; $("#work").hidden = true; $("#docwork").hidden = true; const st = $("#status"); if (st) { st.hidden = true; st.textContent = ""; } const py = $("#fc-py"); if (py) py.hidden = true; }
 
   const homePrompt = $("#fc-q").placeholder;
-  function reset() { $("#m-research").disabled = false; if (!DATA_AI_URL && S.research) $("#m-research").click(); S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind; $("#fc-q").placeholder = homePrompt; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true; }
+  function reset() {
+    follow = true;
+    $("#to-latest")?.classList.remove("show");
+    $("#m-research").disabled = false; if (!DATA_AI_URL && S.research) $("#m-research").click(); S.kind = null; S.doc = null; S.img = null; S.chat = null; S.memory = []; S.log = []; S.brief = null; thread().replaceChildren(); saveMenu(false); $("#drop").classList.remove("small"); $("#fc-file").textContent = "No file yet"; $("#fc-meta").textContent = ""; delete $("#fc-chip").dataset.kind;
+    $("#insert-col").hidden = true;
+    Desk.dismissColumns();
+    $("#fc-q").placeholder = homePrompt; $("#filechat").classList.remove("has-file"); const td = $("#to-deeper"); if (td) td.hidden = true;
+  }
   // No configured service: no health probes, paid inference or automatic online fallback.
   // Select by capability. Never prompt for a model or silently fetch large weights.
   function bounded(job,ms,signal,expire){
@@ -1519,6 +1531,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     }
     if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
     const answering = S.chat;
+    Desk.dismissColumns();
     S.busy = true; const go = $("#fc-go"), state = v => { go.dataset.state = v; go.setAttribute("aria-label", v === "stop" ? "Stop" : "Send"); }; state("stop"); $("#fc-q").value = ""; $("#fc-q").style.height = ""; S.turns++;
     S.lastQ = said; watchScroll(); const me = bubble("user"); me.b.append(el("p", "you", said)); scrollDown(true);
     const ai = bubble("ai"), wait = typing(), viz = el("div", "vizzes"), text = el("div", "aitext"); ai.b.classList.add("roomy"); ai.b.append(wait, viz, text); scrollDown();
@@ -1610,7 +1623,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       }
       if (!res?.text?.trim()) res={text:"I couldn’t verify that result. Try a shorter question or name one column to analyse."};
       if (res.text) res.text = res.text.replace(/\s?【[^】]{0,80}】/g, "");                 // stray source markers some free models add
-      wait.hidden = true; if (study || auditOnly) ty.stop(); else await ty.finish(res.text);
+      wait.hidden = true;
+      // A completed local result is ready to read. Only pace streamed replies.
+      if (study || auditOnly || how === "builtin" || how === "instant") ty.stop();
+      else await ty.finish(res.text);
       const line = worked(wait, how); wait.remove(); if (line) ai.b.prepend(line);
       if (taught.length && how !== "none") res.text += `\n\n_Read ${taught.map(([w, c]) => `"${w}" as **${c}**`).join(" and ")}, as you taught me._`;
       text.classList.remove("typing"); text.replaceChildren(mdLite(res.text)); if (res.cloudAsk) text.append(cloudChoice(said)); if (res.cloudAsk && S.kind === "table") teachBox(text, said);
@@ -1629,7 +1645,17 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       ty.stop(); text.classList.remove("typing"); wait.stop(); wait.remove();
       if (e.reason === "stopped") { if (!text.textContent) text.replaceChildren(el("p", "hint", "Stopped.")); else text.append(el("p", "hint", "Stopped.")); }
       else { console.warn(e); text.replaceChildren(el("p", "note blocked", e && e.message && /\.$/.test(e.message) ? e.message : "Something went wrong reading that. Try asking another way.")); }
-    } finally { S.busy = false; state("send"); AI.stop = null; scrollDown(); }
+    } finally {
+      S.busy = false; state("send"); AI.stop = null;
+      const t = thread();
+      // On a small screen an entire answer can scroll past before it is read.
+      // Keep the first line in view unless the reader has already moved away.
+      if (follow && ai.m.isConnected && t.clientHeight && ai.m.offsetHeight > t.clientHeight - 24) {
+        follow = false;
+        t.scrollTop += ai.m.getBoundingClientRect().top - t.getBoundingClientRect().top - 12;
+        latestBtn();
+      } else scrollDown();
+    }
   }
 
   function badge() {
@@ -1715,8 +1741,11 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const kind = S.kind, name = fileName();
     $("#fc-meta").textContent = kind === "none" ? "No file · papers from OpenAlex · attach a file any time" : kind === "document" ? `${S.doc.format} · ${plural(S.doc.pages.length, S.doc.label)} · ${S.doc.words.toLocaleString("en-US")} words` : kind === "image" ? `Image · ${S.img.ow} × ${S.img.oh} pixels` : `${T.n.toLocaleString("en-US")} rows · ${plural(T.cols.length, "column")}${T.edited ? " · changed in this chat" : ""}`;
     $("#fc-chip").dataset.kind = kind;
+    $("#insert-col").hidden = kind !== "table";
+    Desk.dismissColumns();
     $("#fc-icon").innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${ICON[kind]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    $("#fc-file").textContent = name; $("#fc-file").title = name; $("#fc-q").placeholder = kind === "none" ? "Ask a follow-up, or attach a file" : `Ask anything about ${name.length > 40 ? "your " + (kind === "table" ? "table" : kind) : name}`;
+    $("#fc-file").textContent = name; $("#fc-file").title = name; $("#fc-q").placeholder = kind === "none" ? "Ask a follow-up, or attach a file" :
+      kind === "table" ? "Ask or type @ for a column" : "Ask about this " + kind + "…";
     const vt = $("#viewtabs"); if (vt) { vt.hidden = !(kind === "table" || kind === "document"); const ex = $("#v-explore"); if (ex) ex.lastChild.textContent = kind === "document" ? "Document" : "Explore"; ex.setAttribute("aria-label", ex.lastChild.textContent); }
     const py = $("#fc-py"); if (py && kind !== "table") py.hidden = true;
     let pick = $("#fc-sheet");                                            // a file with several sheets or tables: choose one here too
@@ -1732,7 +1761,39 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     py.hidden = false; py.classList.remove("on"); py.textContent = "Starting the Python engine";
     Py.warm().then(() => { py.textContent = "Python engine ready"; py.classList.add("on"); py.hidden = S.kind !== "table"; }).catch(() => { py.hidden = true; });
   }
+  function tableActions(host) {
+    const actions = el("div","quick table-actions");
+    const task = (text, run, style = "") => {
+      const b = el("button",style,text);
+      b.type = "button";
+      b.onclick = run;
+      actions.append(b);
+    };
+    // With cloud help off, "Run a full analysis" opens the prediction planner.
+    // Offer a useful result first, even for a table with no prediction target.
+    const primary = tableCloudOn() ? "Run a full analysis" : "Summarise this data";
+    task(primary, () => ask(primary), "primary");
+    task("View rows", () => Desk.openRows());
+    task("Audit this dataset", () => ask("Audit this dataset"));
+    const more = el("details","question-list");
+    more.append(el("summary","","Suggested questions"));
+    // Keep a favourite one tap away when the same columns turn up again.
+    const tasks = new Set(Array.from(actions.children, b => b.textContent));
+    const favourite = typeof Learn !== "undefined" && Learn.suggest(T).find(q => !tasks.has(q));
+    if (favourite) {
+      task(favourite, () => ask(favourite));
+      tasks.add(favourite);
+    }
+    const prompts = suggestions(false);
+    if (!tableCloudOn() && T.n >= 40) prompts.push("Run a full analysis");
+    chips(more, [...new Set(prompts)].filter(q => !tasks.has(q)));
+    more.addEventListener("click", event => { if (event.target.closest("button")) more.open = false; });
+    host.querySelector(".table-actions")?.remove();
+    host.querySelector(".question-list")?.remove();
+    host.append(actions,more);
+  }
   function start(kind) {
+    follow = true; $("#to-latest")?.classList.remove("show");
     if (!DATA_AI_URL) {
       const button = $("#m-research");
       if (kind !== "none" && S.research) button.click();
@@ -1743,7 +1804,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const name0 = kind === "none" ? "Research chat" : kind === "document" ? S.doc.name : kind === "image" ? S.img.name : T.name;
     S.chat = S.restoring ? { id: S.restoring.id, created: S.restoring.created, name: S.restoring.name, kind: S.restoring.kind, source: S.restoring.source } : { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), created: Date.now(), name: name0, kind, source: source(kind) };
     if (!S.restoring && typeof Chats !== "undefined") Chats.setActive(null);
-    const sec = $("#filechat"); sec.hidden = false; sec.classList.add("has-file"); thread().replaceChildren(); $("#drop").classList.add("small"); view("chat");
+    const sec = $("#filechat"); sec.hidden = false; sec.classList.add("has-file"); thread().replaceChildren(); $("#drop").classList.add("small"); view("chat"); exploreScroll = 0;
     if (kind === "none") { header(); badge(); deviceBox(); return; }      // like any chat app: the question is the first message
     if (kind === "document" && S.doc) setTimeout(() => { try { const j = docIndex(S.doc); if (j && j.catch) j.catch(() => {}); } catch (e) { /* keyword search still works */ } }, 300);   // read the document for meaning search while the visitor types
     const name = fileName(), w = bubble("ai"); w.b.classList.add("roomy");
@@ -1756,13 +1817,13 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (kind === "table") {
       w.b.classList.add("dataset-start");
       Desk.preview(w.b, T);
-      if (!DATA_AI_URL) chips(w.b,T.n>=40?["Run a full analysis","Audit this dataset"]:["Audit this dataset"]);
+      if (!DATA_AI_URL) tableActions(w.b);
     }
     if (DATA_AI_URL && kind === "image") w.b.append(el("p", "ainote", "A picture is the one kind of file that has to be sent to the AI to be read. It goes with your question and is not stored."));
     header(); badge(); deviceBox();
     if (kind === "document" && S.doc.picture) pictureTools(w.b);
     if (kind === "document") chips(w.b, suggestions(false));
-    else serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; const prompts=suggestions(smart);
+    else if (kind !== "table" || DATA_AI_URL) serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; const prompts=suggestions(smart);
 
       chips(w.b, prompts); if (smart && kind === "table") warmPython(); });
   }
@@ -1844,12 +1905,25 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const showPage = () => { $("#doctext").textContent = doc.pages[+pick.value] || "(no text on this page)"; }; pick.onchange = showPage; showPage();
     start("document"); $("#filechat").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
-  function onTable(keep) { $("#docwork").hidden = true; S.doc = null; if (keep && S.kind) { S.kind = "table"; S.img = null; S.brief = null; header(); return; } S.img = null; start("table"); }
+  function onTable(keep) {
+    $("#docwork").hidden = true;
+    S.doc = null;
+    S.img = null;
+    if (keep && S.kind) {
+      S.kind = "table";
+      S.brief = null;
+      header();
+      const opening = $("#fc-thread .dataset-start");
+      if (!DATA_AI_URL && opening) tableActions(opening);
+      return;
+    }
+    start("table");
+  }
 
   (function wire() {
     const form = $("#fc-form"), q = $("#fc-q"); if (!form) return;
     form.onsubmit = e => { e.preventDefault(); if (S.busy) { if (AI.stop) AI.stop.abort(); return; } ask(q.value); };
-    q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+    q.addEventListener("keydown", e => { if (!e.defaultPrevented && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
     q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(168, q.scrollHeight + 4) + "px"; });
     Notes.wire();
     if (typeof voiceInput === "function") voiceInput($("#fc-mic"), q, $("#fc-voice"), t => ask(t));
@@ -1867,7 +1941,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const cloud = $("#cloud-help");
     if (cloud && !DATA_AI_URL) {
       cloud.checked = false;
-      cloud.onchange = () => { if (!cloud.checked) { if (S.busy) AI.stop?.abort(); if (S.chat) cloudTurns.delete(S.chat); } disclosure(); badge(); };
+      cloud.onchange = () => {
+        if (!cloud.checked) { if (S.busy) AI.stop?.abort(); if (S.chat) cloudTurns.delete(S.chat); }
+        disclosure(); badge();
+        const opening = $("#fc-thread .dataset-start");
+        if (S.kind === "table" && opening) tableActions(opening);
+      };
     } else if (cloud) cloud.closest("label").hidden = true;
     if (!DATA_AI_URL) sel.closest("label").remove();
     else sel.closest("label").hidden=false;

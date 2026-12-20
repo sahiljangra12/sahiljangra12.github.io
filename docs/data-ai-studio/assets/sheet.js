@@ -406,7 +406,20 @@ const Sheet = (() => {
     let raf = 0; grid.addEventListener("scroll", () => { if (editing) commit(editing.box.value); cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); });
     // mouse: click, shift-click and drag select
     let dragging = false;
-    body.addEventListener("pointerdown", e => { const d = e.target.closest(".sh-c"); if (!d) return; if (editing) commit(editing.box.value); const i = +d.dataset.i, c = +d.dataset.c; if (e.shiftKey) { sel.r2 = i; sel.c2 = c; } else sel = { r: i, c, r2: i, c2: c }; dragging = true; draw(); grid.focus({ preventScroll: true }); });
+    body.addEventListener("pointerdown", e => {
+      const d = e.target.closest(".sh-c");
+      if (!d || e.button !== 0) return;
+      // draw() replaces the clicked cell. Prevent the subsequent mouse event
+      // from moving keyboard focus away from the grid to the detached cell.
+      if (e.pointerType === "mouse") e.preventDefault();
+      if (editing && !commit(editing.box.value)) return;
+      const i = +d.dataset.i, c = +d.dataset.c;
+      if (e.shiftKey) { sel.r2 = i; sel.c2 = c; }
+      else sel = { r: i, c, r2: i, c2: c };
+      dragging = true;
+      draw();
+      grid.focus({ preventScroll: true });
+    });
     body.addEventListener("pointerover", e => {                         // drag to select (the cells are redrawn under the pointer, so check the button)
       if (!dragging || !(e.buttons & 1)) { dragging = false; return; }
       const d = e.target.closest(".sh-c"); if (!d) return; const i = +d.dataset.i, c = +d.dataset.c;

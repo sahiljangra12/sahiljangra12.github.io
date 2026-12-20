@@ -4,6 +4,13 @@
 
 Upload a table and ask a question. Simple calculations, charts, missing-value checks, model fitting and exports run in the browser. Open Explore to inspect columns or run a statistical analysis. For prediction, review the outcome, available inputs and validation split before fitting a model.
 
+## Working with a table
+
+- Paste spreadsheet cells into an empty question box on the home screen. Check the table and press Ctrl+Enter or Cmd+Enter to open it. **Try sample data** opens the included shop sales CSV. **Resume** reopens your latest saved conversation when chat saving is on.
+- Type `@` in a question, then part of a column name. Click a match or use the arrow keys and Enter. You can also insert a name from an expanded column in Explore.
+- **View rows** opens a searchable preview. Search and **Missing only** filter the preview together. Row numbers still refer to the original table. Questions and table exports use the whole table.
+- In a narrow Explore panel, **More** opens Dashboard, SQL, Stata/R/Python and Projects. The **Analysis** menu lists the methods that fit your columns. Open **Suggested analyses** to compute suggestions.
+
 ## Optional cloud analysis
 
 Enable **Cloud help** in **Privacy & help** for this session. Ask for a full analysis, an interpretation of a model or a comparison. **Deep** requests cloud interpretation even for a simple calculation when cloud help is on. Uncheck Cloud help or reload to turn it off.

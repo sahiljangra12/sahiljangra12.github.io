@@ -55,17 +55,6 @@
 .analysis-info:not(.online) #analysis-settings::before { content:""; display:inline-block; width:3px; height:3px; margin:0 8px 3px 0; border-radius:50%; background:currentColor }
 #analysis-settings:hover { color:var(--ink); text-decoration:underline; text-underline-offset:3px }
 .studio.has-file .analysis-info { margin-top:4px }
-  display:grid; grid-template-columns:1fr 36%; gap:5px 8px; align-items:center;
-  padding:19px 20px 17px; min-width:0; border-radius:17px; text-align:left;
-  background:color-mix(in srgb, var(--panel) 60%, var(--bg)); border-color:var(--line2);
-  transition:background .18s, border-color .18s;
-}
-  color:var(--ink); display:inline-flex; align-items:center; gap:7px; align-self:end;
-  font:590 16px/1.3 var(--body); letter-spacing:-.02em;
-}
-#s-sales { --plot:var(--s3) }
-#s-countries { --plot:var(--s1) }
-
 /* Keep all formats available without filling the Explore panel with buttons. */
 .table-formats { margin-left:auto; min-width:0 }
 .table-formats summary {
@@ -153,18 +142,34 @@
   @keyframes field-in { from { opacity:0; transform:scaleX(.94) } }
 }
 
-/* under the composer on the home screen: one line on what can be opened, and example questions */
+/* Secondary actions sit together above the composer, below the greeting. */
 #quick { display:none }
 .studio:not(.has-file) #quick { display:grid; gap:14px; justify-items:center; width:var(--home-width); max-width:none; margin:0 auto 26px; padding:0 }   /* above the composer */
-#quick-line { margin:0; max-width:640px; text-align:center; font:400 14px/1.6 var(--body); color:var(--ink2); text-wrap:balance }
+#quick .start-links { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 8px; width:100% }
+#quick .start-links button {
+  display:flex; align-items:center; gap:7px; padding:8px 10px; min-height:38px;
+  font:500 13px/1.45 var(--body); color:var(--ink2); border:0; background:none; border-radius:10px; cursor:pointer;
+}
+#quick .start-links svg { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+#quick .start-links button:hover,#quick .start-links [aria-expanded=true] { background:var(--wash); color:var(--ink) }
+#examples[aria-expanded=true] svg { transform:rotate(180deg) }
+#quick #resume-chat { color:var(--ink); max-width:min(95%,300px); border:1px solid var(--line2); padding-inline:14px }
+#resume-chat span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#quick #examples { margin:0 }
 #quick-ask { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px }
-#quick-ask>span { font:400 12.5px var(--body); color:var(--ink3); margin-right:2px }
+
 #quick .askchip { border:1px solid var(--line2); background:none; color:var(--ink2); border-radius:999px; padding:6px 13px; font:500 13px var(--body); cursor:pointer }
 #quick .askchip:hover { background:var(--wash); color:var(--ink) }
 #quick button:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
-@media (max-width:740px) { .studio:not(.has-file) #quick { margin-bottom:20px; gap:12px } #quick-line { font-size:13px }
+@media (max-width:740px) { .studio:not(.has-file) #quick { margin-bottom:20px; gap:12px } #quick .start-links { column-gap:2px }
+  #quick .start-links button { padding-inline:7px; font-size:12.5px; min-height:42px }
+  #quick #resume-chat { margin-inline:12%; max-width:84% }
   /* phones: the chat box sits at the bottom of the screen, as in chat apps; the greeting is centred in the space above it */
   .studio:not(.has-file) .stage { margin-top:auto }
   .studio:not(.has-file) #quick { margin-bottom:auto }
   .studio:not(.has-file) .askbar { margin-top:18px; padding-bottom:max(10px,env(safe-area-inset-bottom)) } }
-@media (max-height:640px) and (max-width:740px) { #quick-ask { display:none } }
+@media (max-height:640px) and (max-width:740px) {
+  .studio:not(.has-file) #quick { gap:4px }
+  .studio:not(.has-file):has(#examples[aria-expanded=true]) .studio-signature { display:none }
+}
+@media (max-height:490px) { .studio:not(.has-file) .studio-signature { display:none } }

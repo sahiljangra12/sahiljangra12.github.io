@@ -48,7 +48,22 @@ const Chats = (() => {
   /* ---------- the list ---------- */
   const ICON = { none: "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.5 4.5", table: "M4.5 5.5h15v13h-15zM4.5 10h15M4.5 14.5h15M10 5.5v13", document: "M7.5 3.5H14l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM14 3.5V8h4", image: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.5-2.5 5 5" };
   const day = ms => { const d = new Date(ms), now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); return ms >= start ? "Today" : ms >= start - 864e5 ? "Yesterday" : ms >= start - 7 * 864e5 ? "This week" : "Earlier"; };
+  async function reopen(id) {
+    if (id === active) return closeOnPhone();
+    const chat = await get(id).catch(() => null);
+    if (!chat) return notice("Could not reopen this chat. Try again.");
+    closeOnPhone();
+    FileChat.restore(chat);
+  }
   function draw() {
+    const resume = $("#resume-chat"), latest = items[0];
+    resume.hidden = !keep.checked || !latest;
+    if (!resume.hidden) {
+      const title = latest.kind === "none" ? latest.title : latest.name;
+      $("span", resume).textContent = "Resume " + (title || "last chat");
+      resume.title = latest.title || title || "";
+      resume.onclick = () => reopen(latest.id);
+    }
     const box = $("#side-list"); if (!box) return;
     const shown = items.filter(c => !query || (c.title + " " + c.name).toLowerCase().includes(query)); box.replaceChildren();
     if (!items.length) { if (!keep.checked) return; box.append(el("p", "ns-empty", "Your chats will appear here. They are kept in this browser only.")); return; }
@@ -60,7 +75,7 @@ const Chats = (() => {
       go.type = "button"; go.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${ICON[c.kind] || ICON.table}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       const text = el("span"); text.append(el("b", "", c.title || "Untitled chat"), el("small", "", `${c.name || "file"} · ${c.n} ${c.n === 1 ? "question" : "questions"}`)); go.append(text); go.title = c.title || "";
       if (c.id === active) go.setAttribute("aria-current", "true");
-      go.onclick = async () => { if (c.id === active) return closeOnPhone(); const chat = await get(c.id).catch(() => null); if (!chat) return remove(c.id); closeOnPhone(); FileChat.restore(chat); };
+      go.onclick = () => reopen(c.id);
       del.type = "button"; del.setAttribute("aria-label", `Delete the chat "${c.title}"`); del.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       del.onclick = () => { if (row.classList.contains("ask")) return; row.classList.add("ask"); const yes = el("button", "ns-yes", "Delete"), no = el("button", "ns-no", "Keep"); yes.type = no.type = "button"; yes.onclick = () => remove(c.id); no.onclick = () => draw(); const bar = el("div", "ns-confirm"); bar.append(el("span", "", "Delete this chat?"), yes, no); row.append(bar); yes.focus(); };
       row.append(go, del); box.append(row);

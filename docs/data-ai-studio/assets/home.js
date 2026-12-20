@@ -25,6 +25,24 @@
   new MutationObserver(wake).observe($(".studio") || document.body, { attributes: true, attributeFilter: ["class"] });   // back from a file to the home screen
   wake();
 
+  const sample = $("#try-sample"), examples = $("#examples");
+  examples.onclick = () => {
+    $("#quick-ask").hidden = !$("#quick-ask").hidden;
+    examples.setAttribute("aria-expanded", String(!$("#quick-ask").hidden));
+  };
+  // Use the same local reader and save/restore path as an uploaded CSV.
+  sample.onclick = async () => {
+    if ($("#status").classList.contains("blocked")) status("");
+    sample.disabled = true;
+    try {
+      const response = await fetch("data/sample-shop-sales.csv");
+      if (!response.ok) throw Error();
+      const file = new File([await response.blob()], "Sample shop sales.csv", {type:"text/csv"});
+      if (!$(".studio").classList.contains("has-file") && $("#status").hidden) await open(file);
+    } catch {
+      if (!$(".studio").classList.contains("has-file")) status("Sample unavailable. Check your connection or open a file.", true);
+    } finally { sample.disabled = false; }
+  };
   /* ---- example questions: asked as if typed ---- */
   $$("#quick .askchip").forEach(b => { b.onclick = () => { const q = $("#fc-q"); q.value = b.textContent; $("#fc-form").requestSubmit(); }; });
 })();

@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/site.css?v=7e9bee61"><link rel="stylesheet" href="assets/studio.css?v=3dee15df">
 <script>(function(){var t="dark",s="on",r=document.documentElement;try{t=localStorage.getItem("studio-theme")||"dark";s=localStorage.getItem("studio-side")||"on"}catch(e){}r.dataset.theme=t==="light"?"light":"dark";r.classList.add(s==="off"||!matchMedia("(min-width: 901px)").matches?"ns-off":"ns-on")})()</script>
 <link rel="stylesheet" href="assets/workspace.css?v=9007bfa5"><link rel="stylesheet" href="assets/projects.css?v=6f162b25">
-<link rel="stylesheet" href="assets/home.css?v=2025643d"><link rel="stylesheet" href="assets/desk.css?v=f601199e"><link rel="stylesheet" href="assets/vl.css?v=ea536123"><link rel="stylesheet" href="assets/report.css?v=bfa8713d"><link rel="stylesheet" href="assets/sql.css?v=99683430"><link rel="stylesheet" href="assets/sheet.css?v=f884ae12"><link rel="stylesheet" href="assets/code.css?v=4149be1f"><link rel="stylesheet" href="assets/dash.css?v=acacdd57"></head><body>
+<link rel="stylesheet" href="assets/home.css?v=cc06c2a2"><link rel="stylesheet" href="assets/desk.css?v=f533afeb"><link rel="stylesheet" href="assets/vl.css?v=ea536123"><link rel="stylesheet" href="assets/report.css?v=bfa8713d"><link rel="stylesheet" href="assets/sql.css?v=99683430"><link rel="stylesheet" href="assets/sheet.css?v=f884ae12"><link rel="stylesheet" href="assets/code.css?v=4149be1f"><link rel="stylesheet" href="assets/dash.css?v=acacdd57"></head><body>
 <a class="skip" href="#fc-q">Skip to the question box</a>
 <aside class="navside" id="side" aria-label="Chats">
 <div class="ns-top"><a class="lablink" href="/" aria-label="Sahil Lab, home"><span class="lablogo" role="img" aria-label="Sahil Lab"></span></a><button class="iconbtn" id="side-close" type="button" aria-label="Close the sidebar" title="Close the sidebar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM9.5 5.5v13M15.5 10l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -94,20 +94,26 @@
   <span class="dmark big"></span>
 </div>
 <h1 class="greet">What’s in your data?</h1>
-<p class="sub">Drop any file here, or ask a question. Everything runs on your device.</p>
+<p id="quick-line" class="sub">Drop a file, paste a table or ask a question.</p>
 </div>
 <p class="note" id="status" hidden aria-live="polite"></p>
 <div class="msgs" id="fc-thread" role="log" aria-live="polite" aria-label="Conversation about your file" tabindex="0"></div>
 </div>
 <div id="quick">
-  <p id="quick-line">Analyse anything, in any format: Excel, CSV, Stata, SPSS, SAS, R, databases, PDFs, Word, maps, images and many more.</p>
-  <div id="quick-ask"><span>Or just ask</span><button type="button" class="askchip">What is 15% of 240?</button><button type="button" class="askchip">Convert 5 km to miles</button><button type="button" class="askchip">What is a p-value?</button></div>
+  <div class="start-links">
+    <button id="resume-chat" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M4 9a9 9 0 1 1 1 8M12 7v5l3 2"/></svg><span></span></button>
+    <button id="try-sample" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 10h18M3 15h18M10 10v10"/></svg>Try sample data</button>
+    <button id="examples" type="button" aria-controls="quick-ask" aria-expanded="false">Example questions<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+  <div id="quick-ask" hidden><button type="button" class="askchip">What is 15% of 240?</button><button type="button" class="askchip">Convert 5 km to miles</button><button type="button" class="askchip">What is a p-value?</button></div>
 </div>
 <div class="askbar">
 <p class="voice-note" id="fc-voice" role="alert" hidden></p>
+<div id="column-options" role="listbox" aria-label="Insert column" hidden></div>
 <form class="composer" id="fc-form"><textarea id="fc-q" rows="1" autocomplete="off" enterkeyhint="send" maxlength="1100" placeholder="Ask a question or plot a trend…" aria-label="Ask a question"></textarea>
 <div class="ctools"><div class="cleft"><button class="attach starter" id="fc-attach" type="button" aria-label="Upload file" title="Upload file"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pick"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Upload file</span></button>
 <button type="button" id="paste-btn" title="Paste table" aria-label="Paste table" aria-controls="pastebox" aria-expanded="false" class="starter"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4.5h6M9 3.5h6v3H9zM7 5H5.5v15h13V5H17M8.5 11h7M8.5 14.5h7M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Paste<span> table</span></b></button>
+<button class="mode" type="button" id="insert-col" aria-label="Insert column" title="Insert a column name (type @)" aria-controls="column-options" aria-expanded="false" hidden><b aria-hidden="true">@</b><span>Column</span></button>
 <button class="mode" id="m-research" type="button" aria-pressed="false" aria-label="Research" title="Search online for the next question without a file"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 5.5c2.5-1 5-1 7.5.6 2.5-1.6 5-1.6 7.5-.6v13c-2.5-1-5-1-7.5.6-2.5-1.6-5-1.6-7.5-.6zM12 6.1v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Research</span></button><button class="mode" id="m-deep" type="button" aria-pressed="false" aria-label="Deep" title="Request a deeper explanation. With Cloud help enabled, table analysis uses the cloud."><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9.5 18.5h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2V16h5v-.1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Deep</span></button></div><div class="cright"><label class="brainpill" hidden title="Who answers"><span class="sr">Who answers</span><select id="fc-brain"><option value="auto">Data AI</option><option value="local">On this device</option><option value="builtin">Built-in, no AI</option></select></label><button class="mic" id="fc-mic" type="button" aria-label="Ask by voice" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="send" id="fc-go" type="submit" data-state="send" aria-label="Send"><span class="i-send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="i-stop" aria-hidden="true"></span></button></div></div></form>
 <div id="pastebox" class="pastebox glass" hidden><textarea id="paste" rows="6" aria-label="Table to read" placeholder="Paste rows copied from a spreadsheet, or CSV or JSON text"></textarea><div><button class="ghost" id="paste-cancel" type="button">Cancel</button> <button class="btn solid" id="paste-go" type="button">Open table</button></div></div>
 <div class="analysis-info">
@@ -141,12 +147,15 @@
   <div id="ptabs" role="group" aria-label="Explore table">
     <button type="button" data-t="pane-cols">Columns</button>
     <button type="button" data-t="pane-rows">Rows</button>
-    <button type="button" data-t="pane-sheet">Sheet</button>
-    <button type="button" data-t="pane-sql">SQL</button>
-    <button type="button" data-t="pane-code">Stata · R · Python</button>
-    <button type="button" data-t="pane-dash">Dashboard</button>
     <button type="button" data-t="analyse">Analysis</button>
-    <button type="button" data-t="projects">Projects</button>
+    <button type="button" data-t="pane-sheet">Sheet</button>
+    <button type="button" id="more-tools" aria-controls="extra-tools" aria-expanded="false">More</button>
+    <div id="extra-tools">
+      <button type="button" data-t="pane-dash">Dashboard</button>
+      <button type="button" data-t="pane-sql">SQL</button>
+      <button type="button" data-t="pane-code">Stata · R · Python</button>
+      <button type="button" data-t="projects">Projects</button>
+    </div>
   </div>
   <div id="pane-cols">
     <div class="column-tools">
@@ -158,10 +167,16 @@
     <p id="col-empty" hidden>No matching columns. <button class="linkish" type="button">Clear filters</button></p>
   </div>
   <div id="pane-rows" hidden>
-    <div class="row-pager"><span id="rownote" role="status"></span>
+    <div class="row-pager">
+      <div class="row-find">
+        <input id="row-query" aria-label="Search all rows" type="search" autocomplete="off" placeholder="Search all rows">
+        <button id="row-gaps" type="button" aria-pressed="false" title="Show rows with at least one missing value">Missing only</button>
+      </div>
+      <span id="rownote" role="status"></span>
       <button id="rows-prev" type="button" aria-label="Previous rows">←</button>
       <button id="rows-next" type="button" aria-label="Next rows">→</button>
     </div>
+    <p id="row-empty" hidden>No matching rows. <button class="linkish" type="button">Clear filters</button></p>
     <div class="tablewrap" tabindex="0" role="region" aria-label="Data rows"><table id="rowtable"></table></div>
   </div>
   <div id="pane-sheet" hidden></div>
@@ -204,7 +219,10 @@
 <div id="pr-output"></div>
 </section>
 <section id="analyse" hidden>
-<details><summary>Suggested analyses</summary><div class="quick" id="suggest"></div></details>
+<div class="analysis-choices">
+  <select id="tool-choice" aria-label="Analysis method"></select>
+  <details><summary>Suggested analyses</summary><div class="quick" id="suggest"></div></details>
+</div>
 <div class="tools" id="tooltabs" role="group" aria-label="Analysis tools"></div>
 <div class="toolform" id="toolform"></div>
 <div id="results" aria-live="polite"></div>
@@ -214,6 +232,6 @@
 </main>
 
 </div>
-<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=e3910c12"></script><script src="assets/vl.js?v=199d7809"></script><script src="assets/readers.js?v=55fe33af"></script><script src="assets/formats.js?v=1537e631"></script><script src="assets/pyengine.js?v=d9e1ca74"></script><script src="assets/analyse.js?v=58421988"></script><script src="assets/embed.js?v=2da32ec0"></script><script src="assets/learn.js?v=07be4875"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=9e39e258"></script><script src="assets/history.js?v=d869695b"></script><script src="assets/brain-local.js?v=532a000b"></script><script src="assets/own-model.js?v=db210ecd"></script><script src="assets/ocr.js?v=c996ca7e"></script>
+<script src="assets/core.js?v=e3af13f8"></script><script src="assets/stats.js?v=2313121a"></script><script src="assets/charts.js?v=e3910c12"></script><script src="assets/vl.js?v=199d7809"></script><script src="assets/readers.js?v=55fe33af"></script><script src="assets/formats.js?v=1537e631"></script><script src="assets/pyengine.js?v=d9e1ca74"></script><script src="assets/analyse.js?v=4d0663cb"></script><script src="assets/embed.js?v=2da32ec0"></script><script src="assets/learn.js?v=07be4875"></script><script src="assets/markdown.js?v=b79c76a9"></script><script src="assets/everyday.js?v=f7853e4b"></script><script src="assets/analyst.js?v=fafb7ab6"></script><script src="assets/chat.js?v=6cbbc8c5"></script><script src="assets/history.js?v=6bcf374a"></script><script src="assets/brain-local.js?v=532a000b"></script><script src="assets/own-model.js?v=db210ecd"></script><script src="assets/ocr.js?v=c996ca7e"></script>
 <script src="assets/workspace.js?v=aead2838"></script><script src="assets/projects.js?v=b4343642"></script>
-<script src="assets/home.js?v=96ac120f"></script><script src="assets/desk.js?v=68c849aa"></script><script src="assets/sql.js?v=761d2e77"></script><script src="assets/formula.js?v=edfefea7"></script><script src="assets/sheet.js?v=bceb3db7"></script><script src="assets/code.js?v=9d459bff"></script><script src="assets/dash.js?v=d5a3cabb"></script><script src="assets/report.js?v=bec51213"></script><script src="assets/profile.js?v=cc72e44c"></script></body></html>
+<script src="assets/home.js?v=35d795e0"></script><script src="assets/desk.js?v=4fe5195f"></script><script src="assets/sql.js?v=761d2e77"></script><script src="assets/formula.js?v=edfefea7"></script><script src="assets/sheet.js?v=41bedc13"></script><script src="assets/code.js?v=9d459bff"></script><script src="assets/dash.js?v=d5a3cabb"></script><script src="assets/report.js?v=bec51213"></script><script src="assets/profile.js?v=cc72e44c"></script></body></html>
