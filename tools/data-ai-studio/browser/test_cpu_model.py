@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     stopped = p.evaluate("""async () => { const t0 = performance.now(); const st = await LOCAL.S.engine.chat.completions.create({ messages: [{ role: 'user', content: 'go on' }], max_tokens: 400 }); let n = 0; for await (const ch of st) { if (++n === 3) LOCAL.S.engine.interruptGenerate(); } return { n, ms: performance.now() - t0 }; }""")
     check("Stop ends it at once", stopped["n"] <= 5, stopped)
     t = fask(p, "What is the total sales?")
-    check("a question still gets a safe answer (the tiny model's nonsense is never shown as a figure)", ("7,770" in t.inner_text() or "7770" in t.inner_text()) and "could not back" in t.inner_text(), t.inner_text()[:300])
+    check("a question still gets a safe answer (the tiny model's nonsense is never shown as a figure)", ("7,770" in t.inner_text() or "7770" in t.inner_text()) and ("could not back" in t.inner_text() or "Read straight from your file" in t.inner_text()), t.inner_text()[:300])   # exact questions are computed before any model is asked
     shot(p, "cpu-model.png")
     check("nothing else left the site", not outside, outside[:4])
     check("no page errors", not errs, errs[:3])

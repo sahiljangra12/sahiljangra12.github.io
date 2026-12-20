@@ -552,6 +552,16 @@ const FileChat = (() => {
   }
 
   /* ================= checking the answer's numbers against what the tools computed ================= */
+  /* totals of each column in a result the tools returned: adding up a shown column is safe, so a grand total counts as computed */
+  function totalsIn(v, out) {
+    if (!v || typeof v !== "object") return out;
+    if (Array.isArray(v)) {
+      if (v.length > 1 && v.every(Array.isArray)) { const w = Math.max(...v.map(r => r.length)); for (let j = 0; j < w; j++) { const xs = v.map(r => r[j]).filter(x => typeof x === "number" && isFinite(x)); if (xs.length === v.length) out.push(xs.reduce((a, b) => a + b, 0)); } }
+      if (v.length > 1 && v.every(x => x && typeof x === "object" && !Array.isArray(x))) { const keys = new Set(v.flatMap(Object.keys)); keys.forEach(k => { const xs = v.map(x => x[k]).filter(x => typeof x === "number" && isFinite(x)); if (xs.length === v.length) out.push(xs.reduce((a, b) => a + b, 0)); }); }
+      v.forEach(x => totalsIn(x, out)); return out;
+    }
+    Object.values(v).forEach(x => totalsIn(x, out)); return out;
+  }
   function numbersIn(v, out) {
     if (v === null || v === undefined) return out;
     if (typeof v === "number") { if (isFinite(v)) out.push(v); return out; }
@@ -562,7 +572,7 @@ const FileChat = (() => {
   }
   function checkFigures(textEl, used, question) {
     const got = [used.reads.map(x => x.r), used.shown || []];
-    const pool = numbersIn([got, T && S.kind === "table" ? [T.n, T.cols.length] : []], []);
+    const pool = numbersIn([got, T && S.kind === "table" ? [T.n, T.cols.length] : []], []).concat(totalsIn(got, []));
     if (!pool.length) return null;
     const found = [], missing = [], skip = new Set(["CODE", "PRE", "A", "SUP", "KBD"]);
     const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT, { acceptNode: n => { for (let p = n.parentElement; p && p !== textEl; p = p.parentElement) if (skip.has(p.tagName) || p.classList.contains("katex")) return NodeFilter.FILTER_REJECT; return NodeFilter.FILTER_ACCEPT; } });
@@ -808,6 +818,7 @@ const FileChat = (() => {
       xLabel:plan.measure||"Rows",label:plan.group,rows:result.bars
     });
     return result;
+  }
   /* ================= understanding a question about the table as a whole =================
      Open questions (what is this about, what affects y, which group is best, compare boys and girls, what does a column
      mean, how many passed, is anything wrong) are answered from computed results: on the device, and, when the cloud AI
@@ -900,7 +911,6 @@ const FileChat = (() => {
       return { text: parts.join("\n\n"), next: rec };
     }
     return null;
-  }
   }
   function builtinTable(q, box) {
     const l = q.toLowerCase(), M = mentioned(q), num = M.filter(c => c.kind === "num" && !c.p.yearLike), grp = M.filter(c => c.kind === "cat" || (c.kind === "num" && c.p.unique <= 12) || c.kind === "date" || (c.kind === "num" && c.p.yearLike));
@@ -1839,7 +1849,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       // then the model answers (its figures checked against the file) and the reader is the fallback
       const sqlQ = S.kind === "table" && typeof SQL !== "undefined" && SQL.looksLike(question);
       if (sqlQ) { say("Running your SQL with DuckDB on this device."); const r = await runTool("run_sql", { sql: question }, used); if (r.error) { res = { text: `That SQL could not run: ${String(r.error).replace(/^(Binder|Parser|Catalog|Conversion|Invalid Input) Error: /, "")}`, next: [] }; how = "none"; } else { res = { text: `**${r.rows_total.toLocaleString("en-US")} ${r.rows_total === 1 ? "row" : "rows"}** from your query, run in ${r.ms} ms.${r.rows_total > r.rows_shown ? ` The first ${r.rows_shown} are above; open **Explore → SQL** to page through or save them all.` : ""}`, next: [] }; how = "sql"; } }
-      if (context) {
+      if (context && !ownSkill && !(context.text && !context.plan && !context.clarify && OPEN.test(question))) {      // Sahil Lab Data AI answers the kinds of question it has passed its exam on      // a plain description: the fuller first look below answers it
         res=context.text ? context : plannedResult(context.plan,viz,context.rank);
         if(context.explanation)res.text=context.explanation+"\n\n"+res.text;
         how="builtin";
@@ -1847,7 +1857,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const reg = !res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !S.research ? (regFollow(question) || regSpec(question)) : null;
       if (reg) { try { res = await regressionTurn(reg, viz, say, used); how = "model"; } catch (e) { if (e.reason === "stopped") throw e; res = { text: "The model could not be fitted on this device: " + (e.message || e) }; how = "none"; } }
       let insight = null;
-      if (!res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !study && !auditOnly) { try { insight = localInsight(question, viz); } catch (e) { console.warn("insight", e); insight = null; } }
+      if (!res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !study && !auditOnly && !ownSkill) { try { insight = localInsight(question, viz); } catch (e) { console.warn("insight", e); insight = null; } }
       const openQ = !res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !study && OPEN.test(question);
       if (openQ && (cloudAuto() || cloudOK()) && navigator.onLine && Date.now() >= cloudUntil) {
         const was = S.forceCloud; S.forceCloud = true;

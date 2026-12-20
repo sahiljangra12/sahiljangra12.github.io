@@ -364,3 +364,10 @@ Now (`localInsight` in chat.js), computed on the device first:
 Open questions ("why?", "what should we do?", "explain this data") then go to the cloud AI with those computed results
 and the previous answer, never the rows, and the answer says so. With cloud use off, "why?" says plainly that it needs
 the AI. Checked by 12 new cases in `test_eval.py` (215 in all).
+
+Merged with the same afternoon's context module (`assets/context.js`: plans and filters kept across follow-ups,
+document answers grounded in the file's own sections, cloud figures checked locally). Fixed in that module while
+merging: "how many rows have region North" read "have" as a filter; a résumé's subtitle ("Epidemiology graduate") was
+offered as a second name; answers printed raw numbers (2.019181586); a grand total of a column the tools returned was
+flagged as uncomputed; and Sahil Lab Data AI was skipped on the questions it has passed its exam on. All 27 browser
+check files, the engine, reader and model checks, and the context tests pass.

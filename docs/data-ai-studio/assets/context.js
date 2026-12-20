@@ -1,5 +1,6 @@
 // File-scoped context. Persist plain plans in the existing chat log, never row arrays.
 const StudioContext = (() => {
+  const fmt=v=>{const a=Math.abs(v);return a>=10000?Math.round(v).toLocaleString('en-US'):Number.isInteger(v)?v.toLocaleString('en-US'):String(+v.toPrecision(4));};   // as the rest of the studio writes numbers
   const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const months='january february march april may june july august september october november december'.split(' ');
   const year=c=>c.kind==='num' && (c.p.yearLike || /^(year|yr)$/.test(norm(c.name)));
@@ -167,7 +168,7 @@ const StudioContext = (() => {
       const exclude=take('excluding')||take('except')||take('without');
       set(c,exclude?'!=':'=',v);
     }
-    const extra=rest.replace(/\b(what is|what s|what about|how about|give me|show me|do that|make it|change|switch|use|now|and|only|instead|also|then|same|just|ok|please|the|of|for|in|to|during|where|is|equals|equal|filter|rows?|records?|overall|calculate|compute|find|show|give|me|group|by|but|repeat)\b/g,' ').trim();
+    const extra=rest.replace(/\b(what is|what s|what about|how about|give me|show me|do that|make it|change|switch|use|now|and|only|instead|also|then|same|just|ok|please|the|of|for|in|to|during|where|is|equals|equal|filter|rows?|records?|overall|calculate|compute|find|show|give|me|group|by|but|repeat|have|has|had|with|that|there|are|many|how|count|number|entries|values?|observations?|in total|total)\b/g,' ').trim();   // 'how many rows have region North' asks for a count, 'have' is not a condition
     if(extra)return follow||guarded||plan.filters.length?ask('I could not verify “'+extra+'” as a condition. Please give the column and exact value. I have not applied this change.'):null;
     if(!follow&&!plan.filters.length&&!guarded&&stat==='count'&&!measure&&!by)return null;
     if(plan.filters.length===0 && guarded && /\b(only|excluding|except|between|above|below|greater|less|under|over|before|after|where|if|without|during)\b/.test(q) && !/\b(?:clear|remove|reset|all)\b/.test(q))return ask('Please specify the column and value for the filter.');
@@ -208,9 +209,9 @@ const StudioContext = (() => {
     result.sort((a,b)=>a[1]===null?1:b[1]===null?-1:(rank==='low'?1:-1)*(a[1]-b[1]));
     if(rank&&result.length&&Number.isFinite(result[0][1])){
       const best=result[0][1],winners=result.filter(r=>r[1]===best);
-      return {plan,text:'**'+label+'**\n\n'+(rank==='low'?'Lowest':'Highest')+': '+winners.slice(0,20).map(r=>String(r[0])).join(', ')+' — '+String(+best.toPrecision(10))+(winners.length>20?' (first 20 tied groups)':'')+'.'};
+      return {plan,text:'**'+label+'**\n\n'+(rank==='low'?'Lowest':'Highest')+': '+winners.slice(0,20).map(r=>String(r[0])).join(', ')+' — '+fmt(best)+(winners.length>20?' (first 20 tied groups)':'')+'.'};
     }
-    const lines=result.slice(0,40).map(([k,v,n])=>(g?String(k)+' — ':'')+(Number.isFinite(v)?String(+v.toPrecision(10)):'undefined')+' (n = '+n+')');
+    const lines=result.slice(0,40).map(([k,v,n])=>(g?String(k)+' — ':'')+(Number.isFinite(v)?fmt(v):'no value')+' (n = '+Number(n).toLocaleString('en-US')+')');
     if(!lines.length)lines.push(matched?'No complete values for this calculation.':'No matching rows.');
     if(result.length>40)lines.push('Showing the first 40 of '+result.length+' groups.');
     const bars=g&&result.length>1?result.filter(row=>Number.isFinite(row[1])).slice(0,15).map(([k,v,n])=>({label:String(k),value:v,sub:n+' rows'})):null;
@@ -259,6 +260,8 @@ const StudioContext = (() => {
         const name=source.replace(/^(?:full |candidate |applicant )?name\s*[:–-]\s*/i,'').split(/\s*[|•·]\s*|\s+[-–—]\s+|\s+(?=\S+@|\+?\d{3})/)[0].trim();
         if(!/^[\p{L}\p{M}][\p{L}\p{M}.'’–-]*(?:\s+[\p{L}\p{M}][\p{L}\p{M}.'’–-]*){0,5}$/u.test(name)||
           /\b(cv|resume|curriculum|vitae|analyst|engineer|scientist|developer|student|university|college|email|phone|linkedin|contact|portfolio|researcher|intern|assistant|address|page|confidential|profile|data science)\b/i.test(name)||/résumé/i.test(name))continue;
+        // a person's name: each word capitalised (particles such as de, van, bin allowed); "Epidemiology graduate" is not one
+        if(!name.split(/\s+/).every(w=>/^\p{Lu}/u.test(w)||/^(de|da|del|della|di|van|von|der|den|bin|binti|al|el|la|le|du|dos|das)$/i.test(w))&&!labeled)continue;
         if(labeled){candidates.splice(0,candidates.length,name);break;}
         if(!candidates.includes(name))candidates.push(name);
       }

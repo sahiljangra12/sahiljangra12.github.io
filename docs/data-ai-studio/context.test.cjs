@@ -36,7 +36,7 @@ test('grouping and a sequence of filters',()=>{
 test('clarification never substitutes the global statistic',()=>{
   const ask=session();ask('average GDP');
   assert.match(ask('now for Atlantis'),/could not verify/);
-  assert.match(ask('in January'),/266.666/);
+  assert.match(ask('in January'),/266\.7/);
   assert.match(ask('only in 2021'),/No matching/);
 });
 test('thresholds, missing values, ungrouped queries',()=>{
