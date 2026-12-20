@@ -192,14 +192,13 @@ published on GitHub Pages: computing happens in the visitor's browser.
 | 4 | Intent routing | Built: greetings, sums, concepts, live time and weather, table questions, documents, research, cloud | chat.js, everyday.js, Open-Meteo | `test_studio.py`, `test_free.py`, `test_live.py`, `test_cloud_choice.py` | Routing is rules plus a model, not a trained classifier; a 100-prompt router benchmark is not written yet | Free (cloud model: see 10) |
 | 5 | Engine selection | Built: DuckDB for SQL and big files, pandas/numpy/statsmodels in Pyodide, webR, Stata-syntax interpreter | Browser runtimes | `test_sql.py`, `test_code.py`, `check_engine.mjs` | Stata is the studio's own interpreter, not licensed Stata (said in the console); no SPSS, SAS or MATLAB runtime; no PyTorch | Free |
 | 6 | Research-grade statistics | Built: OLS, logit, probit, Poisson, robust and clustered SE, fixed effects (xtreg, reghdfe), t-tests, ANOVA, correlation, `margins` (AME, predictive margins, at(), atmeans; delta method), survival (stset, Kaplan–Meier, log-rank, Cox), multilevel (`mixed`, random intercepts and slopes), survey (`svyset`, `svy:` mean, total, regress, logit with linearized SEs) | stata.py, analyse.js, Analyst | `check_engine.mjs`, `check_stata_models.py` (against statsmodels, lifelines, samplics), `test_models.py`, `test_analyst.py` | No causal-inference estimators (IV, DiD, matching) yet; `mixed` has one grouping level and no SEs for variance components; no FPC in svy | Free |
-| 7 | Visualization | Built: Vega-Lite charts, dashboards with cross-filtering, PNG/SVG export, tested palette | vl.js, dash.js | `test_charts.py`, `test_dash.py` | No ROC, forest, Sankey or map charts yet; no PDF export of a single chart | Free |
+| 7 | Visualization | Built: Vega-Lite charts, dashboards with cross-filtering, maps (countries and US states), Sankey flows, ROC curves (`lroc`), forest plots (`coefplot`), PNG/SVG/PDF export of any answer chart, tested palette | vl.js, dash.js, deck.js, vendor/geo | `test_charts.py`, `test_dash.py`, `test_charts_more.py` | Maps cover countries and US states only (no counties, no own shapefiles on a dashboard); point maps use scatter | Free |
 | 8 | Reports and presentations | Built: Typst PDF report, PowerPoint with native charts, LaTeX article (.zip), Word, Markdown, Excel, notebooks (.ipynb), scripts | report.js, deck.js, Typst WASM, PptxGenJS | `test_report.py`, `test_deck.py` (opened with python-pptx, compiled with pdflatex), `test_script.py` | Word is an HTML-based .doc, not .docx | Free |
 | 9 | Persistent workspace | Built: chats with their file in IndexedDB, replayed without AI; projects; dictionary corrections | history.js, projects.js | `test_workspace.py` | Per browser only: no accounts, sync or cross-device projects | Free |
 | 10 | Speed and cost | Built: local first, cloud only when needed, bounded requests, no keys in the page | Shared Data AI service on Netlify (Open Data Company) | `test_free.py` (no hosted requests in local mode) | Hosted answers draw on that service's free allowance; when it is used up the studio says so and answers locally | Free tier |
 | 11 | Production testing | Partly: full suite green on 20 Dec 2026 | `run.sh` | 22 browser check files, engine and reader checks | No load test of the hosted service; no independent statistical audit beyond the reference checks | — |
 
-Next, in order: ROC, forest and
-map charts (7), a 100-prompt router benchmark (4).
+Next: a 100-prompt router benchmark (4).
 
 ## Slides and LaTeX (20 Dec 2026)
 
@@ -229,3 +228,19 @@ In the Stata console (`stata.py`):
 Checked in CPython against independent libraries by `tools/data-ai-studio/check_stata_models.py` (statsmodels marginal
 effects, lifelines Kaplan–Meier, log-rank and Cox, statsmodels MixedLM, samplics survey means; 23 checks) and in the
 browser by `tools/data-ai-studio/browser/test_models.py`.
+
+## Maps, flows, ROC curves, forest plots and chart PDFs (20 Dec 2026)
+
+- **Dashboard → Map**: a column of country names, ISO3 or ISO2 codes (India, DEU, fr) or US-state names, two-letter codes
+  or FIPS codes is matched to shapes (`vendor/geo/`: world-atlas 110m, us-atlas states, ISO 3166 names from
+  i18n-iso-countries; all ISC/MIT) and coloured by the measure on one blue ramp (from zero for sums and counts). Values
+  that cannot be placed are listed under the map. Clicking a place filters the dashboard. A country or state column
+  gets a map in the first draft.
+- **Dashboard → Flow (Sankey)**: From and To columns; band widths are the measure; hovering shows the value and share;
+  clicking a band filters both columns. Drawn in SVG, so it exports in the HTML and PNG dashboards.
+- **PDF** beside PNG and SVG under every answer chart: one landscape page, drawn white at 3× (`Deck.chartPDF`).
+- **Console**: `lroc` after logit or probit draws the ROC curve and gives the area under it; `coefplot` draws a forest
+  plot of the last model's (or margins') estimates with 95% intervals (`, cons` keeps the constant).
+
+Checked by `tools/data-ai-studio/browser/test_charts_more.py`; the ROC area and plotted intervals also by
+`check_stata_models.py` (scikit-learn and statsmodels).

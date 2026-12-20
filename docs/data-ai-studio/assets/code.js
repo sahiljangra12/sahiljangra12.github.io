@@ -44,7 +44,19 @@ const Code = (() => {
   /* ---------- output ---------- */
   function entry(cmd) { const e = el("div", "cd-entry"); if (cmd) { const p = el("pre", "cd-cmd"); p.textContent = cmd; e.append(p); } log.append(e); log.scrollTop = log.scrollHeight; return e; }
   function text(into, s, cls) { if (!s) return; const p = el("pre", "cd-out" + (cls ? " " + cls : "")); p.textContent = s; into.append(p); }
+  function forest(into, g) {                                            // coefplot: estimates with 95% intervals, one row each
+    const box = el("figure", "cd-chart"); if (g.title) box.append(el("figcaption", "", g.title));
+    const host = el("div", "chart"); box.append(host); into.append(box);
+    const rows = g.rows.map((r, i) => ({ ...r, i })), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    const y = { field: "name", type: "nominal", sort: { field: "i" }, title: null, axis: { labelLimit: 200 } }, x = { field: "b", type: "quantitative", title: g.label || "Estimate", scale: { zero: false, nice: true } };
+    const spec = { $schema: "https://vega.github.io/schema/vega-lite/v6.json", width: Math.max(260, host.clientWidth || 560), autosize: { type: "fit-x", contains: "padding" }, config: VL.theme(), height: { step: 28 }, data: { values: rows }, layer: [
+      { data: { values: [{ ref: g.ref || 0 }] }, mark: { type: "rule", strokeDash: [4, 3], color: css("--ink3") }, encoding: { x: { field: "ref", type: "quantitative" } } },
+      { mark: { type: "rule", strokeWidth: 2, color: css("--s1") }, encoding: { y, x: { field: "lo", type: "quantitative", title: g.label || "Estimate" }, x2: { field: "hi" } } },
+      { mark: { type: "point", filled: true, size: 70, color: css("--s1") }, encoding: { y, x, tooltip: [{ field: "name", title: " " }, { field: "b", title: "Estimate", format: ",.4~r" }, { field: "lo", title: "95% low", format: ",.4~r" }, { field: "hi", title: "95% high", format: ",.4~r" }] } }] };
+    VL.load().then(v => v.embed(host, spec, { actions: false, renderer: "svg", mode: "vega-lite" })).catch(() => { host.textContent = "The plot could not be drawn."; });
+  }
   function chart(into, g) {
+    if (g.kind === "forest") return forest(into, g);
     const kinds = { hist: "hist", scatter: "scatter", line: "line", bars: "bars", bar: "bars", strip: "strip" }, k = kinds[g.kind];
     if (!k || !Charts[k]) return;
     const box = el("figure", "cd-chart"); if (g.title) box.append(el("figcaption", "", g.title));

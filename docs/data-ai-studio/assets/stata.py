@@ -1331,6 +1331,7 @@ def _vce(o, df, ok):
 
 def _coef_table(depname, names, b, se, stat, p, lo, hi, statname="t", eform=None, extra=None):
     head = eform or "Coefficient"
+    _ST["table"] = {"names": list(names), "b": [float(x) for x in b], "lo": [float(x) for x in lo], "hi": [float(x) for x in hi], "head": head, "dep": depname, "ref": 1.0 if eform else 0.0}
     _say(_LINE)
     _say(f"{_name(depname)} | {head:>11}{'Std. err.':>11}{statname:>9}{'P>|' + statname + '|':>8}     [95% conf. interval]")
     _say("-" * 13 + "+" + "-" * 64)
@@ -2162,6 +2163,7 @@ def c_help(c):
         ("", "label variable  encode  decode  destring  tostring  recode  collapse (mean) x (sum) y, by(g)  duplicates report|drop|tag  sample  preserve  restore"),
         ("Models", "regress [, robust vce(cluster g)]  logit  logistic  probit  poisson  predict [, xb pr resid]  test  ttest  correlate  pwcorr  oneway  anova"),
         ("Margins", "margins  margins i.g  margins, dydx(*) [atmeans]  margins, at(x=(10 20 30))   (after regress, logit, probit, poisson)"),
+        ("Plots", "coefplot [vars] [, cons]  (forest plot of the last model or margins)   lroc  (ROC curve and area, after logit or probit)"),
         ("Survival", "stset time, failure(died)  sts list [, by(g)]  sts graph [, by(g)]  sts test g  stcox x i.g [, nohr efron]"),
         ("Multilevel", "mixed y x || school: [x] [, reml]   (one grouping level; independent random effects)"),
         ("Survey", "svyset psu [pw=w], strata(s)  svy: mean x  svy: total x  svy: regress y x  svy: logit y x   (linearized standard errors)"),
@@ -2716,6 +2718,57 @@ def c_svy_prefix(line):
     c_svy(None, inner)
 
 
+# ------------------------------------------------------------------ lroc (ROC curve after logit or probit) and coefplot (forest plot)
+def c_lroc(c):
+    e = _ST["est"]
+    if not e or e.get("kind") not in ("logit", "probit") or "ok" not in e:
+        raise StataError("lroc works after logit, logistic or probit", 301)
+    df = _df()
+    base = df.loc[e["ok"]]
+    p = _link(e["kind"], _design_rows(e, base, e["names"]) @ _np.asarray(e["res"].params))
+    y = (_asnum(base[e["y"]]).values != 0).astype(int)
+    order = _np.argsort(-p, kind="mergesort")
+    ps, ys = p[order], y[order]
+    P, N = ys.sum(), len(ys) - ys.sum()
+    if not P or not N:
+        raise StataError("the outcome has only one value in the estimation sample", 2000)
+    tp = fp = 0
+    pts = [[0.0, 0.0]]
+    i = 0
+    while i < len(ps):
+        j = i
+        while j < len(ps) and ps[j] == ps[i]:
+            tp += ys[j]
+            fp += 1 - ys[j]
+            j += 1
+        pts.append([fp / N, tp / P])
+        i = j
+    auc = sum((pts[k][0] - pts[k - 1][0]) * (pts[k][1] + pts[k - 1][1]) / 2 for k in range(1, len(pts)))
+    _say(f"{'Logistic' if e['kind'] == 'logit' else 'Probit'} model for {e['y']}")
+    _say("")
+    _say(f"Number of observations = {len(ys):>8,}")
+    _say(f"Area under ROC curve   = {_f(auc, 4, 8).strip():>8}")
+    step = max(1, len(pts) // 1500)
+    curve = pts[::step] + ([pts[-1]] if (len(pts) - 1) % step else [])
+    _graph({"kind": "line", "x": "num", "series": [{"name": f"ROC curve (area {auc:.4f})", "pts": curve}, {"name": "Chance", "pts": [[0.0, 0.0], [1.0, 1.0]]}],
+            "xLabel": "1 − Specificity (false positive rate)", "yLabel": "Sensitivity (true positive rate)", "title": f"ROC curve, area = {auc:.4f}", "zero": True})
+    _ST["r"] = {"area": float(auc), "N": int(len(ys))}
+
+
+def c_coefplot(c):
+    t = _ST.get("table")
+    if not t:
+        raise StataError("no estimates to plot; run a model (or margins) first", 301)
+    keep_cons = _opt(c["opts"], "cons") is not None
+    want = c["args"].split()
+    rows = [{"name": n, "b": b, "lo": lo, "hi": hi} for n, b, lo, hi in zip(t["names"], t["b"], t["lo"], t["hi"])
+            if (keep_cons or n != "_cons") and (not want or n in want) and _np.isfinite(b)]
+    if not rows:
+        raise StataError("nothing to plot", 2000)
+    _graph({"kind": "forest", "rows": rows, "ref": t["ref"], "label": t["head"] + " with 95% confidence interval", "title": f"{t['head']}s{' for ' + t['dep'] if t['dep'] else ''}"})
+    _say(f"({len(rows)} estimate{'s' if len(rows) != 1 else ''} plotted with 95% confidence intervals)")
+
+
 CMDS = {
     "describe": c_describe, "summarize": c_summarize, "tabulate": c_tabulate, "list": c_list, "count": c_count, "generate": c_generate, "replace": c_replace,
     "egen": c_egen, "drop": c_drop, "keep": c_keep, "rename": c_rename, "sort": c_sort, "gsort": c_gsort, "order": c_order, "label": c_label,
@@ -2723,7 +2776,7 @@ CMDS = {
     "duplicates": c_duplicates, "sample": c_sample, "preserve": c_preserve, "restore": c_restore, "set": c_set, "display": c_display,
     "regress": c_regress, "logit": c_logit, "logistic": c_logistic, "probit": c_probit, "poisson": c_poisson, "predict": c_predict, "test": c_test,
     "ttest": c_ttest, "correlate": c_correlate, "pwcorr": c_pwcorr, "tabstat": c_tabstat, "oneway": c_oneway, "anova": c_anova,
-    "margins": c_margins, "stset": c_stset, "sts": c_sts, "stcox": c_stcox, "mixed": c_mixed, "svyset": c_svyset,
+    "margins": c_margins, "lroc": c_lroc, "coefplot": c_coefplot, "stset": c_stset, "sts": c_sts, "stcox": c_stcox, "mixed": c_mixed, "svyset": c_svyset,
     "xtset": c_xtset, "xtreg": c_xtreg, "areg": c_areg, "reghdfe": c_reghdfe, "merge": c_merge, "append": c_merge, "histogram": c_histogram, "scatter": c_scatter, "line": c_line, "twoway": c_twoway, "graph": c_graph, "help": c_help, "codebook": c_codebook,
 }
 ABBR = {"d": "describe", "de": "describe", "des": "describe", "desc": "describe", "su": "summarize", "sum": "summarize", "summ": "summarize", "summa": "summarize",

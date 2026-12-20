@@ -11,7 +11,7 @@
    window.STUDIO_DASH_SQL is set, and is kept for dashboards over files too large to load.
    Needs core.js, analyse.js (T, shown) and vl.js (VL). Sets Dash. */
 const Dash = (() => {
-  const TYPES = { bar: "Bar", line: "Line", area: "Area", scatter: "Scatter", hist: "Histogram", pie: "Pie", heat: "Heat map", kpi: "Number", table: "Table" };
+  const TYPES = { bar: "Bar", line: "Line", area: "Area", scatter: "Scatter", hist: "Histogram", pie: "Pie", heat: "Heat map", map: "Map (countries or US states)", sankey: "Flow (Sankey)", kpi: "Number", table: "Table" };
   const AGG = { sum: "Sum", mean: "Average", count: "Count", median: "Median", min: "Min", max: "Max", distinct: "Distinct count" };
   let cards = [], filters = [], built = false, src = null, editing = null, seq = 0;
   const views = new Map();                                              // card id -> vega view
@@ -85,7 +85,7 @@ const Dash = (() => {
     } else if (top.length > maxGroups) { const keepSet = new Set(top.slice(0, maxGroups)); out = out.filter(r => keepSet.has(r.x)); }
     return out;
   }
-  const maxGroupsOf = card => (+card.top > 0 ? +card.top : card.type === "pie" ? 8 : card.type === "heat" ? 30 : card.type === "table" ? 50 : 25);
+  const maxGroupsOf = card => (+card.top > 0 ? +card.top : card.type === "pie" ? 8 : card.type === "heat" ? 30 : card.type === "table" ? 50 : card.type === "map" ? 400 : card.type === "sankey" ? 400 : 25);
 
   /* ---------- the same numbers from DuckDB (sql.js): grouping in the database, not in the page ---------- */
   const fast = () => typeof SQL !== "undefined" && SQL.raw && typeof window !== "undefined" && window.STUDIO_DASH_SQL === 1;
@@ -182,6 +182,58 @@ const Dash = (() => {
   }
   const SEQ = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"];                      // one hue, light to dark: magnitude (heat maps)
 
+
+  /* ---------- maps: country or US-state names and codes matched to shapes (vendor/geo: world-atlas, us-atlas, ISO codes) ---------- */
+  let geo = null;
+  const loadGeo = () => geo || (geo = Promise.all(["places.json", "countries-110m.json", "states-10m.json"].map(f => fetch(new URL("vendor/geo/" + f, document.baseURI)).then(r => { if (!r.ok) throw new Error("map shapes"); return r.json(); })))
+    .then(([places, world, states]) => ({ places, world, states })).catch(e => { geo = null; throw e; }));
+  const placeKey = v => String(v == null ? "" : v).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  function matchPlaces(G, vals) {
+    const tryOn = table => { const hit = [], miss = []; for (const r of vals) { const id = table[placeKey(r.x)]; if (id) hit.push({ id, label: String(r.x), value: r.value }); else miss.push(String(r.x)); } return { hit, miss }; };
+    const c = tryOn(G.places.countries), s = tryOn(G.places.states);
+    return s.hit.length > c.hit.length ? { level: "states", ...s } : { level: "countries", ...c };
+  }
+  async function mapSpec(card, D, w) {
+    const G = await loadGeo(), vals = D.groups.filter(r => r.x !== "Other").map(r => ({ x: r.x, value: r.value })), m = matchPlaces(G, vals);
+    const sum = new Map(); m.hit.forEach(h => { const e = sum.get(h.id); if (e) { e.value += h.value; e.label += ", " + h.label; } else sum.set(h.id, { ...h }); });
+    const topo = m.level === "states" ? G.states : G.world, feature = m.level === "states" ? "states" : "countries";
+    const H = Math.round(Math.max(220, Math.min(460, w * (m.level === "states" ? 0.62 : 0.52))));
+    const spec = { height: H, projection: { type: m.level === "states" ? "albersUsa" : "equalEarth" }, layer: [
+      { data: { values: topo, format: { type: "topojson", feature } }, mark: { type: "geoshape", fill: cssVar("--wash") || "#eee", stroke: cssVar("--bg") || "#fff", strokeWidth: 0.5 } },
+      { data: { values: topo, format: { type: "topojson", feature } }, transform: [{ lookup: "id", from: { data: { values: [...sum.values()] }, key: "id", fields: ["value", "label"] } }, { filter: "isValid(datum.value)" }],
+        mark: { type: "geoshape", stroke: cssVar("--bg") || "#fff", strokeWidth: 0.5 },
+        encoding: { color: { field: "value", type: "quantitative", title: yTitle(card), scale: { range: SEQ, zero: ["sum", "count", "distinct"].includes(card.agg) && vals.every(v => v.value >= 0) }, legend: { orient: "bottom", direction: "horizontal", gradientLength: Math.min(260, w * 0.5) } },
+          tooltip: [{ field: "properties.name", title: m.level === "states" ? "State" : "Country" }, { field: "value", title: yTitle(card), format: fmtN }] } }] };
+    return { spec, miss: m.miss, matched: m.hit.length, level: m.level };
+  }
+  /* ---------- flows: a two-column Sankey diagram drawn in SVG ---------- */
+  function sankey(card, D, host, w) {
+    const flows = D.groups.filter(r => r.value > 0 && r.s !== "");
+    if (!flows.length) { host.append(el("p", "hint", card.color ? "No flows to draw: the values must be above zero." : "Choose a To column for the flows.")); return; }
+    const L = new Map(), R = new Map(); flows.forEach(f => { L.set(f.x, (L.get(f.x) || 0) + f.value); R.set(f.s, (R.get(f.s) || 0) + f.value); });
+    const left = [...L].sort((a, b) => b[1] - a[1]), right = [...R].sort((a, b) => b[1] - a[1]), total = flows.reduce((t, f) => t + f.value, 0);
+    const H = Math.max(220, Math.min(560, 26 * Math.max(left.length, right.length) + 40)), gap = 6, nodeW = 12, padL = Math.min(170, w * 0.28), padR = Math.min(170, w * 0.28);
+    const k = (H - gap * (Math.max(left.length, right.length) - 1) - 8) / total, x0 = padL, x1 = w - padR - nodeW;
+    const place = list => { let y = 4; const m = new Map(); list.forEach(([n, v]) => { m.set(n, { y, h: Math.max(1, v * k), v, used: 0 }); y += Math.max(1, v * k) + gap; }); return m; };
+    const A = place(left), B = place(right), ns = "http://www.w3.org/2000/svg", svg = svgEl("svg", { viewBox: `0 0 ${w} ${H}`, width: w, height: H, class: "db-sankey", role: "img" });
+    const series = i => cssVar(`--s${(i % 8) + 1}`) || "#2a78d6", colorOf = new Map(left.map(([n], i) => [n, series(i)]));
+    flows.sort((a, b) => left.findIndex(l => l[0] === a.x) - left.findIndex(l => l[0] === b.x) || right.findIndex(r => r[0] === a.s) - right.findIndex(r => r[0] === b.s));
+    for (const f of flows) {
+      const a = A.get(f.x), b = B.get(f.s), h = Math.max(0.8, f.value * k), ya = a.y + a.used + h / 2, yb = b.y + b.used + h / 2; a.used += h; b.used += h;
+      const xm = (x0 + nodeW + x1) / 2, path = svgEl("path", { d: `M${x0 + nodeW},${ya} C${xm},${ya} ${xm},${yb} ${x1},${yb}`, fill: "none", stroke: colorOf.get(f.x), "stroke-width": h, "stroke-opacity": 0.38, class: "db-flow" });
+      const t = document.createElementNS(ns, "title"); t.textContent = `${f.x} → ${f.s}: ${fmt(f.value)} (${(100 * f.value / total).toFixed(1)}%)`; path.append(t);
+      path.onmouseenter = () => path.setAttribute("stroke-opacity", "0.7"); path.onmouseleave = () => path.setAttribute("stroke-opacity", "0.38");
+      path.onclick = () => crossFilter(card, card.x, String(f.x), card.color, String(f.s)); svg.append(path);
+    }
+    const node = (m, x, right2) => m.forEach((o, n) => {
+      svg.append(svgEl("rect", { x, y: o.y, width: nodeW, height: o.h, rx: 2, fill: right2 ? cssVar("--ink2") || "#555" : colorOf.get(n) }));
+      const t = svgEl("text", { x: right2 ? x + nodeW + 6 : x - 6, y: o.y + o.h / 2, "text-anchor": right2 ? "start" : "end", "dominant-baseline": "middle", "font-size": 12, fill: cssVar("--ink") || "#111", "font-family": cssVar("--body") || "sans-serif" });
+      t.textContent = `${String(n).length > 24 ? String(n).slice(0, 23) + "…" : n}  ${fmt(o.v)}`; if (right2) t.textContent = `${fmt(o.v)}  ${String(n).length > 24 ? String(n).slice(0, 23) + "…" : n}`; svg.append(t);
+    });
+    node(A, x0, false); node(B, x1, true);
+    svg.setAttribute("aria-label", `${card.x} to ${card.color}: ${flows.length} flows`); host.append(svg);
+  }
+
   /* ---------- cards ---------- */
   const fmt = v => (typeof v !== "number" ? String(v) : Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M" : Math.abs(v) >= 1e4 ? Math.round(v).toLocaleString("en-US") : v.toLocaleString("en-US", { maximumFractionDigits: 3 }));
   async function drawCard(card, host) {
@@ -200,11 +252,20 @@ const Dash = (() => {
       const wrap = el("div", "db-tablewrap"); wrap.append(t); host.append(wrap); return;
     }
     if (!D.n) { host.append(el("p", "hint", "No rows match the filters.")); return; }
-    const lib = await VL.load(), w = Math.max(240, host.clientWidth || 480), s = spec(card, D);
+    if (card.type === "sankey") { sankey(card, D, host, Math.max(300, host.clientWidth || 480)); return; }
+    let s, note = null;
+    if (card.type === "map") {
+      const m = await mapSpec(card, D, Math.max(240, host.clientWidth || 480)); s = m.spec;
+      if (!m.matched) { host.append(el("p", "hint", `None of the values in ${card.x} are country or US-state names or codes, so there is nothing to place on a map.`)); return; }
+      if (m.miss.length) note = `${m.miss.length} value${m.miss.length === 1 ? "" : "s"} could not be placed: ${m.miss.slice(0, 6).join(", ")}${m.miss.length > 6 ? "…" : ""}`;
+    }
+    const lib = await VL.load(), w = Math.max(240, host.clientWidth || 480); s = s || spec(card, D);
     const full = { $schema: "https://vega.github.io/schema/vega-lite/v6.json", width: card.type === "pie" ? Math.min(w - 120, 280) : w, autosize: { type: "fit-x", contains: "padding" }, config: VL.theme(), ...s };
     if (card.type === "pie") { full.width = Math.min(w, 420); full.autosize = { type: "fit", contains: "padding" }; }
     const r = await lib.embed(host, full, { actions: false, renderer: "svg", tooltip: { theme: "custom" }, mode: "vega-lite" });
     views.set(card.id, { view: r.view, spec: full });
+    if (note) host.append(el("p", "hint db-mapnote", note));
+    if (card.type === "map") r.view.addEventListener("click", (e, item) => { const d = item && item.datum; if (d && d.label) crossFilter(card, card.x, d.label.split(", ")[0]); });
     if (["bar", "pie", "heat", "line", "area"].includes(card.type)) r.view.addEventListener("click", (e, item) => {
       if (!item || !item.datum) return; const d = item.datum;
       if (card.type === "heat" && d.s !== undefined) return crossFilter(card, card.x, String(d.x), card.color, d.s);
@@ -284,7 +345,10 @@ const Dash = (() => {
       opts(y, ty === "scatter" ? isNum : () => true, ty === "scatter" ? null : "(rows)");
       opts(s, cc => isCat(cc) && (!cc.p || cc.p.unique === undefined || cc.p.unique <= 40), ty === "heat" ? null : "(none)");
       $("#db-xl").hidden = ty === "kpi"; $("#db-yl").hidden = ty === "hist"; $("#db-al").hidden = ty === "scatter" || ty === "hist"; $("#db-cl").hidden = ty === "kpi" || ty === "hist" || ty === "table";
-      $("#db-xl span").textContent = ty === "pie" ? "Slices" : ty === "heat" ? "Columns" : "X axis"; $("#db-cl span").textContent = ty === "heat" ? "Rows" : "Colour / series";
+      if (ty === "map" || ty === "sankey") opts(x, isCat);
+      if (ty === "sankey") opts(s, cc => isCat(cc) && (!cc.p || cc.p.unique === undefined || cc.p.unique <= 40), null);
+      if (ty === "map") $("#db-cl").hidden = true;
+      $("#db-xl span").textContent = ty === "pie" ? "Slices" : ty === "heat" ? "Columns" : ty === "map" ? "Places (countries or US states)" : ty === "sankey" ? "From" : "X axis"; $("#db-cl span").textContent = ty === "heat" ? "Rows" : ty === "sankey" ? "To" : "Colour / series";
     };
     const so = $("#db-sort"), tp = $("#db-top"), un = $("#db-unit"), sk = $("#db-stack"), hu = $("#db-hue"), sz = $("#db-size"), lb = $("#db-labels");
     un.replaceChildren(...Object.entries(UNITS).map(([k, v]) => new Option(v, k))); hu.replaceChildren(...HUES.map((h, i) => new Option(h, String(i + 1))));
@@ -300,7 +364,7 @@ const Dash = (() => {
     function read() {
       const ty = t.value, yy = y.value, cy = col(yy);
       let ag = a.value; if (!yy) ag = "count"; else if (cy && !isNum(cy) && !["count", "distinct"].includes(ag)) ag = "count";
-      return { id: editing ? editing.id : "c" + ++seq, type: ty, x: ty === "kpi" ? null : x.value, y: ty === "hist" ? null : yy || null, agg: ty === "scatter" || ty === "hist" ? null : ag, color: ty === "kpi" || ty === "hist" || ty === "table" ? null : s.value || null, title: ti.value.trim(), wide: sz.value === "wide" || (!editing && !sz.dataset.touched && (ty === "line" || ty === "area")),
+      return { id: editing ? editing.id : "c" + ++seq, type: ty, x: ty === "kpi" ? null : x.value, y: ty === "hist" ? null : yy || null, agg: ty === "scatter" || ty === "hist" ? null : ag, color: ty === "kpi" || ty === "hist" || ty === "table" || ty === "map" ? null : s.value || null, title: ti.value.trim(), wide: sz.value === "wide" || (!editing && !sz.dataset.touched && (ty === "line" || ty === "area")),
         ...(so.value !== "desc" ? { sort: so.value } : {}), ...(+tp.value ? { top: +tp.value } : {}), ...(un.value !== "auto" ? { unit: un.value } : {}), ...(sk.value !== "stack" ? { stack: sk.value } : {}), ...(+hu.value > 1 ? { hue: +hu.value } : {}), ...(lb.checked ? { labels: true } : {}) };
     }
     function preview() { const p = read(); if (!editing) seq--; ti.placeholder = defaultTitle(p); const host = $("#db-preview"); drawCard({ ...p, id: "preview" }, host).catch(e => host.replaceChildren(el("p", "hint", e.message))); }
@@ -327,6 +391,8 @@ const Dash = (() => {
     if (cats[1]) add({ type: cats[1].p.unique <= 8 ? "pie" : "bar", x: cats[1].name, y: measure ? measure.name : null, agg: measure ? "sum" : "count" });
     if (measure) add({ type: "hist", x: measure.name });
     if (nums.length > 1) add({ type: "scatter", x: nums.find(c => c !== measure).name, y: measure.name, color: cats[0] && cats[0].p.unique <= 8 ? cats[0].name : null });
+    const where = T.cols.find(c => isCat(c) && c.p && c.p.unique >= 3 && /(^|_|\b)(country|countries|nation|state|iso3?|country_code)(\b|_|$)/i.test(c.name));
+    if (where) add({ type: "map", x: where.name, y: measure ? measure.name : null, agg: measure ? "sum" : "count", wide: true });
     if (cats.length > 1 && measure) add({ type: "heat", x: cats[0].name, color: cats[1].name, y: measure.name, agg: "sum", wide: true });
     if (cats[0]) add({ type: "table", x: cats[0].name, y: measure ? measure.name : null, agg: measure ? "sum" : "count" });
     return out;
@@ -350,6 +416,8 @@ const Dash = (() => {
       g.fillStyle = css("--ink2") || "#333"; g.font = `600 13px ${css("--body") || "sans-serif"}`; g.fillText(card.title || defaultTitle(card), x + 14, y + 24);
       const v = views.get(card.id);
       if (v) { const c2 = await v.view.toCanvas(scale); const body = b.querySelector(".db-body").getBoundingClientRect(); g.drawImage(c2, body.left - top.left, body.top - top.top + 44, c2.width / scale, c2.height / scale); }
+      else if (b.querySelector("svg.db-sankey")) { const sv = b.querySelector("svg.db-sankey"), box = sv.getBoundingClientRect(), im = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)], { type: "image/svg+xml" }));
+        await new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = url; }); try { g.drawImage(im, box.left - top.left, box.top - top.top + 44, box.width, box.height); } catch (e) { /* drawn without it */ } URL.revokeObjectURL(url); }
       else { const k = b.querySelector(".db-kpi"); if (k) { g.fillStyle = css("--ink") || "#111"; g.font = `700 34px ${css("--body") || "sans-serif"}`; g.fillText(k.textContent, x + 14, y + 72); g.font = `13px ${css("--body") || "sans-serif"}`; g.fillStyle = css("--ink3") || "#666"; g.fillText(b.querySelector(".db-kpisub").textContent, x + 14, y + 96); }
         const tb = b.querySelector(".db-table"); if (tb) { g.font = `13px ${css("--body") || "sans-serif"}`; g.fillStyle = css("--ink") || "#111"; [...tb.rows].slice(0, Math.floor((r.height - 50) / 20)).forEach((row, i) => { [...row.cells].forEach((cell, j) => { g.fillText(cell.textContent.slice(0, 28), x + 14 + j * ((r.width - 28) / 3), y + 52 + i * 20); }); }); } }
     }
@@ -419,5 +487,5 @@ specs.forEach(s=>{s.spec.config=Object.assign({},s.spec.config,light);vegaEmbed(
     addFilterBox(); render();
   }
   (function wire() { const t = $('#ptabs button[data-t="pane-dash"]'); if (t) t.addEventListener("click", () => requestAnimationFrame(show)); })();
-  return { show, data: c => dataFor(c), cards: () => cards, filters: () => filters, suggest, crossFilter: (id, field, value) => { const c = cards.find(x => x.id === id); if (c) crossFilter(c, field, value); }, add: c => { cards.push({ id: "c" + ++seq, ...c }); save(); render(); }, clear: () => { cards = []; filters = []; save(); render(); } };
+  return { show, view: id => (views.get(id) || {}).view, data: c => dataFor(c), cards: () => cards, filters: () => filters, suggest, crossFilter: (id, field, value) => { const c = cards.find(x => x.id === id); if (c) crossFilter(c, field, value); }, add: c => { cards.push({ id: "c" + ++seq, ...c }); save(); render(); }, clear: () => { cards = []; filters = []; save(); render(); } };
 })();

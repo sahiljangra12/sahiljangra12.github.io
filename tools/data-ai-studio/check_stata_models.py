@@ -45,6 +45,13 @@ for lev in (0, 1, 2):
 o = run(d, "regress inc x z\nmargins, at(x=(-1 0 1))")
 r = row(o, "x=1"); want = float(sm.OLS(d.inc, sm.add_constant(d[["x", "z"]])).fit().predict(pd.DataFrame({"const": 1.0, "x": 1.0, "z": d.z})).mean())
 check("margins at(x=(-1 0 1)) after regress", r and close(r[0], want, 1e-5), (r, want))
+o = run(d, "logit y x z\nlroc\ncoefplot")
+from sklearn.metrics import roc_auc_score
+fit = sm.Logit(d.y, sm.add_constant(d[["x", "z"]])).fit(disp=0); auc = roc_auc_score(d.y, fit.predict())
+a = [nums(l)[-1] for l in o["out"].splitlines() if "Area under ROC curve" in l]
+check("lroc: area under the ROC curve matches scikit-learn", a and close(a[0], auc, 2e-4), (a, auc))
+fg = [g for g in o["graphs"] if g["kind"] == "forest"]
+check("coefplot: the forest plot holds the logit estimates and intervals", fg and [r["name"] for r in fg[0]["rows"]] == ["x", "z"] and close(fg[0]["rows"][0]["b"], fit.params["x"], 1e-6) and close(fg[0]["rows"][0]["lo"], fit.conf_int().loc["x", 0], 1e-6), fg and fg[0]["rows"])
 G["_ST"]["est"] = None; o = run(d, "margins")
 check("margins without estimates says so", "r(301)" in o["out"], o["out"][-120:])
 

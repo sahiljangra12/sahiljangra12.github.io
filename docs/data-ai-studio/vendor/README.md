@@ -22,3 +22,15 @@ Loaded by the page only when a file needs it. Each is unchanged from its publish
 | `embed/` | Meaning search. `ort.wasm.min.mjs` and `ort-wasm-simd-threaded.wasm`: ONNX Runtime Web 1.31.0-dev.20260914 (MIT), its WebAssembly-only build (`dist/ort.wasm.bundle.min.mjs`). `models/Xenova/all-MiniLM-L6-v2/`: the sentence-transformers model all-MiniLM-L6-v2 (Apache-2.0) as quantized ONNX, with its tokenizer files; taken from the npm package `@ryanstark24/sfgraph-models` 1.10.0, which redistributes the files of huggingface.co/Xenova/all-MiniLM-L6-v2 (sha256 of `model_quantized.onnx`: afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1, as in that package's manifest). The tokenizer itself is written in `assets/embed-worker.js` |
 | `pyodide/matplotlib-3.10.8-*.whl`, `contourpy-1.3.3-*.whl`, `cycler-0.12.1-*.whl`, `fonttools-4.62.1-*.whl`, `kiwisolver-1.5.0-*.whl` | matplotlib and what it needs, from the official Pyodide 314.0.8 release on GitHub; sha256 of each matches `pyodide-lock.json`. For figures in Python scripts. |
 | `pyodide/seaborn-0.13.2-py3-none-any.whl` | seaborn 0.13.2 from PyPI (BSD-3-Clause), pure Python; added to `pyodide-lock.json` with its sha256 so it loads like the others. |
+
+## pptxgenjs/
+
+PptxGenJS 3.12.0 (`pptxgen.bundle.js`, MIT, `pptxgenjs/LICENSE`), from npm. Writes PowerPoint decks for Save → Slides
+(assets/deck.js); loaded the first time a deck is made.
+
+## geo/
+
+Shapes for dashboard maps: `countries-110m.json` from world-atlas 2.0.2 and `states-10m.json` from us-atlas 3.0.1 (both
+ISC, Natural Earth and US Census data; `world-atlas.LICENSE`, `us-atlas.LICENSE`). `places.json` maps country names,
+ISO3 and ISO2 codes (from i18n-iso-countries 7.14.0, MIT, `i18n-iso-countries.LICENSE`) and US-state names, postal
+codes and FIPS codes to the shapes' ids; made once from those packages.

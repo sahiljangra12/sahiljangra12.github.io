@@ -249,5 +249,29 @@ const Deck = (() => {
     end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, off, true);
     return new Blob([...parts, ...dir, new Uint8Array(end.buffer)]);
   }
-  return { slides, latex, chartData, texBody, zip };
+  /* ---------- one chart as a PDF page: the print drawing (white, 3×) as a JPEG inside a minimal PDF ---------- */
+  async function chartPDF(host, title) {
+    let blob = null;
+    try { const p = typeof VL !== "undefined" && await VL.printPNG(host, 900, 3); if (p) blob = p.blob; } catch (e) { blob = null; }
+    if (!blob) blob = await FileChat.chartFile(host, "png");
+    const im = await bitmap(blob), cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height;
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
+    const jpg = new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.95))).arrayBuffer());
+    const W = 792, H = 612, m = 40, head = title ? 34 : 0, r = Math.min((W - 2 * m) / im.width, (H - 2 * m - head) / im.height), iw = im.width * r, ih = im.height * r, ix = (W - iw) / 2, iy = H - m - head - ih;
+    const esc = t => String(t || "").replace(/[\\()]/g, "\\$&").replace(/[^\x20-\x7e]/g, "?");
+    const content = `${title ? `BT /F1 15 Tf ${m} ${H - m - 16} Td (${esc(title)}) Tj ET\n` : ""}q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${ix.toFixed(2)} ${iy.toFixed(2)} cm /Im0 Do Q\nBT /F1 8 Tf ${m} 22 Td (Data AI Studio - Sahil Lab) Tj ET\n`;
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const put = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put("\nendobj\n"); };
+    put("%PDF-1.4\n%\xff\xff\n");
+    obj(1, () => put("<< /Type /Catalog /Pages 2 0 R >>"));
+    obj(2, () => put("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+    obj(3, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> /Font << /F1 6 0 R >> >> /Contents 5 0 R >>`));
+    obj(4, () => { put(`<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); put(jpg); put("\nendstream"); });
+    obj(5, () => put(`<< /Length ${enc.encode(content).length} >>\nstream\n${content}endstream`));
+    obj(6, () => put("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"));
+    const xref = len; put(`xref\n0 7\n0000000000 65535 f \n${offs.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: "application/pdf" });
+  }
+  return { slides, latex, chartData, texBody, zip, chartPDF };
 })();

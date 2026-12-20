@@ -228,7 +228,7 @@ const FileChat = (() => {
   function saveRow(items) { const row = el("div", "saves"); row.append(el("span", "", "Save")); items.forEach(([t, go]) => { const b = el("button", "", t); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await go(); } catch (e) { console.warn(e); } b.disabled = false; }; row.append(b); }); return row; }
   function figure(box, title, cap) {
     const v = el("figure", "viz"); v.append(el("h4", "", title)); const host = el("div", "fig"); v.append(host); if (cap) v.append(el("p", "cap", cap));
-    v.append(saveRow([["PNG", async () => saveBlob(await chartFile(host, "png"), slug(title) + ".png")], ["SVG", async () => saveBlob(await chartFile(host, "svg"), slug(title) + ".svg")]]));
+    v.append(saveRow([["PNG", async () => saveBlob(await chartFile(host, "png"), slug(title) + ".png")], ["SVG", async () => saveBlob(await chartFile(host, "svg"), slug(title) + ".svg")], ...(typeof Deck !== "undefined" ? [["PDF", async () => saveBlob(await Deck.chartPDF(host, title), slug(title) + ".pdf")]] : [])]));
     box.append(v); return host;
   }
   /* what the Python engine's chart() and show() ask for */
@@ -330,8 +330,8 @@ const FileChat = (() => {
       name = `${slug(d.title)}.${fmt}`; go = () => saveRows(d.columns, d.rows, slug(d.title), fmt);
     } else if (what === "chart") {
       const host = [...used.box.querySelectorAll(".fig")].pop() || [...thread().querySelectorAll(".fig")].pop(); if (!host) throw new Error("No chart has been drawn yet. Draw one first, then save it.");
-      if (!["png", "svg"].includes(fmt)) throw new Error("A chart can be saved as png or svg.");
-      const title = (host.closest("figure") && host.closest("figure").querySelector("h4") || {}).textContent; name = `${slug(title)}.${fmt}`; go = async () => saveBlob(await chartFile(host, fmt), name);
+      if (!["png", "svg", "pdf"].includes(fmt)) throw new Error("A chart can be saved as png, svg or pdf.");
+      const title = (host.closest("figure") && host.closest("figure").querySelector("h4") || {}).textContent; name = `${slug(title)}.${fmt}`; go = async () => saveBlob(fmt === "pdf" ? await Deck.chartPDF(host, title) : await chartFile(host, fmt), name);
     } else if (what === "conversation" || what === "report") {
       if (fmt === "pdf") { name = `${base()}-report.pdf`; go = reportPrint; }
       else if (fmt === "docx") { name = `${base()}-report.doc`; go = reportWord; }
