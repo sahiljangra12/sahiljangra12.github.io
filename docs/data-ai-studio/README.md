@@ -189,16 +189,16 @@ published on GitHub Pages: computing happens in the visitor's browser.
 | 1 | Modular architecture | Built (one script per module) | Browser modules, Pyodide, DuckDB-WASM, webR, Typst | Full suite (`run.sh`, 22 browser check files) | No server-side workspace | Free |
 | 2 | Universal file intelligence | Built: about 90 formats | readers.js, readers.py (Pyodide), DuckDB, libarchive | `test_formats.py`, `check_readers.py` (compared with pandas) | JMP, EViews, SPSS .por: export advice only; encrypted files refused | Free |
 | 3 | Automatic data dictionary and first analysis | Built today | overview.js, all deterministic | `test_overview.py` | Semantic types are name/value guesses (marked Inferred) | Free |
-| 4 | Intent routing | Built: greetings, sums, concepts, live time and weather, table questions, documents, research, cloud | chat.js, everyday.js, Open-Meteo | `test_studio.py`, `test_free.py`, `test_live.py`, `test_cloud_choice.py` | Routing is rules plus a model, not a trained classifier; a 100-prompt router benchmark is not written yet | Free (cloud model: see 10) |
+| 4 | Intent routing | Built: greetings, sums, concepts, live time and weather, table questions, documents, research, cloud | chat.js, everyday.js, Open-Meteo | `test_router.py` (105 questions: local 52, cloud 16, table 33, general-with-a-table 6; table figures checked against pandas), `test_studio.py`, `test_free.py`, `test_live.py`, `test_cloud_choice.py` | Routing is rules plus a model, not a trained classifier; the benchmark runs the published (no hosted service) set-up | Free (cloud model: see 10) |
 | 5 | Engine selection | Built: DuckDB for SQL and big files, pandas/numpy/statsmodels in Pyodide, webR, Stata-syntax interpreter | Browser runtimes | `test_sql.py`, `test_code.py`, `check_engine.mjs` | Stata is the studio's own interpreter, not licensed Stata (said in the console); no SPSS, SAS or MATLAB runtime; no PyTorch | Free |
 | 6 | Research-grade statistics | Built: OLS, logit, probit, Poisson, robust and clustered SE, fixed effects (xtreg, reghdfe), t-tests, ANOVA, correlation, `margins` (AME, predictive margins, at(), atmeans; delta method), survival (stset, Kaplan–Meier, log-rank, Cox), multilevel (`mixed`, random intercepts and slopes), survey (`svyset`, `svy:` mean, total, regress, logit with linearized SEs) | stata.py, analyse.js, Analyst | `check_engine.mjs`, `check_stata_models.py` (against statsmodels, lifelines, samplics), `test_models.py`, `test_analyst.py` | No causal-inference estimators (IV, DiD, matching) yet; `mixed` has one grouping level and no SEs for variance components; no FPC in svy | Free |
 | 7 | Visualization | Built: Vega-Lite charts, dashboards with cross-filtering, maps (countries and US states), Sankey flows, ROC curves (`lroc`), forest plots (`coefplot`), PNG/SVG/PDF export of any answer chart, tested palette | vl.js, dash.js, deck.js, vendor/geo | `test_charts.py`, `test_dash.py`, `test_charts_more.py` | Maps cover countries and US states only (no counties, no own shapefiles on a dashboard); point maps use scatter | Free |
 | 8 | Reports and presentations | Built: Typst PDF report, PowerPoint with native charts, LaTeX article (.zip), Word, Markdown, Excel, notebooks (.ipynb), scripts | report.js, deck.js, Typst WASM, PptxGenJS | `test_report.py`, `test_deck.py` (opened with python-pptx, compiled with pdflatex), `test_script.py` | Word is an HTML-based .doc, not .docx | Free |
 | 9 | Persistent workspace | Built: chats with their file in IndexedDB, replayed without AI; projects; dictionary corrections | history.js, projects.js | `test_workspace.py` | Per browser only: no accounts, sync or cross-device projects | Free |
 | 10 | Speed and cost | Built: local first, cloud only when needed, bounded requests, no keys in the page | Shared Data AI service on Netlify (Open Data Company) | `test_free.py` (no hosted requests in local mode) | Hosted answers draw on that service's free allowance; when it is used up the studio says so and answers locally | Free tier |
-| 11 | Production testing | Partly: full suite green on 20 Dec 2026 | `run.sh` | 22 browser check files, engine and reader checks | No load test of the hosted service; no independent statistical audit beyond the reference checks | — |
+| 11 | Production testing | Partly: full suite green on 20 Dec 2026 | `run.sh` | 27 browser check files, engine, reader and model checks | No load test of the hosted service; no independent statistical audit beyond the reference checks | — |
 
-Next: a 100-prompt router benchmark (4).
+Still open: causal-inference estimators (IV, difference-in-differences, matching), a .docx (not .doc) Word export, county maps and maps from the person's own shapefiles, accounts and sync across devices (needs a server), and a load test of the hosted service.
 
 ## Slides and LaTeX (20 Dec 2026)
 
@@ -244,3 +244,13 @@ browser by `tools/data-ai-studio/browser/test_models.py`.
 
 Checked by `tools/data-ai-studio/browser/test_charts_more.py`; the ROC area and plotted intervals also by
 `check_stata_models.py` (scikit-learn and statsmodels).
+
+## The routing benchmark (20 Dec 2026)
+
+`tools/data-ai-studio/browser/test_router.py` asks 105 questions in the studio as published and checks the route each
+takes: answered on the device with no model (greetings, sums, unit conversions, known concepts, local time and weather
+from Open-Meteo), sent to the cloud model (open knowledge and writing; a stand-in answers so its use can be seen),
+answered from an open table without the cloud (counts, totals, averages, groups, extremes, top and bottom rows, trends,
+correlations, SQL; figures checked against pandas), and general questions asked while a table is open, which must not
+be turned into column lookups. It found and fixed two misroutes: "top 5 rows by revenue" was read as a grouping, and
+"the 3 cheapest rows" was not understood.
