@@ -266,7 +266,7 @@ until it is merged.
 |---|---|---|
 | The published studio (no hosted URL set) never sent a document question to a model | "What is the name on my résumé?" got a passage dump | Fixed-form facts local; understanding by the cloud AI with the document's text, disclosed |
 | Pictures were only OCR'd | No picture or chart understanding | Picture + OCR text sent to the model when cloud use is on, disclosed |
-| General questions went to the cloud one by one | Follow-ups ("explain it more simply") lost context | The recent conversation goes with them (agent mode on the shared service) |
+| General questions went to the cloud one by one | Follow-ups ("explain it more simply") lost context | The recent conversation goes with them (agent mode on the shared service; memory notes stay on the device) |
 | "Regression of y on x" in the chat | Answered with a column's categories | Fitted with statsmodels; table, forest plot, reading, code |
 | "Does y differ by g? Run the right test" (the first look's own suggestion) | A chart, no test | Welch / Mann–Whitney or ANOVA / Kruskal–Wallis |
 | "now by channel", "and the average instead" | Lost the measure; counted rows | Keep the measure and statistic, and say how they were read |
@@ -322,12 +322,12 @@ draws every chart with export, so another library would add download weight with
 ### Measured (test_eval.py, 203 cases, files made fresh each run, answers checked against pandas, statsmodels,
 python-pptx, pdflatex and the files' own text)
 
-202 of 203 passed on the last run (99.5%); the one failure was in the test's wording and is fixed. By group: routing 105/105
+203 of 203 passed on the last run (after fixing what earlier runs found). By group: routing 105/105
 (general local 50, needs a model 16, table 33, general-with-a-table 6), table questions 43/43, résumé 16/16, letter 5/5,
 paper 5/5, invoice 3/3, long document 4/4, OCR 3/3, pictures 2/2, follow-ups 5/5, regression 8/8, advanced statistics
 3/3, profiling 7/7, security 6/6, invalid files 5/5, cloud failures 4/4, reports and slides 5/5.
 Latency on the device: median 0.1 s per question, 90th percentile 0.3 s; a first regression about 12–15 s (the Python
-engine loads once). Not measured: answers of the real cloud model (the tests use a stand-in for it).
+engine loads once). The real cloud model was checked once on the live site: an open question (who wrote *Beloved*) and a follow-up that depends on it ("In what year did she win the Nobel Prize?") were both answered correctly, with the conversation carried. The automated tests use a stand-in for the model, so they check what is sent, not the wording of real answers.
 
 ### Security
 

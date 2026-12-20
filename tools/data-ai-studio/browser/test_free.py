@@ -64,14 +64,15 @@ with sync_playwright() as pw:
     def cloud(r):
         calls.append(r.request.method)
         if r.request.method == "GET":
-            payload = dict(ok=True, ai=True, site_search=True, model="claude-test",
-                           left=dict(day=1, month=1 if len(calls)==1 else 0))
+            r.fulfill(json=dict(ok=True, ai=True, site_search=True, file_chat=True, model="claude-test", left=dict(day=1, month=1)), headers={"access-control-allow-origin":"*"}); return
+        body = r.request.post_data_json
+        # general chat: agent mode with no file, the conversation only; memory notes stay on the device
+        assert body["mode"] == "file" and body["file"]["kind"] == "none" and "brief" not in body["file"] and "memory" not in body["file"], body
+        assert body["messages"][-1]["content"] == "Write a sonnet" and "private note" not in str(body)
+        if sum(1 for c in calls if c == "POST") == 1:
+            r.fulfill(json=dict(ok=True, content=[{"type": "text", "text": "In general, a cloud reply."}], stop_reason="end_turn"), headers={"access-control-allow-origin":"*"})
         else:
-            body = r.request.post_data_json
-            assert set(body)=={"mode","site","about","question"} and body["mode"]=="site"
-            assert body["question"]=="Write a sonnet" and "private note" not in str(body)
-            payload = dict(ok=True, text="The site does not cover this topic. In general: a cloud reply.")
-        r.fulfill(json=payload, headers={"access-control-allow-origin":"*"})
+            r.fulfill(status=429, json=dict(ok=False, reason="budget", message="The AI allowance for now is used up."), headers={"access-control-allow-origin":"*"})
     page.route("https://open-data-ai.netlify.app/api/data-ai", cloud)
     def enable_cloud():
         page.click("#side-open")
@@ -84,8 +85,8 @@ with sync_playwright() as pw:
     ask("what is a bayes rule", "posterior")
     assert not calls
     ask("Write a sonnet", "In general, a cloud reply")
-    ask("Write a sonnet", "unavailable")
-    assert calls == ["GET","POST","GET"], calls
+    ask("Write a sonnet", "used up")
+    assert calls == ["POST","POST"], calls
     page.reload()
     assert not page.is_checked("#cloud-help")
     page.click("#m-research")
@@ -113,7 +114,7 @@ with sync_playwright() as pw:
     ask("What is linear regression?", "Regression")
     enable_cloud()
     ask("What is a hidden Markov model?", "Research")
-    assert calls == ["GET","POST","GET"]
+    assert calls == ["POST","POST"], calls      # the allowance was reported used up: no further cloud requests for a while
     ask("How many rows are there?", "4 rows")
     ask("What is the average of units?", "38.5")
     page.set_input_files("#file", {"name":"runs.csv","mimeType":"text/csv","buffer":b"experiment,run\n2,1\n3,2\n4,3\n5,4\n"})

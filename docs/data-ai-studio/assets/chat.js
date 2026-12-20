@@ -1034,7 +1034,7 @@ const FileChat = (() => {
     const file = S.kind === "none" ? { name: "", kind: "none" } : { name: S.kind === "document" ? S.doc.name : S.kind === "image" ? S.img.name : T.name, kind: S.kind, brief: S.brief || (S.brief = brief()) };
     if (S.kind === "image") file.image = { media_type: S.img.type, data: S.img.data };
     if (S.kind === "document" && S.doc && S.doc.picture && S.doc.picture.data) { file.kind = "image"; file.image = { media_type: S.doc.picture.type || "image/jpeg", data: S.doc.picture.data }; file.brief = `A picture. Its text, read on the device by OCR (may contain mistakes):\n` + S.doc.pages.join("\n").slice(0, 7000); }
-    const notes = Notes.all(); if (notes.length) file.memory = notes;
+    const notes = Notes.all(); if (notes.length && DATA_AI_URL) file.memory = notes;      // the published studio keeps memory notes on the device
     try { const d = new Date(); file.now = `${d.toLocaleString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`; } catch (e) { /* the date alone is still known */ }
     const lean = () => JSON.stringify({ messages, brief: file.brief || "" }).length;
     const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) }], stop = AI.stop = new AbortController();
@@ -1231,7 +1231,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     });
     b.append(row);
   }
-  function chips(b, list) { if (!list || !list.length) return; const q = el("div", "quick"); list.forEach(t => { const x = el("button", t === "Run a full analysis" ? "primary" : "", t); x.type = "button"; x.onclick = () => ask(t); q.append(x); }); b.append(q); }
+  function chips(b, list) { if (!list || !list.length) return; list = list.map(t => String(t).replace(/\*\*?([^*]+)\*\*?/g, "$1").replace(/`([^`]+)`/g, "$1")); const q = el("div", "quick"); list.forEach(t => { const x = el("button", t === "Run a full analysis" ? "primary" : "", t); x.type = "button"; x.onclick = () => ask(t); q.append(x); }); b.append(q); }
   const rank = n => (/(revenue|sales|amount|total|income|profit|turnover)/i.test(n) ? 2 : /(value|spend|cost|price|gdp|score|count|qty|quantity|units)/i.test(n) ? 1 : 0);   // the column a person most likely means by "how much"
   function suggestions(smart) {
     if (S.kind === "none") return [];
@@ -1870,7 +1870,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (S.brain === "local") return set(AI.local && AI.local.ready() ? "The on-device model answers. Nothing leaves your device." : "Turn on the on-device model below. Until then, built-in answers.", AI.local && AI.local.ready());
     const own = AI.local && AI.local.ready() && typeof OWN !== "undefined" && OWN.isOwn(AI.local.S.model);
     if (!DATA_AI_URL && tableCloudOn()) return set("Cloud help on · Local calculations",true);
-    if (!DATA_AI_URL) return set(own ? "Sahil Lab Data AI · Local" : AI.local?.ready() ? "On-device AI" : "Free · On this device",true);
+    if (!DATA_AI_URL) return set(own ? "Sahil Lab Data AI · Local" : AI.local?.ready() ? "On-device AI" : cloudAuto() ? "Local first · cloud AI when needed" : "Free · On this device",true);
     set("Checking the AI service.");
     serviceCan().then(on => set(on ? (own ? "AI on · Sahil Lab Data AI answers on this device when it can" : "AI on · cloud access enabled") : AI.local && AI.local.ready() ? "The hosted AI is resting; the on-device model answers." : "The AI is resting. Answers are read straight from your file.", on));
   }
@@ -2150,7 +2150,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const disclosure = () => {
       privacy.parentElement.classList.toggle("online", S.research || !!$("#cloud-help")?.checked || !!DATA_AI_URL && S.brain === "auto");
       if (!DATA_AI_URL) {
-        privacy.textContent = S.research ? "Next question goes online to Wikipedia or OpenAlex. File analysis stays local." : $("#cloud-help")?.checked ? "Cloud help on · Questions, column summaries and analysis results may go online." : cloudNotice;
+        privacy.textContent = S.research ? "Next question goes online to Wikipedia or OpenAlex. File analysis stays local." : $("#cloud-help")?.checked ? "Cloud help on · Questions, column summaries and analysis results may go online." : cloudAuto() ? "Local first · cloud AI when a question needs it (each answer says what was sent)" : cloudNotice;
         return;
       }
       privacy.textContent = S.brain === "auto" ? "Cloud answers may use your data." : "Local answers · Your file and questions stay on this device."; };
