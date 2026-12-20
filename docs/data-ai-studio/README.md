@@ -70,3 +70,22 @@ browser's storage only (`studio-learn-v1`):
 
 Everything is listed under **Memory**, where single words or all of it can be erased. No file contents are stored: only
 the question text, column names and the rating. Checked by `tools/data-ai-studio/browser/test_learn.py`.
+
+## Doing what was asked, and how charts are drawn
+
+- **The model is picked automatically.** The built-in reader answers first; when a question needs an AI model, cloud AI is
+  used without a permission box and the answer says so. It gets the question and column summaries, never the file. The
+  switch is under Privacy & help (`studio-cloud-auto`, on unless set to `off`); with it off, the answer offers cloud AI as a choice.
+- **The reader reads questions the way people mean them.** An amount (revenue, units, cost) with no "average" is totalled; a
+  price or rate is averaged. "by category and channel" uses both groupings (bars side by side, one colour per series).
+  "month by month", "weekly", "quarterly", "yearly" set the period.
+- **Charts are labelled.** Titles are in plain words ("Total revenue by month"), the value axis is named, bar labels carry
+  the group name only (row counts are in the hover readout).
+- **Colour.** The eight series colours (`--s1` … `--s8` in `site.css`, light and dark steps of the same hues) pass the
+  palette checks used for the site: lightness band, chroma floor, colour-blind separation between neighbours, and contrast
+  on the dark surface. One hue for one series; a second grouping gets the next hues in fixed order; magnitude (heat maps)
+  uses one blue ramp from light to dark; touching fills are separated by a hairline of the surface colour.
+- **Dashboard charts have options** (More options in the builder): sort, top N, group dates by day to year, series stacked,
+  side by side or as shares of 100%, a colour for single-series charts, size, and value labels.
+- **Reports hold findings, not the conversation.** Small talk, unanswered questions, answers with no figure or chart, and
+  earlier repeats of a question start unticked; section headings are the finding ("Total sales by month"), not the question.

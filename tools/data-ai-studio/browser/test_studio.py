@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     check("a question with no file is answered, as a research chat", p.inner_text("#fc-file") == "Research chat" and len(p.locator("#fc-thread .msg.ai .aitext").last.inner_text()) > 20 and p.locator("#fc-chip").get_attribute("data-kind") == "none")
     # ---- a table, built-in answers ----
     opn(p, CSV)
-    check("with a file: the drop zone gives way to the chat, and an Explore view is one tab away", p.locator("#drop").is_hidden() and p.locator(".starters").is_hidden() and p.locator("#fc-chip").get_attribute("data-kind") == "table" and "120 rows" in p.inner_text("#fc-meta") and p.locator("#v-explore").is_visible() and "shops.csv" in p.get_attribute("#fc-q", "placeholder"))
+    check("with a file: the drop zone gives way to the chat, and an Explore view is one tab away", p.locator("#drop").is_hidden() and p.locator(".starters").is_hidden() and p.locator("#fc-chip").get_attribute("data-kind") == "table" and "120 rows" in p.inner_text("#fc-meta") and p.locator("#v-explore").is_visible() and "column" in p.get_attribute("#fc-q", "placeholder"))
     check("table: the chat opens with the file's name and suggestions", "shops.csv" in p.inner_text("#fc-file") and p.locator("#fc-thread .quick button").count() >= 3)
     check("table: the analysis tools still show", not p.evaluate("document.querySelector('#work').hidden") and p.locator("#tooltabs button").count() > 3)
     brain(p, "builtin")

@@ -43,21 +43,25 @@ const Dash = (() => {
     const s = Float64Array.from(x).sort(), h = (s.length - 1) / 2; return (s[Math.floor(h)] + s[Math.ceil(h)]) / 2;
   }
   const yv = (card, i) => { const c = col(card.y); return !c ? 1 : c.kind === "num" || c.kind === "date" ? (isNaN(c.v[i]) ? null : c.v[i]) : c.v[i]; };
-  const yTitle = card => (card.agg === "count" && !card.y ? "Rows" : `${AGG[card.agg]} of ${card.y || "rows"}`);
+  const NICE = { sum: "Total", mean: "Average", median: "Median", min: "Lowest", max: "Highest", distinct: "Distinct" };
+  const yTitle = card => (card.agg === "count" || !card.y ? "Rows" : `${NICE[card.agg] || AGG[card.agg]} ${card.y}`);
+  const HUES = ["Blue", "Orange", "Aqua", "Yellow", "Pink", "Green", "Violet", "Red"];                    // the page's eight chart colours, in order (--s1 … --s8)
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const UNITS = { auto: "Automatic", day: "Day", week: "Week", month: "Month", quarter: "Quarter", year: "Year" };
   /* dates grouped by a period that suits their span */
   function period(rows, c) {
     let lo = Infinity, hi = -Infinity; for (const i of rows) { const v = c.v[i]; if (!isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
     const days = (hi - lo) / 864e5; return days > 3 * 365 ? "year" : days > 120 ? "month" : days > 21 ? "week" : "day";
   }
   function bucket(ms, unit) {
-    const d = new Date(ms); if (unit === "year") return Date.UTC(d.getUTCFullYear(), 0, 1); if (unit === "month") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+    const d = new Date(ms); if (unit === "quarter") return Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3, 1); if (unit === "year") return Date.UTC(d.getUTCFullYear(), 0, 1); if (unit === "month") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
     if (unit === "week") { const t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); return t - ((d.getUTCDay() + 6) % 7) * 864e5; }
     return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   }
   const asCategory = (card, X) => !isDate(X) && !(isNum(X) && card.type !== "bar" && card.type !== "pie" && card.type !== "table" && card.type !== "heat");
   /* one value per x (and series): in JavaScript over the rows */
   function groupJS(card, rows) {
-    const X = col(card.x), C = card.color ? col(card.color) : null, unit = isDate(X) ? period(rows, X) : null, cat = asCategory(card, X);
+    const X = col(card.x), C = card.color ? col(card.color) : null, unit = isDate(X) ? (UNITS[card.unit] && card.unit !== "auto" ? card.unit : period(rows, X)) : null, cat = asCategory(card, X);
     const g = new Map();
     for (const i of rows) {
       const x = isDate(X) ? (isNaN(X.v[i]) ? null : bucket(X.v[i], unit)) : !cat ? (isNaN(X.v[i]) ? null : X.v[i]) : label(shown(X, i));
@@ -73,6 +77,7 @@ const Dash = (() => {
     if (isDate(X) || (isNum(X) && (card.type === "line" || card.type === "area"))) return out;
     const tot = new Map(); out.forEach(r => tot.set(r.x, (tot.get(r.x) || 0) + Math.abs(r.value)));
     const top = [...tot.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+    if (+card.top > 0) { const keepSet = new Set(top.slice(0, +card.top)); return out.filter(r => keepSet.has(r.x)); }       // "Top 5" means those five, with no "Other" bar
     if (top.length > maxGroups && ["sum", "count"].includes(card.agg)) {
       const keepSet = new Set(top.slice(0, maxGroups - 1)), other = new Map();
       out = out.filter(r => { if (keepSet.has(r.x)) return true; other.set(r.s, (other.get(r.s) || 0) + r.value); return false; });
@@ -80,7 +85,7 @@ const Dash = (() => {
     } else if (top.length > maxGroups) { const keepSet = new Set(top.slice(0, maxGroups)); out = out.filter(r => keepSet.has(r.x)); }
     return out;
   }
-  const maxGroupsOf = card => (card.type === "pie" ? 8 : card.type === "heat" ? 30 : card.type === "table" ? 50 : 25);
+  const maxGroupsOf = card => (+card.top > 0 ? +card.top : card.type === "pie" ? 8 : card.type === "heat" ? 30 : card.type === "table" ? 50 : 25);
 
   /* ---------- the same numbers from DuckDB (sql.js): grouping in the database, not in the page ---------- */
   const fast = () => typeof SQL !== "undefined" && SQL.raw && typeof window !== "undefined" && window.STUDIO_DASH_SQL === 1;
@@ -137,13 +142,16 @@ const Dash = (() => {
   function spec(card, D) {
     const X = col(card.x), Y = col(card.y), C = card.color ? col(card.color) : null, H = card.wide ? 300 : 240;
     const sel = filters.find(f => f.from === card.id), hi = sel ? { condition: { test: `datum.x === ${JSON.stringify(sel.value)}`, value: 1 }, value: 0.35 } : undefined;
-    const color = C ? { field: "s", type: "nominal", title: card.color, legend: { orient: "top" } } : undefined;
+    const color = C ? { field: "s", type: "nominal", title: card.color, legend: { orient: "top", ...(card.type === "line" ? {} : { symbolType: "square", symbolSize: 110, symbolStrokeWidth: 0 }) } } : undefined;
+    const gap = { stroke: cssVar("--bg") || "#fff", strokeWidth: 1 };                                    // a hairline of the surface between touching fills
+    const own = !C && +card.hue >= 1 && +card.hue <= 8 ? cssVar(`--s${+card.hue}`) : null, paint = m => (own ? { ...m, color: own } : m);       // one series: the colour the person picked
+    const tu = u => (u === "year" ? "utcyear" : u === "quarter" ? "utcyearquarter" : u === "month" ? "utcyearmonth" : "utcyearmonthdate");
     const tip = [{ field: "x", title: card.x, ...(isDate(X) ? { type: "temporal", timeUnit: undefined } : {}) }, ...(C ? [{ field: "s", title: card.color }] : []), { field: "value", title: yTitle(card), format: fmtN, type: "quantitative" }];
     if (card.type === "hist") {
-      return { data: { values: D.hist.map(v => ({ v })) }, height: H, mark: { type: "bar", cornerRadiusEnd: 2 }, params: [{ name: "brush", select: { type: "interval", encodings: ["x"] } }], encoding: { x: { field: "v", bin: { maxbins: card.bins || 30 }, title: card.x }, y: { aggregate: "count", title: "Rows" }, tooltip: [{ field: "v", bin: { maxbins: card.bins || 30 }, title: card.x }, { aggregate: "count", title: "Rows" }] } };
+      return { data: { values: D.hist.map(v => ({ v })) }, height: H, mark: paint({ type: "bar", cornerRadiusEnd: 2 }), params: [{ name: "brush", select: { type: "interval", encodings: ["x"] } }], encoding: { x: { field: "v", bin: { maxbins: card.bins || 30 }, title: card.x }, y: { aggregate: "count", title: "Rows" }, tooltip: [{ field: "v", bin: { maxbins: card.bins || 30 }, title: card.x }, { aggregate: "count", title: "Rows" }] } };
     }
     if (card.type === "scatter") {
-      return { data: { values: D.scatter }, height: H, mark: { type: "point", filled: true, opacity: 0.6, size: 28 }, params: [{ name: "zoom", select: "interval", bind: "scales" }],
+      return { data: { values: D.scatter }, height: H, mark: paint({ type: "point", filled: true, opacity: 0.6, size: 28 }), params: [{ name: "zoom", select: "interval", bind: "scales" }],
         encoding: { x: { field: "x", type: isDate(X) ? "temporal" : "quantitative", title: card.x, scale: { zero: false } }, y: { field: "y", type: "quantitative", title: card.y, scale: { zero: false } }, ...(color ? { color } : {}), tooltip: [{ field: "x", title: card.x, type: isDate(X) ? "temporal" : "quantitative", format: isDate(X) ? undefined : fmtN }, { field: "y", title: card.y, format: fmtN }, ...(C ? [{ field: "s", title: card.color }] : [])] } };
     }
     const g = D.groups.slice(), unit = D.unit;
@@ -152,19 +160,27 @@ const Dash = (() => {
       for (const x of xs) for (const s2 of ss) if (!have.has(x + "\u0001" + s2)) g.push({ x, s: s2, value: 0 });
     }
     const vals = g.map(r => ({ x: isDate(X) ? new Date(r.x).toISOString().slice(0, 10) : r.x, s: r.s, value: r.value }));
-    if (card.type === "pie") return { data: { values: vals }, height: H, mark: { type: "arc", innerRadius: H * 0.22, stroke: null }, encoding: { theta: { field: "value", type: "quantitative", stack: true }, color: { field: "x", type: "nominal", title: card.x, sort: { field: "value", order: "descending" }, legend: { orient: "right", direction: "vertical" } }, ...(hi ? { opacity: hi } : {}), tooltip: tip } };
-    if (card.type === "heat") return { data: { values: vals }, height: Math.min(420, Math.max(160, new Set(vals.map(v => v.s)).size * 26)), mark: { type: "rect", cornerRadius: 2 }, encoding: { x: { field: "x", type: "nominal", title: card.x, sort: "ascending" }, y: { field: "s", type: "nominal", title: card.color }, color: { field: "value", type: "quantitative", title: yTitle(card), scale: { scheme: "blues" } }, ...(hi ? { opacity: hi } : {}), tooltip: tip } };
+    if (card.type === "pie") return { data: { values: vals }, height: H, mark: { type: "arc", innerRadius: H * 0.22, ...gap, strokeWidth: 2 }, encoding: { theta: { field: "value", type: "quantitative", stack: true }, color: { field: "x", type: "nominal", title: card.x, sort: { field: "value", order: "descending" }, legend: { orient: "right", direction: "vertical" } }, ...(hi ? { opacity: hi } : {}), tooltip: tip } };
+    if (card.type === "heat") return { data: { values: vals }, height: Math.min(420, Math.max(160, new Set(vals.map(v => v.s)).size * 26)), mark: { type: "rect", cornerRadius: 2 }, encoding: { x: { field: "x", type: "nominal", title: card.x, sort: "ascending" }, y: { field: "s", type: "nominal", title: card.color }, color: { field: "value", type: "quantitative", title: yTitle(card), scale: { range: SEQ } }, ...(hi ? { opacity: hi } : {}), tooltip: tip } };
     if (card.type === "line" || card.type === "area") {
       const xt = isDate(X) ? "temporal" : "quantitative";
-      return { data: { values: vals.sort((a, b) => (a.x < b.x ? -1 : 1)) }, height: H, mark: card.type === "area" ? { type: "area", line: true, opacity: 0.35 } : { type: "line", point: vals.length < 60, strokeWidth: 2 },
-        encoding: { x: { field: "x", type: xt, title: card.x + (unit ? ` (${unit})` : ""), ...(unit === "year" ? { timeUnit: "utcyear" } : unit === "month" ? { timeUnit: "utcyearmonth" } : {}) }, y: { field: "value", type: "quantitative", title: yTitle(card), ...(card.type === "area" && C ? { stack: true } : {}) }, ...(color ? { color } : {}), tooltip: tip.map(t => (t.field === "x" && isDate(X) ? { ...t, type: "temporal", timeUnit: unit === "year" ? "utcyear" : unit === "month" ? "utcyearmonth" : "utcyearmonthdate" } : t)) } };
+      return { data: { values: vals.sort((a, b) => (a.x < b.x ? -1 : 1)) }, height: H, mark: paint(card.type === "area" ? (C ? { type: "area", opacity: 0.9, ...gap } : { type: "area", line: true, opacity: 0.35 }) : { type: "line", point: vals.length < 60, strokeWidth: 2 }),
+        encoding: { x: { field: "x", type: xt, title: unit ? `${card.x} (by ${unit})` : card.x, ...(["year", "quarter", "month"].includes(unit) ? { timeUnit: tu(unit) } : {}) }, y: { field: "value", type: "quantitative", title: yTitle(card), ...(card.type === "area" && C ? { stack: card.stack === "percent" ? "normalize" : true, ...(card.stack === "percent" ? { axis: { format: "%" }, title: "Share of " + yTitle(card).toLowerCase() } : {}) } : {}) }, ...(color ? { color } : {}), tooltip: tip.map(t => (t.field === "x" && isDate(X) ? { ...t, type: "temporal", timeUnit: tu(unit) } : t)) } };
     }
     // bar: horizontal for many or long labels
-    const horiz = card.horizontal !== false && (new Set(vals.map(v => v.x)).size > 6 || vals.some(v => String(v.x).length > 10));
-    const cat = { field: "x", type: isDate(X) ? "ordinal" : "nominal", title: card.x, sort: isDate(X) || (isNum(X)) ? "ascending" : { field: "value", op: "sum", order: "descending" }, axis: { labelLimit: 160 } };
-    const valEnc = { field: "value", type: "quantitative", title: yTitle(card), ...(C ? { stack: true } : {}) };
-    return { data: { values: vals }, height: horiz ? { step: 22 } : H, mark: { type: "bar", cornerRadiusEnd: 3 }, encoding: { [horiz ? "y" : "x"]: cat, [horiz ? "x" : "y"]: valEnc, ...(color ? { color } : {}), ...(hi ? { opacity: hi } : {}), tooltip: tip } };
+    const horiz = card.horizontal !== false && !isDate(X) && (new Set(vals.map(v => v.x)).size > 6 || vals.some(v => String(v.x).length > 9));
+    const order = card.sort === "label" || isDate(X) || isNum(X) ? "ascending" : { field: "value", op: "sum", order: card.sort === "asc" ? "ascending" : "descending" };
+    const cat = { field: "x", type: isDate(X) ? "ordinal" : "nominal", title: isDate(X) && unit ? `${card.x} (by ${unit})` : card.x, sort: order, axis: { labelLimit: 160, labelAngle: horiz || new Set(vals.map(v => v.x)).size <= 12 ? 0 : -40, ...(isDate(X) && ["year", "quarter", "month"].includes(unit) ? { labelExpr: unit === "year" ? "utcFormat(toDate(datum.value), '%Y')" : unit === "quarter" ? "utcFormat(toDate(datum.value), 'Q%q %Y')" : "utcFormat(toDate(datum.value), '%b %Y')" } : {}) } };
+    const mode = C ? card.stack || "stack" : null, pct = mode === "percent";
+    const valEnc = { field: "value", type: "quantitative", title: pct ? "Share of " + yTitle(card).toLowerCase() : yTitle(card), ...(C ? { stack: mode === "group" ? null : pct ? "normalize" : true } : {}), ...(pct ? { axis: { format: "%" } } : {}) };
+    const off = mode === "group" ? { [horiz ? "yOffset" : "xOffset"]: { field: "s", type: "nominal" } } : {};
+    const n = new Set(vals.map(v => v.x)).size, k = mode === "group" ? new Set(vals.map(v => v.s)).size : 1;
+    const enc = { [horiz ? "y" : "x"]: cat, [horiz ? "x" : "y"]: valEnc, ...off, ...(color ? { color } : {}), ...(hi ? { opacity: hi } : {}), tooltip: tip };
+    const bar = { mark: paint({ type: "bar", cornerRadiusEnd: mode === "stack" || pct ? 0 : 3, ...(C ? gap : {}) }), encoding: enc };
+    const labels = card.labels && !C ? [{ mark: { type: "text", ...(horiz ? { align: "left", dx: 5 } : { baseline: "bottom", dy: -4 }), fontSize: 11.5, fontWeight: 600, color: cssVar("--ink") }, encoding: { [horiz ? "y" : "x"]: cat, [horiz ? "x" : "y"]: { field: "value", type: "quantitative" }, text: { field: "value", type: "quantitative", format: fmtN } } }] : [];
+    return { data: { values: vals }, height: horiz ? { step: Math.max(22, 12 * k + 8), ...(k > 1 ? { for: "position" } : {}) } : H, ...(labels.length ? { layer: [bar, ...labels], ...(horiz ? { padding: { top: 6, right: 40, bottom: 4, left: 2 } } : {}) } : bar) };
   }
+  const SEQ = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"];                      // one hue, light to dark: magnitude (heat maps)
 
   /* ---------- cards ---------- */
   const fmt = v => (typeof v !== "number" ? String(v) : Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M" : Math.abs(v) >= 1e4 ? Math.round(v).toLocaleString("en-US") : v.toLocaleString("en-US", { maximumFractionDigits: 3 }));
@@ -210,7 +226,8 @@ const Dash = (() => {
     save(); render();
   }
   function setFilter(f, replaceSame) { filters = filters.filter(x => !(x.field === f.field && (replaceSame ? x.from === f.from : true))); filters.push(f); }
-  const defaultTitle = c => (c.type === "kpi" ? yTitle(c) : c.type === "hist" ? `How ${c.x} is spread` : c.type === "scatter" ? `${c.y} against ${c.x}` : `${yTitle(c)} by ${c.x}${c.color ? " and " + c.color : ""}`);
+  const defaultTitle = c => (c.type === "kpi" ? yTitle(c) : c.type === "hist" ? `How ${c.x} is spread` : c.type === "scatter" ? `${c.y} against ${c.x}` : `${yTitle(c)} by ${c.unit && c.unit !== "auto" && dateX(c) ? c.unit : c.x}${c.color && c.type !== "heat" ? " and " + c.color : c.color ? " and " + c.color : ""}${c.top ? `, top ${c.top}` : ""}`);
+  const dateX = c => { const X = c.x && col(c.x); return !!X && isDate(X); };
 
   /* ---------- the page ---------- */
   let grid, bar, chipsBox;
@@ -269,16 +286,26 @@ const Dash = (() => {
       $("#db-xl").hidden = ty === "kpi"; $("#db-yl").hidden = ty === "hist"; $("#db-al").hidden = ty === "scatter" || ty === "hist"; $("#db-cl").hidden = ty === "kpi" || ty === "hist" || ty === "table";
       $("#db-xl span").textContent = ty === "pie" ? "Slices" : ty === "heat" ? "Columns" : "X axis"; $("#db-cl span").textContent = ty === "heat" ? "Rows" : "Colour / series";
     };
+    const so = $("#db-sort"), tp = $("#db-top"), un = $("#db-unit"), sk = $("#db-stack"), hu = $("#db-hue"), sz = $("#db-size"), lb = $("#db-labels");
+    un.replaceChildren(...Object.entries(UNITS).map(([k, v]) => new Option(v, k))); hu.replaceChildren(...HUES.map((h, i) => new Option(h, String(i + 1))));
+    const more = () => { const ty = t.value, grouped = ["bar", "pie", "table", "heat"].includes(ty), X = col(x.value), series = !!s.value && ty !== "heat";
+      $("#db-sl").hidden = ty !== "bar" || (X && (isDate(X) || isNum(X))); $("#db-tl").hidden = !grouped || (X && isDate(X)); $("#db-ul").hidden = !(X && isDate(X)) || ty === "scatter" || ty === "hist" || ty === "kpi";
+      $("#db-kl").hidden = !(series && (ty === "bar" || ty === "area")); $("#db-hl").hidden = series || ["pie", "heat", "kpi", "table"].includes(ty); $("#db-ll").hidden = ty !== "bar" || series;
+      [...sk.options].forEach(o => { o.hidden = ty === "area" && o.value === "group"; }); };
     t.value = c.type; sync(); x.value = c.x || x.options[0]?.value || ""; y.value = c.y || ""; a.value = c.agg || "sum"; s.value = c.color || ""; ti.value = c.title || "";
-    t.onchange = () => { const keep = { x: x.value, y: y.value, s: s.value }; sync(); if ([...x.options].some(o => o.value === keep.x)) x.value = keep.x; if ([...y.options].some(o => o.value === keep.y)) y.value = keep.y; if ([...s.options].some(o => o.value === keep.s)) s.value = keep.s; preview(); };
-    [x, y, a, s].forEach(el2 => { el2.onchange = preview; }); ti.oninput = preview;
+    so.value = c.sort || "desc"; tp.value = String(c.top || 0); un.value = c.unit || "auto"; sk.value = c.stack || "stack"; hu.value = String(c.hue || 1); sz.value = c.wide ? "wide" : ""; lb.checked = !!c.labels; $("#db-more").open = !!(c.sort || c.top || c.unit || c.stack || c.hue || c.labels); more();
+    [so, tp, un, sk, hu, sz, lb].forEach(e2 => { e2.onchange = () => preview(); });
+    t.onchange = () => { const keep = { x: x.value, y: y.value, s: s.value }; sync(); if ([...x.options].some(o => o.value === keep.x)) x.value = keep.x; if ([...y.options].some(o => o.value === keep.y)) y.value = keep.y; if ([...s.options].some(o => o.value === keep.s)) s.value = keep.s; more(); preview(); };
+    [x, y, a, s].forEach(el2 => { el2.onchange = () => { more(); preview(); }; }); ti.oninput = preview;
     function read() {
       const ty = t.value, yy = y.value, cy = col(yy);
       let ag = a.value; if (!yy) ag = "count"; else if (cy && !isNum(cy) && !["count", "distinct"].includes(ag)) ag = "count";
-      return { id: editing ? editing.id : "c" + ++seq, type: ty, x: ty === "kpi" ? null : x.value, y: ty === "hist" ? null : yy || null, agg: ty === "scatter" || ty === "hist" ? null : ag, color: ty === "kpi" || ty === "hist" || ty === "table" ? null : s.value || null, title: ti.value.trim(), wide: editing ? editing.wide : ty === "line" || ty === "area" };
+      return { id: editing ? editing.id : "c" + ++seq, type: ty, x: ty === "kpi" ? null : x.value, y: ty === "hist" ? null : yy || null, agg: ty === "scatter" || ty === "hist" ? null : ag, color: ty === "kpi" || ty === "hist" || ty === "table" ? null : s.value || null, title: ti.value.trim(), wide: sz.value === "wide" || (!editing && !sz.dataset.touched && (ty === "line" || ty === "area")),
+        ...(so.value !== "desc" ? { sort: so.value } : {}), ...(+tp.value ? { top: +tp.value } : {}), ...(un.value !== "auto" ? { unit: un.value } : {}), ...(sk.value !== "stack" ? { stack: sk.value } : {}), ...(+hu.value > 1 ? { hue: +hu.value } : {}), ...(lb.checked ? { labels: true } : {}) };
     }
     function preview() { const p = read(); if (!editing) seq--; ti.placeholder = defaultTitle(p); const host = $("#db-preview"); drawCard({ ...p, id: "preview" }, host).catch(e => host.replaceChildren(el("p", "hint", e.message))); }
-    form.onsubmit = e => { e.preventDefault(); const p = read(); if (editing) Object.assign(editing, p); else cards.push(p); save(); d.close(); render(); };
+    sz.dataset.touched = ""; sz.addEventListener("change", () => { sz.dataset.touched = "1"; });
+    form.onsubmit = e => { e.preventDefault(); const p = read(); if (editing) { ["sort", "top", "unit", "stack", "hue", "labels"].forEach(k2 => delete editing[k2]); Object.assign(editing, p); } else cards.push(p); save(); d.close(); render(); };
     $("#db-cancel").onclick = () => d.close();
     $("#db-btitle").textContent = card ? "Edit chart" : "New chart";
     d.showModal(); preview();
@@ -364,6 +391,15 @@ specs.forEach(s=>{s.spec.config=Object.assign({},s.spec.config,light);vegaEmbed(
   <h3 id="db-btitle">New chart</h3>
   <div class="db-fields"><label><span>Chart</span><select id="db-type"></select></label><label id="db-xl"><span>X axis</span><select id="db-x"></select></label><label id="db-yl"><span>Value</span><select id="db-y"></select></label>
   <label id="db-al"><span>As</span><select id="db-agg"></select></label><label id="db-cl"><span>Colour / series</span><select id="db-color"></select></label><label class="wide"><span>Title</span><input id="db-title" maxlength="120"></label></div>
+  <details class="db-more" id="db-more"><summary>More options</summary><div class="db-fields">
+    <label id="db-sl"><span>Sort</span><select id="db-sort"><option value="desc">Largest first</option><option value="asc">Smallest first</option><option value="label">A to Z</option></select></label>
+    <label id="db-tl"><span>Show</span><select id="db-top"><option value="0">Automatic</option><option value="5">Top 5</option><option value="10">Top 10</option><option value="15">Top 15</option><option value="25">Top 25</option><option value="50">Top 50</option></select></label>
+    <label id="db-ul"><span>Group dates by</span><select id="db-unit"></select></label>
+    <label id="db-kl"><span>Series</span><select id="db-stack"><option value="stack">Stacked</option><option value="group">Side by side</option><option value="percent">Share (100%)</option></select></label>
+    <label id="db-hl"><span>Colour</span><select id="db-hue"></select></label>
+    <label><span>Size</span><select id="db-size"><option value="">Normal</option><option value="wide">Wide</option></select></label>
+    <label id="db-ll" class="db-check"><span>Labels</span><span class="db-box"><input type="checkbox" id="db-labels"> Show values on bars</span></label>
+  </div></details>
   <div id="db-preview" class="db-preview"></div>
   <div class="db-actions"><button type="button" id="db-cancel">Cancel</button><button type="submit" class="primary">Pin to dashboard</button></div>
 </form></dialog>`;

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     page.route("**/*", route)
     page.add_init_script("""window.WEBLLM_STAND_IN = {CreateMLCEngine:async()=>({
       chat:{completions:{create:async function*(){yield {choices:[{delta:{content:"A local reply."}}]}}}}
-    })}; localStorage.setItem('studio-research','on')""")
+    })}; localStorage.setItem('studio-research','on'); localStorage.setItem('studio-cloud-auto','off')""")
     page.goto(BASE)
     page.click("#profile-skip")
     page.set_default_timeout(6500)

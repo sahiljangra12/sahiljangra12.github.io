@@ -113,9 +113,28 @@ const Report = (() => {
         if (bars.length) visuals.push({ kind: "table", title, cap, head: ["Group", "Value"], rows: bars.slice(0, 30).map(b => [(b.querySelector(".name") || {}).textContent || "", (b.querySelector(".val") || {}).textContent || ""]), num: [false, true] });
       }
       const sqlQ = typeof SQL !== "undefined" && SQL.looksLike(q) ? (() => { try { return SQL.clean(q); } catch (e) { return q.replace(/^\s*sql\s*:\s*/i, ""); } })() : null;
-      out.push({ q, sql: sqlQ, a: t.a || "", how: t.how, steps: t.steps || [], code: t.code || [], note: [...ai.querySelectorAll(".ainote")].map(n => n.textContent.trim()).filter(Boolean).pop() || "", visuals });
+      out.push({ q, sql: sqlQ, a: tidy(t.a || ""), how: t.how, steps: t.steps || [], code: t.code || [], note: [...ai.querySelectorAll(".ainote")].map(n => n.textContent.trim()).filter(Boolean).pop() || "", visuals });
     }
+    /* a report holds findings, not the conversation: small talk, questions that were not answered, answers with no figure,
+       table or chart, and an earlier ask of a question that was asked again start unticked. The panel can tick them back. */
+    out.forEach((t, i) => { t.title = heading(t); t.skip = !useful(t) || out.slice(i + 1).some(u => u.q.trim().toLowerCase() === t.q.trim().toLowerCase() && useful(u)); });
     return out;
+  }
+  const tidy = a => a.replace(/\n*_Read "[^_]*as you taught me\._\s*$/, "").replace(/\n*_These are the document's own sentences[^_]*_\s*$/, "").trim();
+  function useful(t) {
+    if (t.sql || t.visuals.length) return true;
+    if (!t.how || t.how === "none" || t.how === "instant" || t.how === "general") return false;                     // not answered, or an everyday answer that is not about the file
+    const a = t.a;
+    if (/^(hi|hello|hey|thanks|thank you|ok|okay|great|nice|cool|bye|good (morning|afternoon|evening))\b[\s!.]*$/i.test(t.q.trim())) return false;
+    if (/needs an AI model|couldn.t (calculate|work|verify|answer)|can.t work this one out|could not (answer|find)|No passage|Try asking|Analysis paused|is unavailable right now/i.test(a)) return false;
+    return /\d/.test(a) && a.length >= 40;                                                                          // says something measurable
+  }
+  /* a section title that reads as a finding: the chart's or table's own title, else the question without its "show me" */
+  function heading(t) {
+    const v = t.visuals.find(x => x.title && x.title.length > 3);
+    if (v) return v.title;
+    const q = t.q.trim().replace(/^(please\s+)?(can|could|would) you\s+/i, "").replace(/^(please\s+)?(show|give|tell|plot|draw|chart|graph|list|find|get|calculate|compute)( me| us)?\s+(the\s+|a\s+|an\s+)?/i, "").replace(/^(what|which|who) (is|are|was|were) (the\s+)?/i, "").replace(/[?.!\s]+$/, "");
+    return q ? q[0].toUpperCase() + q.slice(1) : t.q;
   }
 
   function defaults() {
@@ -127,7 +146,7 @@ const Report = (() => {
   function autoAbstract(list) {
     const name = T.name, qs = list.filter(t => !t.skip);
     return `This report examines ${name}, a table of ${T.n.toLocaleString("en-US")} rows and ${T.cols.length} columns. ` +
-      (qs.length ? `Section 1 describes the data and its quality; Section 2 reports the answers to ${qs.length === 1 ? "one question" : qs.length + " questions"} asked of it${qs.length <= 3 ? ": " + qs.map(t => `“${t.q.replace(/[?.!\s]+$/, "")}”`).join("; ") : ""}. ` : "It describes the data and its quality. ") +
+      (qs.length ? `Section 1 describes the data and its quality; Section 2 reports ${qs.length === 1 ? "one finding" : qs.length + " findings"}${qs.length <= 3 ? ": " + qs.map(t => (t.title || t.q).replace(/[?.!\s]+$/, "")).join("; ") : ""}. ` : "It describes the data and its quality. ") +
       "Every figure was computed on the reader's device with Data AI Studio; the appendix shows how.";
   }
 
@@ -166,7 +185,7 @@ const Report = (() => {
     if (chosen.length) {
       s += `= Findings <sec-findings>\n`;
       chosen.forEach((t, k) => {
-        s += t.sql ? `== Query ${k + 1}: ${esc(sqlTitle(t.sql))} <q${k + 1}>\n\`\`\`sql\n${t.sql}\n\`\`\`\n${markdown(t.a.replace(/open \*\*Explore → SQL\*\*[^.]*\./, ""), m)}\n` : `== ${inline(t.q, m)} <q${k + 1}>\n${markdown(t.a, m)}\n`;
+        s += t.sql ? `== Query ${k + 1}: ${esc(sqlTitle(t.sql))} <q${k + 1}>\n\`\`\`sql\n${t.sql}\n\`\`\`\n${markdown(t.a.replace(/open \*\*Explore → SQL\*\*[^.]*\./, ""), m)}\n` : `== ${inline(t.title || t.q, m)} <q${k + 1}>\n${markdown(t.a, m)}\n`;
         t.visuals.forEach(v => {
           n++;
           if (v.kind === "chart") {
@@ -178,7 +197,7 @@ const Report = (() => {
             s += `\n#figure(kind: table, caption: [${inline(v.title || "Result", m)}${v.cap ? ". " + inline(v.cap, m) : ""}],\n  btable(align-cols: (${v.num.map(x => (x ? "right" : "left")).join(", ")},), size: ${wide ? "7.6pt" : "8.8pt"},\n    header: (${v.head.map(cell).join(", ")},),\n    rows: (${v.rows.map(r => "(" + v.head.map((_, j) => cell(r[j] || "")).join(", ") + ",)").join(",\n      ")},))) <tab-${n}>\n\n`;
           }
         });
-        if (t.note) s += `#text(size: 8.6pt, fill: luma(110))[_${esc(t.note)}_]\n\n`;
+        if (t.note && !/^Read straight from|Nothing left this device|no AI/i.test(t.note)) s += `#text(size: 8.6pt, fill: luma(110))[_${esc(t.note)}_]\n\n`;      // how it was read is in the appendix, once
       });
     }
     if (o.methods && chosen.length) {
@@ -190,7 +209,7 @@ const Report = (() => {
       if (byStudy.length) s += ` The analyses in ${list(byStudy)} were computed by Data AI Studio's local analysis; their models, checks and validation are described with them.\n\n`; else if (byReader.length) s += "";
       chosen.forEach((t, k) => {
         const steps = t.steps.filter(x => x && x.name && x.name !== "remember"); if (!steps.length) return;
-        s += t.sql ? `== Query ${k + 1} (@q${k + 1})\n` : `== ${inline(t.q, m)} (@q${k + 1})\n`;
+        s += t.sql ? `== Query ${k + 1} (@q${k + 1})\n` : `== ${inline(t.title || t.q, m)} (@q${k + 1})\n`;
         steps.forEach(x => {
           if (x.name === "run_sql") s += "SQL, run with DuckDB:\n```sql\n" + (() => { try { return SQL.clean(x.args && x.args.sql); } catch (e) { return String((x.args && x.args.sql) || "").trim(); } })() + "\n```\n";
           else if (x.name === "run_python") s += "Python (pandas, statsmodels), run with Pyodide:\n```python\n" + String((x.args && x.args.code) || "").trim() + "\n```\n";
@@ -242,7 +261,7 @@ const Report = (() => {
     ["title", "subtitle", "authors", "affiliation", "date", "keywords", "paper"].forEach(n => { f.elements[n].value = opts[n] || ""; });
     f.elements.abstract.value = opts.abstract; f.elements.data.checked = opts.data; f.elements.methods.checked = opts.methods;
     const qs = ui.querySelector(".rp-qs"); qs.replaceChildren();
-    if (list.length) { qs.append(el("p", "rp-hint", "2 Findings: the questions to include")); list.forEach((t, i) => { const l = el("label", "rp-tick"), c = el("input"); c.type = "checkbox"; c.checked = !t.skip; c.dataset.q = i; l.append(c, document.createTextNode(" " + (t.q.length > 80 ? t.q.slice(0, 79) + "…" : t.q))); qs.append(l); }); }
+    if (list.length) { qs.append(el("p", "rp-hint", "2 Findings to include (small talk and unanswered questions start unticked)")); list.forEach((t, i) => { const l = el("label", "rp-tick"), c = el("input"); c.type = "checkbox"; c.checked = !t.skip; c.dataset.q = i; l.append(c, document.createTextNode(" " + (t.q.length > 80 ? t.q.slice(0, 79) + "…" : t.q))); qs.append(l); }); }
     else qs.append(el("p", "rp-hint", "Ask questions in the chat and they appear here as sections, with their charts and tables."));
   }
   function schedule(ms = 450) { clearTimeout(timer); seq++; const st = ui && ui.querySelector(".rp-status"); if (st) { st.classList.remove("bad"); st.textContent = "Typesetting…"; } timer = setTimeout(render, ms); }

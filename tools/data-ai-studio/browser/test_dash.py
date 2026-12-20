@@ -73,6 +73,23 @@ with sync_playwright() as pw:
     p.reload(); p.set_input_files("#file", F); p.wait_for_function("() => T && T.name === 'orders.csv'", timeout=30000)
     p.click("#v-explore"); p.click('#ptabs button[data-t="pane-dash"]'); p.wait_for_function("() => Dash.cards().length > 0")
     got = p.evaluate("() => Dash.cards().map(c => c.type)"); check("the dashboard is remembered for this table", got == types, (got, p.evaluate("() => Object.keys(localStorage).filter(k => k.startsWith('studio-dash'))")))
+    # ---- chart options: date grouping, top N, side-by-side series, colour, value labels
+    cols = p.evaluate("() => T.cols.map(c => [c.name, c.kind])"); D = next(n for n, k in cols if k == "date"); N = [n for n, k in cols if k == "num"][-1]; C = [n for n, k in cols if k == "cat"]
+    q = p.evaluate("async ([D, N]) => (await Dash.data({ type: 'bar', x: D, y: N, agg: 'sum', unit: 'quarter' })).groups.length", [D, N])
+    m = p.evaluate("async ([D, N]) => (await Dash.data({ type: 'bar', x: D, y: N, agg: 'sum', unit: 'month' })).groups.length", [D, N])
+    check("dates can be grouped by quarter or month", q == 4 and m == 12, (q, m))
+    top = p.evaluate("async ([C, N]) => (await Dash.data({ type: 'bar', x: C, y: N, agg: 'sum', top: 2 })).groups.map(g => g.x)", [C[0], N])
+    check("Top 2 keeps the two largest groups, with no Other bar", len(top) == 2 and "Other" not in top, top)
+    p.evaluate("([C, C2, N, D]) => { Dash.clear(); Dash.add({ type: 'bar', x: C, y: N, agg: 'sum', color: C2, stack: 'group' }); Dash.add({ type: 'bar', x: C, y: N, agg: 'mean', hue: 3, labels: true, sort: 'asc' }); Dash.add({ type: 'area', x: D, y: N, agg: 'sum', color: C2, stack: 'percent' }); }", [C[0], C[1], N, D])
+    p.wait_for_function("() => document.querySelectorAll('#db-grid .db-card svg.marks').length === 3", timeout=20000)
+    info = p.evaluate("""() => { const cards = [...document.querySelectorAll('#db-grid .db-card')], s3 = getComputedStyle(document.documentElement).getPropertyValue('--s3').trim().toLowerCase();
+      const fills = c => [...c.querySelectorAll('.mark-rect path, .mark-area path')].map(x => (x.getAttribute('fill') || '').toLowerCase());
+      return { titles: cards.map(c => c.getAttribute('aria-label')), legend: cards[0].querySelectorAll('.role-legend-symbol path').length, hue: fills(cards[1]).every(f => f === s3) && fills(cards[1]).length > 0, labels: cards[1].querySelectorAll('.mark-text.role-mark text').length, pct: cards[2].textContent.includes('100%') }; }""")
+    check("series sit side by side with a colour legend, and titles are in plain words", info["legend"] == 2 and info["titles"][0].startswith("Total ") and info["titles"][1].startswith("Average "), info)
+    check("a chosen colour and value labels are drawn; an area chart can show shares of 100%", info["hue"] and info["labels"] >= 3 and info["pct"], info)
+    p.locator("#db-grid .db-card").nth(1).locator("button[title*='Edit'], button[aria-label*='Edit']").first.click(); p.wait_for_selector("#db-builder[open]")
+    check("the builder opens with the card's options", p.input_value("#db-hue") == "3" and p.is_checked("#db-labels") and p.input_value("#db-sort") == "asc" and p.locator("#db-more").get_attribute("open") is not None)
+    p.click("#db-cancel")
     check("no page errors", not errs, errs[:3])
     b.close()
 import sys; print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

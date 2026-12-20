@@ -13,7 +13,7 @@ const VL = (() => {
   let palette = null;                                                  // set while drawing for print (report.js): fixed light colours and the report's font
   const css = n => (palette && n in palette ? palette[n] : getComputedStyle(document.documentElement).getPropertyValue(n).trim());
   const PRINT = { "--body": "New Computer Modern", "--ink": "#111114", "--ink2": "#3d3d44", "--ink3": "#5c5c64", "--grid": "#e4e4e8", "--line": "#dcdce0", "--line2": "#a9a9b0", "--bg": "#ffffff",
-    "--s1": "#2f6fdd", "--s2": "#d9822b", "--s3": "#24a36b", "--s4": "#d64545", "--s5": "#7d5ce0", "--s6": "#1d9bbf", "--s7": "#c4589a", "--s8": "#6b7280" };
+    "--s1": "#2a78d6", "--s2": "#eb6834", "--s3": "#1baf7a", "--s4": "#eda100", "--s5": "#e87ba4", "--s6": "#008300", "--s7": "#6250d6", "--s8": "#e34948" };      // the page's light palette
 
   function theme() {
     const font = (css("--body") || "Inter, system-ui, sans-serif").replace(/"/g, "'"), ink = css("--ink"), ink2 = css("--ink2"), ink3 = css("--ink3"), grid = css("--grid") || css("--line"), line2 = css("--line2");
@@ -40,7 +40,7 @@ const VL = (() => {
     const names = [...new Set(rows.map(r => r.s))], multi = names.length > 1, xType = o.x === "date" ? "temporal" : "quantitative";
     const ys = rows.map(r => r.y), zero = o.zero !== false && Math.min(...ys) >= 0, H = Math.round(Math.max(240, Math.min(400, w * 0.46)));
     const xAxis = o.x === "date" ? { title: null, format: "%b %Y", labelOverlap: "greedy", tickCount: w < 520 ? 4 : 8 } : { title: null, format: o.x === "year" ? "d" : "~s", tickCount: w < 520 ? 4 : 8 };
-    const x = { field: "x", type: xType, axis: xAxis, scale: { nice: false, padding: 10 } }, y = { field: "y", type: "quantitative", title: null, scale: { zero }, axis: { labelExpr: NUM, tickCount: 5 } };
+    const x = { field: "x", type: xType, axis: xAxis, scale: { nice: false, padding: 10 } }, y = { field: "y", type: "quantitative", title: o.yLabel || null, scale: { zero }, axis: { labelExpr: NUM, tickCount: 5 } };
     const color = multi ? { field: "s", type: "nominal", title: null, scale: { domain: names }, legend: names.length <= 10 ? {} : null } : { value: css("--s1") };
     const xTip = o.x === "date" ? { field: "x", type: "temporal", title: o.xLabel || "Date", format: "%b %d, %Y" } : { field: "x", type: "quantitative", title: o.xLabel || "x", format: o.x === "year" ? "d" : ",.6~r" };
     const layers = [
@@ -70,7 +70,7 @@ const VL = (() => {
     const x = { field: "a", type: "quantitative", title: o.xLabel || null, scale: { domain: [xs.lo, xs.hi], nice: false, zero: false }, axis: { labelExpr: NUM, tickCount: w < 520 ? 4 : 8 } };
     const layers = [{ mark: { type: "bar", cornerRadiusTopLeft: 3, cornerRadiusTopRight: 3, binSpacing: 2 },
       params: [{ name: "hover", select: { type: "point", on: "pointerover", clear: "pointerout" } }],
-      encoding: { x, x2: { field: "b" }, y: { field: "c", type: "quantitative", title: null, scale: { zero: true }, axis: { tickCount: 4, labelExpr: NUM } }, y2: { datum: 0 },
+      encoding: { x, x2: { field: "b" }, y: { field: "c", type: "quantitative", title: "Rows", scale: { zero: true }, axis: { tickCount: 4, labelExpr: NUM } }, y2: { datum: 0 },
         opacity: { condition: { param: "hover", empty: false, value: 1 }, value: 0.85 },
         tooltip: [{ field: "a", title: "From", format: ",.6~r" }, { field: "b", title: "To", format: ",.6~r" }, { field: "c", title: "Rows", format: "," }] } }];
     const marks = (o.marks || []).filter(k => isFinite(k.at));
@@ -100,14 +100,22 @@ const VL = (() => {
 
   function barsSpec(o, w) {
     const R = (o.rows || []).filter(r => isFinite(r.value)); if (!R.length || R.some(r => r.href)) return null;           // links in bars: keep the charts.js list
-    const rows = R.map((r, i) => ({ i, label: r.label + (r.sub ? ` · ${r.sub}` : ""), value: r.value, mark: !!r.mark })), neg = rows.some(r => r.value < 0);
-    const y = { field: "label", type: "nominal", sort: { field: "i" }, title: null, axis: { labelLimit: Math.max(90, Math.min(240, w * 0.34)), labelPadding: 10 } };
-    const x = { field: "value", type: "quantitative", title: null, scale: { zero: true, nice: true }, axis: { labelExpr: NUM, tickCount: w < 520 ? 3 : 5, grid: true } };
+    const rows = R.map((r, i) => ({ i, label: r.label, sub: r.sub || "", s: r.s || "", value: r.value, mark: !!r.mark })), neg = rows.some(r => r.value < 0);
+    const names = o.series && o.series.length ? o.series : null, order = [...new Set(rows.map(r => r.label))];
+    const y = { field: "label", type: "nominal", sort: names ? order : { field: "i" }, title: null, axis: { labelLimit: Math.max(90, Math.min(240, w * 0.34)), labelPadding: 10 } };
+    const x = { field: "value", type: "quantitative", title: o.xLabel || null, scale: { zero: true, nice: true }, axis: { labelExpr: NUM, tickCount: w < 520 ? 3 : 5, grid: true } };
+    const tip = [{ field: "label", title: o.label || " " }, ...(names ? [{ field: "s", title: o.sLabel || "Series" }] : []), { field: "value", title: o.xLabel || o.unit || "Value", format: ",.6~r" }, ...(rows.some(r => r.sub) ? [{ field: "sub", title: "From" }] : [])];
+    const hover = [{ name: "hover", select: { type: "point", on: "pointerover", clear: "pointerout" } }], dim = { condition: { param: "hover", empty: false, value: 1 }, value: 0.9 };
+    if (names) {                                                        // two groupings: one bar per series inside each group, coloured by series, named in a legend
+      const off = { field: "s", type: "nominal", sort: names, scale: { paddingInner: 0.12 } }, color = { field: "s", type: "nominal", title: null, scale: { domain: names }, legend: { symbolType: "square", symbolSize: 110, symbolStrokeWidth: 0 } };
+      return { data: { values: rows }, height: { step: Math.max(30, names.length * (w < 520 ? 13 : 15) + 14), for: "position" }, layer: [
+        { mark: { type: "bar", cornerRadiusEnd: 2 }, params: hover, encoding: { y, yOffset: off, x, color, opacity: dim, tooltip: tip } },
+        ...(order.length * names.length <= 24 ? [{ mark: { type: "text", align: "left", dx: 4, fontSize: 11, fontWeight: 500, color: css("--ink2") }, encoding: { y, yOffset: off, x, text: { field: "value", type: "quantitative", format: ",.3~r" } } }] : [])
+      ] };
+    }
     const color = { condition: [{ test: "datum.mark", value: css("--s4") }, { test: "datum.value < 0", value: css("--s2") }], value: css("--s1") };
     return { data: { values: rows }, height: { step: rows.length > 20 ? 22 : 30 }, layer: [
-      { mark: { type: "bar", cornerRadiusEnd: 3, height: { band: 0.68 } }, params: [{ name: "hover", select: { type: "point", on: "pointerover", clear: "pointerout" } }],
-        encoding: { y, x, color, opacity: { condition: { param: "hover", empty: false, value: 1 }, value: 0.88 },
-          tooltip: [{ field: "label", title: o.label || " " }, { field: "value", title: o.unit || "Value", format: ",.6~r" }] } },
+      { mark: { type: "bar", cornerRadiusEnd: 3, height: { band: 0.68 } }, params: hover, encoding: { y, x, color, opacity: dim, tooltip: tip } },
       { mark: { type: "text", align: "left", dx: 6, fontSize: 12.5, fontWeight: 600, color: css("--ink") }, encoding: { y, x, text: { field: "value", type: "quantitative", format: ",.4~r" }, ...(neg ? { opacity: { condition: { test: "datum.value < 0", value: 0 }, value: 1 } } : {}) } }
     ] };
   }

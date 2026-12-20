@@ -40,10 +40,22 @@ with sync_playwright() as pw:
     after = p.locator("#fc-thread .msg.ai").last.inner_text()
     check("once taught, the question is asked again and answered with the column", f'"{WORD}" as {num}' in after and "as you taught me" in after, after[-200:])
     check("the question bubble still shows the person's own words", WORD in p.locator("#fc-thread .msg.user").last.inner_text())
-    nums = lambda s: [x for x in __import__("re").findall(r"\d[\d,]*\.?\d*", s)]
+    nums = lambda s: [x for x in __import__("re").findall(r"\d+\.\d+", s.split("Save")[-1])]          # the figures in the written answer
     check("the taught answer has the same figures as naming the column", set(nums(plain)) <= set(nums(after)) and len(nums(plain)) > 1, f"{nums(plain)[:6]} / {nums(after)[:6]}")
     check("a taught word is not applied when the column is already named", p.evaluate(f"Learn.rewrite('{WORD} and {num}', T).used.length") == 0)
     check("plural and capitals are read too", p.evaluate(f"Learn.rewrite('Total Zorbs', T).q") == f"Total {num}")
+    # doing what was asked: amounts are totalled, two groupings are both used, "month by month" is by month
+    import csv as _csv; R = list(_csv.DictReader(open(CSV))); east = sum(float(r["revenue"]) for r in R if r["region"] == "East")
+    t = ask(p, "revenue by region")
+    check("an amount with no 'average' is totalled", "Total revenue by region" in t and f"{round(east):,}" in t, t[-200:])
+    t = ask(p, "average unit_price by region")
+    check("a price is averaged, not totalled", "Average unit_price by region" in t, t[-160:])
+    t = ask(p, "revenue by category and channel"); p.wait_for_selector("#fc-thread .msg.ai:last-child .role-legend-symbol", timeout=20000)
+    check("two groupings are both used, with a colour legend", "by category and channel" in t and p.locator("#fc-thread .msg.ai").last.locator(".role-legend-symbol path").count() == 2, t[-200:])
+    t = ask(p, "Show revenue month by month")
+    check("'month by month' is charted by month, as a total, with its axis named", "Total revenue by month" in t, t[:120])
+    p.wait_for_selector("#fc-thread .msg.ai:last-child .role-axis-title", timeout=20000)
+    check("the value axis carries a title", "Total revenue" in p.locator("#fc-thread .msg.ai").last.locator(".role-axis-title").first.text_content())
     # a guess by meaning, with the on-device search model
     g = p.evaluate("Learn.guess('average income by region', T)")
     check("an everyday word is matched to a column by meaning", g and g["phrase"] == "income" and g["column"] == "revenue", str(g))

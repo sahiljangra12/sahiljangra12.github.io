@@ -61,15 +61,17 @@ with sync_playwright() as pw:
     t = text_of(pdf(p))
     check("report: title, abstract and the column table", "Analysis of shops.csv" in t and "Abstract" in t and "Table 1." in t and "160 rows" in t, t[:300])
     p.click(".rp-x")
-    for q in ["How has sales changed over date?", "Average sales by region", "sql: SELECT region, count(*) AS n, round(avg(sales), 2) AS mean_sales FROM data GROUP BY 1 ORDER BY 1"]: fask(p, q)
+    for q in ["How has sales changed over date?", "Average sales by region", "sql: SELECT region, count(*) AS n, round(avg(sales), 2) AS mean_sales FROM data GROUP BY 1 ORDER BY 1", "hello there"]: fask(p, q)
     p.wait_for_timeout(1200)
     p.click("#fc-save"); p.locator("#fc-savemenu button:has(b:text-is('Report'))").click(); st = ready(p)
+    ticks = p.evaluate("[...document.querySelectorAll('.rp-qs input')].map(i => i.checked)")
+    check("report: findings are ticked, small talk is not", ticks == [True, True, True, False], str(ticks))
     check("report: the preview shows every page", p.locator(".rp-pages canvas").count() >= 2 and "pages" in st, st)
     shot(p, "report-panel.png")
     raw = pdf(p); t = text_of(raw)
     check("PDF: a real PDF", raw.startswith(b"%PDF"))
     check("PDF: each question is a numbered section, with numbered figures and tables",
-          "2.1 How has sales changed over date?" in t and "2.2 Average sales by region" in t and "Query 3: region, n and mean_sales" in t and "Figure 1." in t and "Figure 2." in t and "Table 2." in t, t[:1500])
+          "2.1 Total sales by month" in t and "hello there" not in t.lower() and "2.2 Average sales by region" in t and "Query 3: region, n and mean_sales" in t and "Figure 1." in t and "Figure 2." in t and "Table 2." in t, t[:1500])
     check("PDF: the appendix shows the SQL and names the software", "Methods and reproducibility" in t and "GROUP BY 1" in t and "DuckDB" in t)
     check("PDF: the figures in it match the answers", "North" in t and "mean_sales" in t)
     # ---- editing
@@ -77,7 +79,7 @@ with sync_playwright() as pw:
     p.wait_for_timeout(600); ready(p); t = text_of(pdf(p))
     check("editing: title, authors and affiliation appear", "Regional sales, 2024" in t and "Sahil, A. Researcher" in t and "Johns Hopkins University" in t, t[:300])
     p.locator(".rp-qs input").nth(1).uncheck(); p.wait_for_timeout(600); ready(p); t = text_of(pdf(p))
-    check("sections: an unticked question is left out", "Average sales by region" not in t and "How has sales changed" in t)
+    check("sections: an unticked question is left out", "2.2 Average sales by region" not in t and "Total sales by month" in t)
     p.locator(".rp-qs input").nth(1).check(); p.select_option(".rp-form select[name=paper]", "a4"); p.wait_for_timeout(600); ready(p)
     # ---- the .typ download stands alone
     with p.expect_download() as dl: p.click(".rp-typ")

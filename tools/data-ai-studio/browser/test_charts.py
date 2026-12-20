@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     svg = kinds["line"].locator(".vl svg"); svg.scroll_into_view_if_needed(); bb = svg.bounding_box()
     p.mouse.move(bb["x"] + bb["width"] * 0.5, bb["y"] + bb["height"] * 0.5); p.wait_for_timeout(300)
     tip = p.evaluate("(() => { const t = document.querySelector('#vg-tooltip-element'); return t && t.classList.contains('visible') ? t.innerText : '' })()")
-    check("hover: a readout with the date and the value", "Date" in tip and "sales" in tip, tip)
+    check("hover: a readout with the date and the value", "date" in tip.lower() and "sales" in tip, tip)
     # saving, bar charts included
     for name in ["bars", "line"]:
         a = kinds[name]

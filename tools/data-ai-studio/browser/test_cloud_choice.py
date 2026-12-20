@@ -1,6 +1,6 @@
-"""When a question about a table needs an AI model and none is on: the studio offers cloud AI in the answer itself
-(this time, or always when needed), sends only column summaries, and with "always" picks cloud AI by itself after the
-built-in reader cannot answer. Questions the reader can answer never go to the cloud. Run by run.sh (the site on 8766)."""
+"""When a question about a table needs an AI model, the studio picks cloud AI by itself after the built-in reader cannot
+answer, sending only column summaries and saying so. With the setting turned off under Privacy & help, nothing is sent and
+the answer offers cloud AI as a choice (this time, or always). Questions the reader can answer never go to the cloud. Run by run.sh (the site on 8766)."""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -29,25 +29,25 @@ with sync_playwright() as pw:
     p.set_input_files("#file", {"name": "shops.csv", "mimeType": "text/csv", "buffer": CSV})
     p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg').length === 1", timeout=30000)
     a = fask(p, "What should a manager take away from this data?")
-    check("needs AI: the answer offers cloud AI right there, nothing sent yet", a.locator(".cloudask button").count() == 2 and not calls and "Enable Cloud help" not in a.inner_text(), a.inner_text()[:300])
-    n = p.locator("#fc-thread .msg.ai").count(); a.locator(".cloudask button.primary").click(); wait_new(p, n)
-    check("this time: the question is answered by cloud AI", "a cloud answer" in last(p).inner_text() and len(calls) >= 1, last(p).inner_text()[:200])
+    check("by default: an open question goes to cloud AI by itself, with no permission box", "a cloud answer" in a.inner_text() and a.locator(".cloudask").count() == 0 and len(calls) >= 1, a.inner_text()[:300])
     sent = json.dumps(calls[0])
     check("only summaries are sent, never the rows", "row-private" not in sent and "units" in sent, sent[:300])
-    a = fask(p, "Write a short story about this data")
-    check("'this time' is not remembered: the choice is offered again", a.locator(".cloudask button").count() == 2)
-    n = p.locator("#fc-thread .msg.ai").count(); k = len(calls); a.locator(".cloudask button", has_text="Always").click(); wait_new(p, n)
-    check("always: answered, and the choice is kept", "a cloud answer" in last(p).inner_text() and p.evaluate("localStorage.getItem('studio-cloud-auto')") == "on" and len(calls) > k)
-    k = len(calls); a = fask(p, "What story does this data tell?")
-    check("always: the next open question goes to cloud AI by itself", "a cloud answer" in a.inner_text() and a.locator(".cloudask").count() == 0 and len(calls) > k, a.inner_text()[:200])
+    check("the answer says who answered and what was sent", any(w in a.inner_text().lower() for w in ("cloud", "claude", "summar")), a.inner_text()[-260:])
     k = len(calls); a = fask(p, "What is the average sales by region?")
     check("questions the reader can answer never go to the cloud", len(calls) == k and "North" in a.inner_text() and "cloud answer" not in a.inner_text(), a.inner_text()[:200])
-    p.reload(); p.wait_for_timeout(500)
     if not p.locator("#privacy-open").is_visible(): p.click("#side-open")
     p.click("#privacy-open")
-    check("the setting is shown under Privacy & help, and can be turned off", p.is_checked("#cloud-auto"))
+    check("the setting is shown under Privacy & help, on by default", p.is_checked("#cloud-auto"))
     p.uncheck("#cloud-auto"); p.keyboard.press("Escape")
-    check("turned off", p.evaluate("localStorage.getItem('studio-cloud-auto')") == "off")
+    check("it can be turned off", p.evaluate("localStorage.getItem('studio-cloud-auto')") == "off")
+    if p.locator("#side-close").is_visible(): p.click("#side-close")
+    k = len(calls); a = fask(p, "Write a short story about this data")
+    check("turned off: nothing is sent, and the answer offers cloud AI as a choice", a.locator(".cloudask button").count() == 2 and len(calls) == k, a.inner_text()[:200])
+    n = p.locator("#fc-thread .msg.ai").count(); a.locator(".cloudask button.primary").click(); wait_new(p, n)
+    check("this time: answered by cloud AI, and the setting stays off", "a cloud answer" in last(p).inner_text() and len(calls) > k and p.evaluate("localStorage.getItem('studio-cloud-auto')") == "off", last(p).inner_text()[:200])
+    a = fask(p, "What story does this data tell?")
+    n = p.locator("#fc-thread .msg.ai").count(); k = len(calls); a.locator(".cloudask button", has_text="Always").click(); wait_new(p, n)
+    check("always: answered, and the choice is kept", "a cloud answer" in last(p).inner_text() and p.evaluate("localStorage.getItem('studio-cloud-auto')") == "on" and len(calls) > k)
     check("no page errors", not errs, errs[:3])
     c.close(); b.close()
 print(f"{sum(res)} of {len(res)} passed")

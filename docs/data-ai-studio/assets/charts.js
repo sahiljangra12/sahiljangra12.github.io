@@ -77,6 +77,7 @@ const Charts = (() => {
 
   /* ---- ranked horizontal bars.  o: { rows:[{label, value, sub, href, mark}], fmt, unit } ---- */
   function bars(host, o) {
+    if (o.series && o.series.length) o = { ...o, rows: o.rows.map(r => ({ ...r, label: `${r.label} · ${r.s}`, sub: "" })) };     // two groupings, as one list
     const fmt = o.fmt || short, vals = o.rows.map(r => r.value), hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), span = hi - lo || 1;
     const box = el("div", "bars"); box.setAttribute("role", "list");
     o.rows.forEach(r => {
