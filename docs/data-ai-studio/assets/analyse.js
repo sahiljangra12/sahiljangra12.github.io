@@ -113,6 +113,13 @@ function proseLike(raw) {
 async function open(file, opt = {}) {
   const chat = typeof FileChat !== "undefined" ? FileChat : null;
   if (chat && !opt.table && !opt.sheet && chat.isImage(file) && !(await geoTiff(file))) return chat.openImage(file);              // a photo, screenshot or scan: the AI looks at it
+  // Short CV lines with commas can look like a ragged CSV. Require section
+  // headings on separate lines to preserve genuine delimited text tables.
+  if(chat && !opt.table && !opt.sheet && /\.(txt|text)$/i.test(file.name||"") && file.slice){
+    const start=await file.slice(0,16384).text();
+    const headings=start.match(/^[ \t]*(?:education|(?:work |professional |research )?experience|(?:technical )?skills|projects|certifications|qualifications)[: \t]*\r?$/gim)||[];
+    if(headings.length>=2)return chat.openDocument(file);
+  }
   const tableFirst = typeof Formats !== "undefined" && Formats.tableFirst(file.name || "");             // HTML, SQL, YAML: a table if one is in it, else read as a document
   /* a script (.py, .ipynb, .R, .do) while a table is open: run it on that table in the code console, instead of only reading it */
   if (!opt.table && !opt.sheet && T && T.cols && /\.(py|ipynb|r|do|ado)$/i.test(file.name || "") && typeof Code !== "undefined" && Code.openFile && file.text) {

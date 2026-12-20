@@ -1,0 +1,311 @@
+// File-scoped context. Persist plain plans in the existing chat log, never row arrays.
+const StudioContext = (() => {
+  const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const months='january february march april may june july august september october november december'.split(' ');
+  const year=c=>c.kind==='num' && (c.p.yearLike || /^(year|yr)$/.test(norm(c.name)));
+  const numeric=c=>c.kind==='num'&&!year(c);
+  const word=(s,k)=>k && (' '+s+' ').includes(' '+k+' ');
+  const names=cols=>cols.map(c=>c.name).slice(0,10).join(', ');
+  const timeCols=t=>t.cols.filter(c=>c.kind==='date'||year(c));
+  function describe(t){
+    const fields=t.cols.map(c=>norm(c.name+' '+(c.desc||''))).join(' ');
+    const entity=t.cols.find(c=>/^(country( name| code)?|economy|nation|state|district|city|region|location)$/.test(norm(c.name)));
+    const times=timeCols(t).filter(c=>c.p.n);
+    const measures=t.cols.filter(c=>numeric(c)&&!c.p.idLike&&!word(norm(c.name),'id'));
+    const domain=/\b(gdp|gni|population|life expectancy|poverty|literacy|infant mortality)\b/.test(fields)&&entity?'development indicators':
+      /\b(revenue|sales|unit price|order id|profit)\b/.test(fields)?'sales or transactions':
+      /\b(temperature|rainfall|precipitation|humidity|pm25)\b/.test(fields)?'environmental measurements':
+      /\b(patient|diagnosis|admission|clinical)\b/.test(fields)?'health records':'tabular observations';
+    const lines=['Likely subject: '+domain+'.'];
+    const units=t.cols.map(c=>[c.name,String(c.name+' '+(c.desc||'')+' '+(c.label||'')).match(/(?:\b(?:usd|eur|inr|kg|km|mg|percent|pct|celsius|fahrenheit)\b|%)/i)?.[0]]).filter(x=>x[1]);
+    if(units.length)lines.push('Unit clues: '+units.slice(0,6).map(([n,u])=>n+' ('+u+')').join(', ')+'.');
+    if(entity)lines.push(entity.name+' has '+entity.p.unique+' distinct values.');
+    if(entity && times.length===1 && t.n<=250000){
+      const time=times[0],pairs=new Set();let complete=0;
+      for(let i=0;i<t.n;i++){
+        const a=entity.v[i],b=time.v[i];
+        if(a==null||Number.isNaN(a)||!Number.isFinite(b))continue;
+        pairs.add(JSON.stringify([a,b]));complete++;
+      }
+      if(complete)lines.push((pairs.size===t.n?'Possible row key: ':'Repeated or incomplete key: ')+entity.name+' × '+time.name+' ('+pairs.size+' unique pairs in '+complete+' complete rows).');
+    }
+    for(const c of times.slice(0,3)){
+      const fmt=v=>c.kind==='date'?new Date(v).toISOString().slice(0,10):v;
+      lines.push(c.name+' spans '+fmt(c.p.min)+' to '+fmt(c.p.max)+'.');
+    }
+    if(measures.length)lines.push('Candidate measures: '+measures.slice(0,8).map(c=>c.name+(c.desc?' ('+String(c.desc).slice(0,90)+')':'')).join(', ')+'.');
+    const missing=t.cols.filter(c=>c.missing);
+    if(missing.length)lines.push('Missing values in '+names(missing)+'.');
+    return lines.join(' ');
+  }
+  const stats={mean:'Average',sum:'Total',median:'Median',min:'Minimum',max:'Maximum',count:'Count',sd:'Standard deviation'};
+  const terms={'standard deviation':'sd',average:'mean',mean:'mean',total:'sum',sum:'sum',median:'median',minimum:'min',maximum:'max',min:'min',max:'max','how many':'count',count:'count'};
+  const clarify=(text,plan)=>({text,plan,clarify:true});
+  const key=t=>JSON.stringify(t.cols.map(c=>[c.name,c.kind]));
+  function prior(t,log){
+    const turn=log.at(-1);
+    return turn?.context?.schema===key(t)?turn.context.plan:null;
+  }
+  // Parse only when every constraint can be accounted for. Unknown words never
+  // turn a filtered request into an unfiltered total.
+  function resolve(t,query,log){
+    const q=norm(query), old=prior(t,log);
+    if(old && /^(?:now )?(?:show |make |draw |create )?(?:me )?(?:a |the )?(?:bar )?(?:chart|plot|graph|visualize|visualise)(?: it| this| that| the results?)?$/.test(q))
+      return old.group?{plan:old}:clarify('Which column should I group by for the chart?',old);
+    if(old && /^(?:which (?:one|group|region|country) (?:is|was|has) (?:the )?(highest|lowest|largest|smallest)|show (?:the )?(highest|lowest))$/.test(q))
+      return old.group?{plan:old,rank:/lowest|smallest/.test(q)?'low':'high'}:clarify('Which grouping should I compare?',old);
+    if(old && /^(?:explain (?:that|this|it|the result)|what does (?:that|this|it) mean|how did you (?:calculate|get) (?:it|that|this)|show (?:the )?calculation)$/.test(q)){
+      const meaning={mean:'sum of valid values divided by their count',sum:'sum of valid values',count:'count of matching, complete rows',sd:'sample standard deviation using n − 1',median:'middle of the sorted values, averaging the middle pair for an even count',min:'smallest valid value',max:'largest valid value'};
+      return {plan:old,explanation:'I used the '+meaning[old.stat]+(old.group?' separately for each '+old.group:'')+' after applying the listed filters. This describes the observed data and cannot establish a cause.'};
+    }
+    if(/^(?:what (?:is|does) (?:this |the )?(?:file|dataset|data|table)(?: about| contain| represent| show| tell me)?|what does (?:each|one|a) row represent|what is the context(?: of this (?:data|dataset))?|describe (?:this|the) (?:dataset|table|file)|what kind of data is this)$/.test(q))
+      return {text:t.n+' rows and '+t.cols.length+' columns. '+describe(t)+'\n\nSubject and row key are inferred. Units need a label or a data dictionary to confirm.'};
+    if(/^(?:select|with|describe table)\b|\b(chart|plot|graph|correlation|regress\w*|predict\w*|forecast|anova|distribution|histogram|boxplot|outlier\w*|explain|why|visuali[sz]e|model|audit|summari[sz]e|significant|definition)\b/.test(q))return null;
+    const follow=!!old && (/^(now|and|for|in|what about|how about|same|but|instead|also|then|ok|just|only|by|exclude|excluding|without|overall|change|switch|use|make it|remove|clear|filter|do that|repeat)\b|\binstead$/.test(q) || months.includes(q) || /^\d{4}$/.test(q) || Object.hasOwn(terms,q)
+      || t.cols.some(c=>c.p.top?.some(([v])=>norm(v)===q)));
+    const symbols=Object.keys(terms).filter(k=>word(q,k));
+    const guarded=/\b(where|only|excluding|except|between|above|below|greater|less|under|over|before|after|from|during|for|in|when|with|if|without|among)\b/.test(q)||/[<>=]/.test(query);
+    if(!old&&/^(?:now|only|same|what about|how about)\b/.test(q)&&!symbols.length&&/\b(?:only|same|in|for|by)\b/.test(q))return clarify('Which measure and statistic should I use for this file? Available numbers include '+names(t.cols.filter(numeric))+'.');
+    const implicit=!follow&&!symbols.length&&/\b(by|per|for each)\b/.test(q)&&t.cols.find(c=>numeric(c)&&q.startsWith(norm(c.name)+' '));
+    if(!follow&&!symbols.length&&!implicit)return null;
+    if(follow&&/^(?:now )?(?:what about |how about )?(?:the )?(?:average|total|mean|sum|median|max|min|maximum|minimum|standard deviation)(?: instead)?$/.test(q)&&symbols.length===1)
+      return old.measure ? {plan:{...old,stat:terms[symbols[0]]}} : clarify('Which measure should I use?',old);
+    if(!follow&&/\b(unique|distinct|top|bottom|trend|monthly|daily|weekly|yearly|month by month)\b/.test(q)&&!/\b(only|where|for|in)\b/.test(q))return null;
+    if(/^(?:what|how) (?:is|do|does) (?:a |an |the )?(?:mean|average|median|standard deviation) (?:differ|in statistics|calculated|work|used)/.test(q))return null;
+    if(!follow&&/^(what is (a |an |the )?|define )(mean|average|median|standard deviation)( of (a |the )?(sample|population|distribution))?$/.test(q))return null;
+    if(symbols.length>1)return guarded||follow?clarify('Please specify a single statistic for this filter.',old):null;
+    const stat=implicit?(/^(revenue|sales|units|quantity|profit|amount|cost|income|count|visits|orders|population)$/.test(norm(implicit.name))?'sum':'mean'):(symbols.length?terms[symbols[0]]:old?.stat);
+    if(!stat)return null;
+    const plan={stat,measure:follow?old.measure:null,group:follow?old.group:null,filters:follow?old.filters.slice():[]};
+    const ask=s=>clarify(s,old);
+    let rest=' '+q+' ';
+    function take(k){if(!word(rest,k))return false;rest=rest.replace(' '+k+' ',' ');return true;}
+    if(symbols.length)take(symbols[0]);
+    if(follow&&take('all regions'))plan.filters=plan.filters.filter(f=>norm(f.column)!=='region');
+    if(follow&&take('all countries'))plan.filters=plan.filters.filter(f=>!/^country( name)?$/.test(norm(f.column)));
+    if(follow&&take('all categories'))plan.filters=plan.filters.filter(f=>norm(f.column)!=='category');
+    if(/\b(clear|remove|reset) (all )?filters?\b|\ball (rows|data)\b/.test(q)){
+      plan.filters=[];rest=rest.replace(/\b(?:(?:clear|remove|reset) (?:all )?filters?|all (?:data|rows))\b/,' ');
+    }
+    if(take('overall')||take('no grouping'))plan.group=null;
+    const by=/\b(?:by|per|for each|grouped by) (.+)/.exec(rest);
+    const sorted=t.cols.slice().sort((a,b)=>b.name.length-a.name.length);
+    const aliases=c=>[norm(c.name),norm(c.desc),norm(c.label)].filter(x=>x && x.length<100);
+    if(by){
+      const gs=sorted.filter(c=>aliases(c).some(n=>by[1].startsWith(n+' ')));
+      if(!gs.length&&/^(day|month|year|quarter|week) /.test(by[1])&&!follow&&!guarded)return null;
+      if(gs.length!==1)return ask('Which column should I group by? Options include '+names(t.cols)+'.');
+      plan.group=gs[0].name;
+      rest=rest.replace(/\b(?:grouped by|by|per|for each) /,' ');
+      take(aliases(gs[0]).find(n=>by[1].startsWith(n+' ')));
+    }
+    const explicit=sorted.filter(c=>numeric(c)&&aliases(c).some(k=>word(rest,k)));
+    if(explicit.length>1&&!/[<>]|\b(above|below|greater|less)\b/.test(query))return guarded||follow?ask('Which numeric column should I use? '+names(explicit)+'.'):null;
+    const measure=explicit.sort((a,b)=>rest.indexOf(' '+aliases(a).find(k=>word(rest,k))+' ')-rest.indexOf(' '+aliases(b).find(k=>word(rest,k))+' '))[0];
+    if(measure){
+      plan.measure=measure.name;
+      take(aliases(measure).find(k=>word(rest,k)));
+    }else if(stat==='count')plan.measure=null;
+    if(guarded&&/\b(?:or|not|excluding all)\b/.test(rest))return ask('Please specify one value per column. I have not applied this filter.');
+    if(!plan.measure&&stat!=='count'){
+      const possible=t.cols.filter(c=>numeric(c)&&!c.p.idLike);
+      if(possible.length===1&&(follow||guarded))plan.measure=possible[0].name;
+      else return follow||guarded?ask('Which measure should I use? '+names(possible)+'.'):null;
+    }
+    function set(c,op,v){
+      plan.filters=plan.filters.filter(f=>!(f.column===c.name && (op==='month'||op==='year'?f.op===op:!['month','year'].includes(f.op))));
+      plan.filters.push({column:c.name,op,value:v});
+    }
+    const monthCols=t.cols.filter(c=>c.kind==='date'||/^(month|month name|month number)$/.test(norm(c.name)));
+    const time=timeCols(t);
+    if(take('all months'))plan.filters=plan.filters.filter(f=>f.op!=='month');
+    if(take('all years'))plan.filters=plan.filters.filter(f=>f.op!=='year');
+    const mon=months.filter(m=>word(rest,m)||word(rest,m.slice(0,3)));
+    if(mon.length>1||/\b(?:between|from|before|after|except|excluding|without)\b/.test(q)&&mon.length)return ask('Please choose one month, or specify a date range using Explore.');
+    if(mon.length){
+      const choices=monthCols.filter(c=>word(rest,norm(c.name)));
+      const date=choices.length===1?choices[0]:monthCols.length===1?monthCols[0]:null;
+      if(!date)return ask('Which date or month column should I use? '+names(monthCols));
+      take(norm(date.name));take(mon[0])||take(mon[0].slice(0,3));set(date,'month',months.indexOf(mon[0])+1);
+    }
+    const threshold=/(?:^|\s)(>=|<=|>|<|above|below|greater than|less than|at least|at most|under|over)\s*(-?\d+(?:\.\d+)?)(?=\s|[?!.]?$)/i.exec(query);
+    if(threshold){
+      const other=explicit.filter(c=>c!==measure);
+      const c=other.length===1?other[0]:t.cols.find(c=>c.name===plan.measure);
+      if(!c||other.length>1)return ask('Which numeric column should I filter?');
+      const op=threshold[1].toLowerCase();
+      take(norm(c.name));take(norm(threshold[0]));
+      set(c,({'above':'>','below':'<','greater than':'>','less than':'<','at least':'>=','at most':'<=','under':'<','over':'>'})[op]||op,+threshold[2]);
+    }
+    if(/\b(from|before|after|between|except|excluding|without)\b/.test(rest)&&/\b(?:19|20)\d\d\b/.test(rest))return ask('Please specify a single year for this calculation.');
+    const yr=rest.match(/\b(?:1[5-9]|20|21)\d\d\b/g);
+    if(yr){
+      const choices=time.filter(c=>word(rest,norm(c.name)));
+      const c=choices.length===1?choices[0]:time.length===1?time[0]:null;
+      if(!c||yr.length!==1)return ask('Which time column and single year should I use? '+names(time));
+      take(norm(c.name));take(yr[0]);set(c,'year',+yr[0]);
+    }
+    // Match observed values, not substrings of names. Ambiguous values need a column.
+    const hits=new Map();
+    for(const c of sorted.filter(c=>['cat','text'].includes(c.kind))){
+      const add=v=>{
+        const k=norm(v);if(!k||!word(rest,k)||/^(the|in|for|a|and|by|only|now|is|of|to|it|what|show|me|all)$/.test(k))return;
+        if(!hits.has(k))hits.set(k,[]);
+        const candidates=hits.get(k);
+        if(!candidates.some(h=>h.c===c&&h.v===v))candidates.push({c,v});
+      };
+      for(const [v] of c.p.top||[])add(v);
+      if(c.p.unique>40 && c.p.unique<=5000)for(const v of new Set(c.v))add(v);
+    }
+    const seen=new Set();
+    for(const k of [...hits.keys()].sort((a,b)=>b.length-a.length)){
+      if(!word(rest,k))continue;
+      const values=hits.get(k), specific=values.filter(h=>word(rest,norm(h.c.name)));
+      const match=specific.length?specific:values;
+      if(match.length!==1||seen.has(match[0].c))return ask('Please specify one value and column for “'+k+'”.');
+      const {c,v}=match[0];seen.add(c);take(k);take(norm(c.name));
+      const exclude=take('excluding')||take('except')||take('without');
+      set(c,exclude?'!=':'=',v);
+    }
+    const extra=rest.replace(/\b(what is|what s|what about|how about|give me|show me|do that|make it|change|switch|use|now|and|only|instead|also|then|same|just|ok|please|the|of|for|in|to|during|where|is|equals|equal|filter|rows?|records?|overall|calculate|compute|find|show|give|me|group|by|but|repeat)\b/g,' ').trim();
+    if(extra)return follow||guarded||plan.filters.length?ask('I could not verify “'+extra+'” as a condition. Please give the column and exact value. I have not applied this change.'):null;
+    if(!follow&&!plan.filters.length&&!guarded&&stat==='count'&&!measure&&!by)return null;
+    if(plan.filters.length===0 && guarded && /\b(only|excluding|except|between|above|below|greater|less|under|over|before|after|where|if|without|during)\b/.test(q) && !/\b(?:clear|remove|reset|all)\b/.test(q))return ask('Please specify the column and value for the filter.');
+    return {plan};
+  }
+  function execute(t,plan,statOf,rank){
+    const get=k=>t.cols.find(c=>c.name===k);
+    const m=get(plan.measure),g=get(plan.group);
+    const filters=plan.filters.map(f=>({...f,c:get(f.column)}));
+    if((plan.measure&&!m)||(plan.group&&!g)||filters.some(f=>!f.c))return clarify('The file schema changed. Please restate the question.');
+    const valid=v=>v!=null&&v!==''&&!Number.isNaN(v);
+    function accept(f,i){
+      const x=f.c.v[i],v=f.value;
+      if(!valid(x))return false;
+      switch(f.op){
+        case 'month':return (f.c.kind==='date'?new Date(x).getUTCMonth()+1:Number(x)||months.findIndex(s=>[s,s.slice(0,3)].includes(norm(x)))+1)===v;
+        case 'year':return (f.c.kind==='date'?new Date(x).getUTCFullYear():x)===v;
+        case '=':return x===v;
+        case '!=':return x!==v;
+        case '>':return x>v;
+        case '<':return x<v;
+        case '>=':return x>=v;
+        case '<=':return x<=v;
+        default:return false;
+      }
+    }
+    const groups=new Map();let matched=0,used=0;
+    for(let i=0;i<t.n;i++){
+      if(!filters.every(f=>accept(f,i)))continue;
+      matched++;
+      const x=m?m.v[i]:1, k=g?g.v[i]:'';
+      if(!valid(x)||(g&&!valid(k)))continue;
+      if(!groups.has(k))groups.set(k,[]);
+      groups.get(k).push(x);used++;
+    }
+    const label=stats[plan.stat]+' '+(m?.name||'rows')+(g?' by '+g.name:'')+filters.map(f=>' · '+f.column+' '+(f.op==='month'?months[f.value-1]:f.op+' '+f.value)).join('');
+    const result=[...groups].map(([k,v])=>[g?.kind==='date'?new Date(k).toISOString().slice(0,10):k,plan.stat==='sd'&&v.length<2?null:statOf(plan.stat,v),v.length]);
+    result.sort((a,b)=>a[1]===null?1:b[1]===null?-1:(rank==='low'?1:-1)*(a[1]-b[1]));
+    if(rank&&result.length&&Number.isFinite(result[0][1])){
+      const best=result[0][1],winners=result.filter(r=>r[1]===best);
+      return {plan,text:'**'+label+'**\n\n'+(rank==='low'?'Lowest':'Highest')+': '+winners.slice(0,20).map(r=>String(r[0])).join(', ')+' — '+String(+best.toPrecision(10))+(winners.length>20?' (first 20 tied groups)':'')+'.'};
+    }
+    const lines=result.slice(0,40).map(([k,v,n])=>(g?String(k)+' — ':'')+(Number.isFinite(v)?String(+v.toPrecision(10)):'undefined')+' (n = '+n+')');
+    if(!lines.length)lines.push(matched?'No complete values for this calculation.':'No matching rows.');
+    if(result.length>40)lines.push('Showing the first 40 of '+result.length+' groups.');
+    const bars=g&&result.length>1?result.filter(row=>Number.isFinite(row[1])).slice(0,15).map(([k,v,n])=>({label:String(k),value:v,sub:n+' rows'})):null;
+    return {plan,bars,label,text:'**'+label+'**\n\n'+lines.join('\n\n')+'\n\n'+matched+' of '+t.n+' rows matched. '+(matched-used)+' excluded for missing values.'};
+  }
+  const headings={
+    education:/^(education|academic background|qualifications|academic qualifications|educational background)$/,
+    experience:/^((professional|work|research|employment|relevant) )?(experience|history|employment)$/,
+    skills:/^((technical|core|professional) )?(skills|competencies|technologies)$/,
+    projects:/^(research |selected |academic )?projects?$/,
+    methods:/^(methods?|methodology|materials and methods|research methods|approach)$/,
+    results:/^(results?|findings|key findings|results and discussion)$/,
+    summary:/^(abstract|summary|profile|professional summary|objective)$/,
+    conclusion:/^(conclusions?|discussion|limitations|recommendations)$/,
+    other:/^(references|awards|publications|certifications|languages|interests|contact|introduction|background|acknowledgments)$/
+  };
+  const documents=new WeakMap();
+  function indexDoc(d){
+    if(documents.has(d))return documents.get(d);
+    const sections=[],header=[];
+    let active=null;
+    d.pages.forEach((page,i)=>{
+      for(const raw of page.split(/\r?\n/)){
+        const line=raw.trim().replace(/^#+\s*/, '');if(!line)continue;
+        const head=norm(line.split(':')[0]).replace(/^\d+(?: \d+)* /,'');
+        const tag=Object.keys(headings).find(k=>headings[k].test(head));
+        if(tag){
+          active={tag,page:i+1,lines:[]};sections.push(active);
+          if(line.includes(':')&&line.split(':').slice(1).join(':').trim())active.lines.push({page:i+1,line:line.slice(line.indexOf(':')+1).trim()});
+        }else if(active)active.lines.push({page:i+1,line});
+        else if(header.length<20&&i===0)header.push(line);
+      }
+    });
+    const info={sections,header};documents.set(d,info);return info;
+  }
+  function documentAnswer(d,query,log,kind){
+    const q=norm(query),{sections,header}=indexDoc(d);
+    if(/\b(?:email|e mail|phone|telephone|linkedin|website)\b/.test(q))return null;
+    const resume=kind==='resume'||/\b(resume|résumé|cv|curriculum vitae)\b/.test(norm(d.name+' '+query))||
+      sections.filter(s=>['education','skills','experience'].includes(s.tag)).length>=2;
+    if(resume && /\b(?:name|whose (?:cv|resume|résumé)|who is (?:the )?(?:candidate|applicant))\b/.test(q)&&
+      !/\b(?:school|company|university|project|employer|organization|college|manager|file|institution|course|degree|professor)\b/.test(q)){
+      const candidates=[];
+      for(const source of header){
+        const labeled=/^(?:full |candidate |applicant )?name\s*[:–-]/i.test(source);
+        const name=source.replace(/^(?:full |candidate |applicant )?name\s*[:–-]\s*/i,'').split(/\s*[|•·]\s*|\s+[-–—]\s+|\s+(?=\S+@|\+?\d{3})/)[0].trim();
+        if(!/^[\p{L}\p{M}][\p{L}\p{M}.'’–-]*(?:\s+[\p{L}\p{M}][\p{L}\p{M}.'’–-]*){0,5}$/u.test(name)||
+          /\b(cv|resume|curriculum|vitae|analyst|engineer|scientist|developer|student|university|college|email|phone|linkedin|contact|portfolio|researcher|intern|assistant|address|page|confidential|profile|data science)\b/i.test(name)||/résumé/i.test(name))continue;
+        if(labeled){candidates.splice(0,candidates.length,name);break;}
+        if(!candidates.includes(name))candidates.push(name);
+      }
+      if(candidates.length===1)return {text:'The likely candidate name is **'+candidates[0]+'**.\n\nSource: '+d.label+' 1, résumé header — “'+candidates[0]+'”.',topic:'candidate'};
+      return {text:candidates.length?'I found multiple possible names in the header on '+d.label+' 1: '+candidates.slice(0,4).join(', ')+'. Which one is the candidate?':'I could not verify the candidate’s name in the extracted header. Please check the first page.'};
+    }
+    const last=log.at(-1)?.context?.topic;
+    const tags=Object.keys(headings).filter(k=>k!=='other'&&word(q,k));
+    if(/\b(study|studied|degree|university|college|school|graduate|graduated)\b/.test(q))tags.push('education');
+    if(/\b(worked|employers?|jobs?)\b/.test(q))tags.push('experience');
+    if(/\b(method|methodology)\b/.test(q))tags.push('methods');
+    if(/\b(findings|result)\b/.test(q))tags.push('results');
+    const topics=[...new Set(tags)];
+    if(/^(?:what is this (?:file|document) about|what kind of document is this|what is this document)$/.test(q)&&sections.length)
+      return {text:'This looks like '+(resume?'a résumé':kind==='paper'?'a research paper':'a structured document')+'. Sections found: '+[...new Set(sections.filter(s=>s.tag!=='other').map(s=>s.tag+' ('+d.label+' '+s.page+')'))].join(', ')+'.'};
+    if(topics.length>1||/\b(compare|why|evaluate|critique|calculate|write|improve|recommend|summari[sz]e|rewrite)\b/.test(q))return null;
+    const topic=topics[0]||(/^(?:when|where|which year|what year|tell me more|show evidence|source|what about the dates|and the dates|what about dates|more details)\b/.test(q)?last:null);
+    if(!topic||topic==='candidate')return null;
+    const matches=sections.filter(s=>s.tag===topic).flatMap(s=>s.lines);
+    const dated=/\b(when|dates?|year)\b/.test(q);
+    const selected=dated?matches.filter(r=>/\b(?:19|20)\d\d\b/.test(r.line)):matches;
+    if(!selected.length)return matches.length?{topic,text:'I could not confirm a year in the '+topic+' section.'}:null;
+    const excerpts=selected.slice(0,10).map(r=>'“'+r.line.slice(0,350)+(r.line.length>350?'…':'')+'” ('+d.label+' '+r.page+')');
+    return {topic,text:'**'+topic[0].toUpperCase()+topic.slice(1)+'** — from the file\n\n'+excerpts.join('\n\n')+(selected.length>10?'\n\nShowing the first 10 matching lines.':'')};
+  }
+  function documentCheck(d,text){
+    const source=d.pages.join(' ').replace(/\s+/g,' ').toLowerCase();
+    for(const match of text.matchAll(/(?:page|part|slide)\s+(\d+)\b/ig)){
+      if(+match[1]<1||+match[1]>d.pages.length)return false;
+    }
+    for(const match of text.matchAll(/[“"]([^"”\n]{16,500})[”"]/g)){
+      if(!source.includes(match[1].replace(/\s+/g,' ').trim().toLowerCase()))return false;
+    }
+    return true;
+  }
+  function validateCall(t,name,a){
+    const known=k=>t.cols.some(c=>c.name===k);
+    if(!a||typeof a!=='object'||Array.isArray(a))return 'Expected an object.';
+    if(name==='describe_columns'&&a.columns&&(!Array.isArray(a.columns)||!a.columns.every(known)))return 'Unknown column.';
+    if(name==='aggregate'){
+      if(!['sum','mean','median','min','max','count','distinct','sd'].includes(a.stat||'count'))return 'Unknown statistic.';
+      if((a.measure||a.stat&&a.stat!=='count')&&!known(a.measure)||a.group_by&&!known(a.group_by))return 'Unknown measure or group.';
+      if(a.time_bucket&&!['day','week','month','quarter','year'].includes(a.time_bucket))return 'Invalid time bucket.';
+    }
+    if(a.where&&(!Array.isArray(a.where)||a.where.some(f=>!f||!known(f.column)||!['=','!=','>','<','>=','<=','in','contains'].includes(f.op||'=')||f.value==null)))return 'Invalid filter.';
+    return '';
+  }
+  return {describe,resolve,execute,documentAnswer,documentCheck,indexDoc,validateCall,key,prior};
+})();
+if(typeof module!=='undefined')module.exports=StudioContext;

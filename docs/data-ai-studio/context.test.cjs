@@ -1,0 +1,72 @@
+// node context.test.cjs • no network or credentials
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const C=require('./assets/context.js');
+const stats=require('./assets/stats.js');
+const col=(name,kind,v)=>({name,kind,v,p:{n:v.length,unique:new Set(v).size,top:kind==='cat'?[...new Set(v)].map(k=>[k,2]):[],min:Math.min(...v),max:Math.max(...v)}});
+const t={n:5,cols:[
+  col('country','cat',['India','India','US','US','India']),
+  col('date','date',['2025-01-01','2025-02-01','2025-01-10','2026-01-10','2026-01-30'].map(Date.parse)),
+  col('GDP','num',[100,200,300,400,NaN])
+]};
+function session(){
+  const log=[];
+  return (q,table=t)=>{
+    const ctx=C.resolve(table,q,log);
+    if(!ctx)return null;
+    const r=ctx.text?ctx:C.execute(table,ctx.plan,(s,a)=>s==='count'?a.length:stats[s](a));
+    log.push(JSON.parse(JSON.stringify({context:{plan:r.plan,schema:C.key(table)}})));
+    return r.text;
+  };
+}
+test('domain, row grain, coverage',()=>{
+  const s=C.describe(t);
+  for(const pattern of [/development indicators/,/country × date/,/2025-01-01/,/2026-01-30/])assert.match(s,pattern);
+});
+test('grouping and a sequence of filters',()=>{
+  const ask=session();
+  assert.match(ask('average GDP by country'),/India — 150/);
+  assert.match(ask('now only January'),/US — 350/);
+  assert.match(ask('now 2025'),/US — 300/);
+  assert.match(ask('What about India?'),/India — 100/);
+  assert.match(ask('February'),/India — 200/);
+  assert.match(ask('now the total instead'),/Total GDP/);
+  assert.match(ask('clear filters'),/US — 700/);
+});
+test('clarification never substitutes the global statistic',()=>{
+  const ask=session();ask('average GDP');
+  assert.match(ask('now for Atlantis'),/could not verify/);
+  assert.match(ask('in January'),/266.666/);
+  assert.match(ask('only in 2021'),/No matching/);
+});
+test('thresholds, missing values, ungrouped queries',()=>{
+  const ask=session();
+  assert.match(ask('average GDP above 250'),/350 \(n = 2\)/);
+  assert.match(ask('total GDP in January'),/800 \(n = 3\)/);
+  assert.match(ask('now only India'),/1 excluded/);
+});
+test('ambiguous dates, categories and new files',()=>{
+  const ask=session();ask('average GDP');
+  assert.match(ask('only January',{...t,cols:[...t.cols,{...t.cols[1],name:'end date'}]}),/Which/);
+  assert.match(session()('average GDP in India',{...t,cols:[...t.cols,{...t.cols[0],name:'office'}]}),/specify/);
+  assert.match(session()('now only January'),/Which measure/);
+});
+test('name layout and cited education follow-up',()=>{
+  for(const name of ['SAHIL','Sahil','Ana María López','Jean-Luc Moreau']){
+    const doc={pages:[name+'\nEducation\nUniversity of Somewhere 2025','Skills\nPython'],label:'page',name:'resume.txt'};
+    const answer=q=>C.documentAnswer(doc,q,[{context:{topic:'education'}}],'resume');
+    assert.ok(answer('What is the name on the resume?').text.includes('**'+name+'**'));
+    assert.match(answer('When?').text,/2025/);
+    assert.match(answer('Skills?').text,/page 2/);
+    assert.equal(C.documentCheck(doc,'See page 99'),false);
+    assert.equal(C.documentCheck(doc,'“This is an invented quotation”'),false);
+  }
+});
+test('cloud plan column and filter validation',()=>{
+  assert.ok(C.validateCall(t,'aggregate',{measure:'absent',stat:'sum'}));
+  assert.ok(C.validateCall(t,'aggregate',{measure:'GDP',stat:'sum',where:[{column:'missing',value:1}]}));
+  assert.equal(C.validateCall(t,'aggregate',{measure:'GDP',stat:'mean',group_by:'country'}),'');
+});
+test('leave SQL and unrelated questions to existing handlers',()=>{
+  for(const q of ['what is a bayes rule','SELECT AVG(GDP) FROM data','plot average GDP by country'])assert.equal(session()(q),null);
+});
