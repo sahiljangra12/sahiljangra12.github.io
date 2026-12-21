@@ -1123,7 +1123,8 @@ const FileChat = (() => {
     const notes = Notes.all(); if (notes.length && DATA_AI_URL) file.memory = notes;      // the published studio keeps memory notes on the device
     try { const d = new Date(); file.now = `${d.toLocaleString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`; } catch (e) { /* the date alone is still known */ }
     const lean = () => JSON.stringify({ messages, brief: file.brief || "" }).length;
-    const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) }], stop = AI.stop = new AbortController();
+    const modeNote = typeof StudioMode !== "undefined" && StudioMode.note() ? "\n\n[Answer style: " + StudioMode.note() + "]" : "";   // the mode shapes the words, never the numbers
+    const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) + modeNote }], stop = AI.stop = new AbortController();
     const ROUNDS = S.kind==="document" ? 3 : S.deep ? 14 : 7;
     for (let round = 0; round < ROUNDS; round++) {
       if (stop.signal.aborted) throw stopped();
@@ -1637,7 +1638,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       say("Thinking on this device.");
       const prompt = "You are Data AI Studio by Sahil Lab. Answer in the user's language. " +
         (S.deep ? "Explain with a worked example." : "Be concise and clear.") +
-        " You have no live access or tools. Say when unsure. Do not invent sources or current facts.";
+        " You have no live access or tools. Say when unsure. Do not invent sources or current facts." + (typeof StudioMode !== "undefined" && StudioMode.note() ? " " + StudioMode.note() : "");
       const notes = Notes.all().join("\n").slice(0,500);
       const messages = [{role:"system",content:prompt+(notes?"\nUser preferences:\n"+notes:"")},
         ...S.memory.slice(-4).map(m=>({role:m.role,content:m.content.slice(0,600)})),{role:"user",content:question}];

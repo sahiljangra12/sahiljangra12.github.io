@@ -55,7 +55,20 @@ const Chats = (() => {
     closeOnPhone();
     FileChat.restore(chat);
   }
+  const TAGC = { xls: "#3ccf8e", xlsx: "#3ccf8e", csv: "#3ccf8e", tsv: "#3ccf8e", dta: "#a98bff", sav: "#a98bff", rds: "#a98bff", pdf: "#f0aa46", docx: "#6ea8fe", doc: "#6ea8fe" };
+  function pickup() {                                                          // home: the two most recent files, each with its last question
+    const wrap = $("#pickup-wrap"), box = $("#pickup"); if (!wrap || !box) return;
+    const seen = new Set(), recent = !keep.checked ? [] : items.filter(c => c.kind !== "none" && c.name && !seen.has(c.name) && seen.add(c.name)).slice(0, 2);
+    box.textContent = ""; wrap.hidden = !recent.length;
+    for (const c of recent) {
+      const ext = (c.name.split(".").pop() || "").toLowerCase().slice(0, 4), b = el("button", "pk"), tag = el("i", "tag"), text = el("span"), name = el("b"), q = el("small");
+      b.type = "button"; tag.textContent = (ext.slice(0, 3) || "file").toUpperCase(); tag.style.fontStyle = "normal"; if (TAGC[ext]) tag.style.setProperty("--tagc", TAGC[ext]);
+      name.textContent = c.name; q.textContent = c.title && c.title !== c.name ? c.title : "Open this file again";
+      text.append(name, q); b.append(tag, text); b.onclick = () => reopen(c.id); box.append(b);
+    }
+  }
   function draw() {
+    pickup();
     const resume = $("#resume-chat"), latest = items[0];
     resume.hidden = !keep.checked || !latest;
     if (!resume.hidden) {

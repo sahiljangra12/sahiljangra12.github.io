@@ -110,6 +110,32 @@
   .studio:not(.has-file) #fc-attach { padding:0 8px }
   .studio:not(.has-file) #pick { gap:4px; font-size:12.5px }
 }
+/* phones: the whole tool row must fit inside the box (the send button was cut off and "Data AI" sat over Research) */
+@media (max-width:465px) {
+  .studio:not(.has-file) #pick { font-size:0; gap:0 }
+  .studio:not(.has-file) #pick svg { display:block; width:19px; height:19px }
+  .studio:not(.has-file) #fc-attach { min-width:40px; padding:0; justify-content:center }
+  .studio:not(.has-file) .ctools { gap:4px }
+  .studio:not(.has-file) #paste-btn { min-width:40px; padding:0; justify-content:center }
+  .studio:not(.has-file) #paste-btn svg { display:block }
+  .studio:not(.has-file) #paste-btn b { display:none }
+  .studio:not(.has-file) .cright { gap:2px; flex:none }
+  .studio:not(.has-file) .cleft { flex:0 1 auto; min-width:0 }
+  .studio:not(.has-file) .composer .brainpill select { width:80px; max-width:80px; padding:0 18px 0 7px; background-position:right 5px center; font-size:13px }
+  .studio:not(.has-file) .composer .mic, .studio:not(.has-file) .send { width:36px; height:36px }
+}
+@media (min-width:466px) and (max-width:600px) {
+  .studio:not(.has-file) .composer .brainpill select { max-width:84px; padding-right:22px }
+}
+@media (max-width:380px) {
+  .studio:not(.has-file) .composer .brainpill select { width:72px; max-width:72px; padding:0 15px 0 4px; font-size:12.5px; background-position:right 3px center }
+  .studio:not(.has-file) .composer .mic { width:30px }
+  .studio:not(.has-file) .cleft { gap:2px }
+}
+@media (max-width:340px) {
+  .studio:not(.has-file) .ctools { flex-wrap:wrap; row-gap:8px }
+  .studio:not(.has-file) .cright { margin-left:auto }
+}
 @media (max-width:359px) {
   .sbar:has(#viewtabs[hidden]) .brand>span:not(.dmark) { display:inline }
   .sbar:has(#viewtabs[hidden]) .byline { display:none }

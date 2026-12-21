@@ -26,8 +26,8 @@ with sync_playwright() as pw:
     assert not page.is_visible("#profile") and "Mira" not in page.inner_text(".greet")
     # Home keeps examples available without filling the opening screen.
     # Home: one line saying any format is taken, three questions to try, and no sample-data link.
-    assert page.locator("#try-sample").count() == 0 and "any format" in page.inner_text("#any-format")
-    assert page.locator("#quick .askchip:visible").count() == 3
+    assert page.locator("#try-sample").count() == 0 and "all analysed here" in page.inner_text("#quick-line")
+    assert page.locator("#mode-cards .modecard:visible").count() == 4
     d0 = page.get_attribute(".studio-signature svg path", "d"); page.wait_for_timeout(400)
     assert page.get_attribute(".studio-signature svg path", "d") != d0, "the waves behind the logo should move"
     page.click("#analysis-settings")
@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     page.wait_for_function("Chats.list().length > 0")
     page.click("#side-open")
     page.click("#side-new")
-    page.click("#resume-chat")
+    page.click("#pickup .pk")
     page.wait_for_function("FileChat.S.log.length === 1 && !FileChat.S.busy")
     assert "table.csv" in page.inner_text("#fc-file")
     page.click("#side-open")

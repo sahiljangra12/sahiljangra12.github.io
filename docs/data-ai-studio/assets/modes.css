@@ -1,0 +1,74 @@
+/* Modes (Student, Researcher, Professional, Business): the cards on the home screen, the chip in the top bar and
+   beside the question box, and the "pick up where you left off" cards. Loaded before glass.css. */
+.modechip { display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:0 13px; border-radius:999px; border:1px solid var(--line2); background:var(--glass,none); color:var(--ink); font:500 13px/1 var(--body); cursor:pointer; white-space:nowrap; box-shadow:var(--glass-hi,none) }
+.modechip::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--s1) }
+.modechip:hover { background:var(--glass-2,var(--wash)) }
+.modechip:focus-visible, .modecard:focus-visible, .pk:focus-visible { outline:2px solid var(--ink2); outline-offset:2px }
+.modechip.inline { border-color:transparent; background:none; box-shadow:none; color:var(--ink2); padding:0 9px }
+.modechip.inline::before { display:none }
+.modechip.inline span { color:var(--ink); }
+.modechip.inline::after { content:" · Model: Auto"; white-space:pre; color:var(--ink2) }
+.studio:not(.has-file) .modechip.inline::after { content:none }
+.modechip.inline i { font-style:normal }
+.homehead { margin:0 0 9px; font:500 13px/1.3 var(--body); color:var(--ink3); text-align:left }
+#modes, #pickup-wrap { width:100%; margin:0 0 18px }
+#mode-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+.modecard { display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-height:44px; padding:13px 14px; border-radius:16px; border:1px solid var(--glass-line,var(--line2)); background:var(--glass,var(--panel)); box-shadow:var(--glass-hi,none); color:var(--ink); text-align:left; font:inherit; cursor:pointer; transition:background .15s,border-color .15s }
+.modecard:hover { background:var(--glass-2,var(--wash)) }
+.modecard b { font:600 14.5px/1.2 var(--body) }
+.modecard small { font:400 12.5px/1.45 var(--body); color:var(--ink2) }
+.modecard[aria-checked=true] { border-color:color-mix(in srgb,var(--s1) 75%,transparent); background:color-mix(in srgb,var(--s1) 14%,var(--glass,var(--panel))) }
+#pickup { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.pk { display:flex; align-items:center; gap:12px; min-width:0; min-height:44px; padding:11px 14px; border-radius:16px; border:1px solid var(--glass-line,var(--line2)); background:var(--glass,var(--panel)); box-shadow:var(--glass-hi,none); color:var(--ink); text-align:left; font:inherit; cursor:pointer }
+.pk:hover { background:var(--glass-2,var(--wash)) }
+.pk .tag { flex:none; min-width:34px; text-align:center; padding:5px 6px; border-radius:7px; font:600 10.5px/1 ui-monospace,"SF Mono",Menlo,monospace; letter-spacing:.02em; color:var(--tagc,var(--ink2)); background:color-mix(in srgb,var(--tagc,var(--ink2)) 16%,transparent) }
+.pk span { min-width:0; display:flex; flex-direction:column; gap:3px }
+.pk b, .pk small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pk b { font:600 14px/1.25 var(--body) }
+.pk small { font:400 12.5px/1.3 var(--body); color:var(--ink2) }
+#quick .start-links, #quick #resume-chat { display:none !important }
+.studio:not(.has-file) #quick { display:flex; flex-direction:column; gap:0; margin-bottom:6px }
+#proof-note { margin:8px auto 0; max-width:60ch; font-size:12px; line-height:1.45; color:var(--ink3); text-align:center }
+.has-file #modes, .has-file #pickup-wrap, .has-file #proof-note { display:none }
+.ns-brandline { flex:1 1 100%; margin:0; font-size:11.5px; line-height:1.5; color:var(--ink3) }
+/* the home screen sits at the bottom of the window, as in a chat app */
+@media (min-width:901px) { .studio:not(.has-file) { justify-content:flex-end } }
+@media (max-width:760px) {
+  #mode-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .modecard { padding:11px 12px; gap:5px }
+  .modecard small { font-size:12px }
+  #modes, #pickup-wrap { margin-bottom:14px }
+}
+@media (max-width:600px) {
+  .modechip.inline { display:none }          /* the top bar keeps the chip; the tool row has no room */
+  #pickup { grid-template-columns:minmax(0,1fr) }
+  .sbar .modechip { min-height:36px; padding:0 10px; font-size:12.5px }
+}
+@media (max-width:380px) { .sbar .modechip { padding:0 8px } .sbar .modechip::before { display:none } }
+.typing-mobile #modes, .typing-mobile #pickup-wrap, .typing-mobile #proof-note { display:none }
+/* home: the tool row is full, so the chip drops its "Mode:" prefix there and keeps the dot */
+.studio:not(.has-file) .modechip.inline i { display:none }
+.studio:not(.has-file) .modechip.inline::before { display:block }
+.studio:not(.has-file) .cright { flex:none }
+.studio:not(.has-file) .cleft { min-width:0 }
+/* Paste becomes an icon on the home screen, which makes room for the mode chip; a narrow box drops the chip (the top bar keeps it) */
+.studio:not(.has-file) #paste-btn b { display:none }
+.studio:not(.has-file) #paste-btn { min-width:40px; padding:0; justify-content:center }
+.askbar { container-type:inline-size }
+@container (max-width:790px) { .modechip.inline { display:none } }
+@media (max-width:350px) { .sbar .brand > span:not(.dmark) { display:none !important } }
+@media (max-width:760px) { #proof-note { display:none } }
+@media (max-width:600px) { .sbar .byline { display:none } }
+/* short windows: a smaller signature so the question box stays on screen */
+@media (min-width:901px) and (max-height:940px) { .studio:not(.has-file) .studio-signature { height:70px; margin-bottom:8px } .studio:not(.has-file) .studio-signature .dmark.big { width:44px; height:44px } .studio:not(.has-file) { padding-bottom:24px } }
+@media (min-width:901px) and (max-height:780px) { .studio:not(.has-file) .studio-signature { display:none } }
+#quick .homehead { margin:0 0 9px; padding:0; border:0; max-width:none }
+#proof-note { max-width:none }
+/* small phones: the cards keep icon and name only, so the question box stays on screen */
+@media (max-width:600px) and (max-height:760px) {
+  .modecard { flex-direction:row; align-items:center; gap:9px; min-height:44px; padding:0 12px }
+  .modecard small { display:none }
+  #modes, #pickup-wrap { margin-bottom:10px }
+}
+@media (max-width:340px) { .studio:not(.has-file) .studio-signature { display:none } }
+#quick #modes, #quick #pickup-wrap { padding:0; border:0; min-height:0 }
