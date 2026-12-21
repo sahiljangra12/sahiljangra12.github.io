@@ -1450,7 +1450,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
             reopen.disabled=true;
             try {
               const box=el("div"),again=await Analyst.run(savedTable,t.study,new AbortController().signal,box);
-              if(again.text!==t.a.split("\n\n**Cloud interpretation**\n")[0])throw Error();
+              if(again.text!==t.a.split("\n\n**Cloud interpretation**\n")[0].replace(/^\*\*Set up automatically:\*\*[^\n]*\n\n/,""))throw Error();
               reopen.replaceWith(box);
             }catch{reopen.textContent="Table or method changed. Run the analysis again."}
           };
