@@ -97,7 +97,7 @@ def page(slug, key, title, desc, body, math=False):
 <nav class="tabbar" aria-label="Quick sections">{tabs}<button id="more" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button></nav>
 <div class="sheet-bg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="All sections">{sheet}<button data-share>Share this page <span>↗</span></button></div>
-</body>
+<script src="https://sahiljangra12.github.io/assets/lab/lab-bar.js" defer></script></body>
 </html>
 '''
     d = os.path.join(OUT, slug); os.makedirs(d, exist_ok=True)
@@ -122,7 +122,7 @@ home = f'''
 <section class="dark band tight after-hero"><div class="wrap">
 <div class="stats flush">
 <div class="stat"><span class="tag live-t">Live</span><b data-v="week">…</b><span>Central Pacific, warmer than normal this week</span><small>NOAA WEEKLY NIÑO-3.4 · <span data-v="week-date">…</span></small></div>
-<div class="stat"><span class="tag live-t">Live</span><b data-v="oni">…</b><span>Three-month index, <span data-v="oni-rank">…</span> value since 1950</span><small>NOAA ONI · <span data-v="oni-season">…</span></small></div>
+<div class="stat"><span class="tag live-t">Live</span><b data-v="roni">…</b><span>NOAA&rsquo;s official three-month index (RONI), <span data-v="roni-rank">…</span> since 1950. On the older ONI: <span data-v="oni">…</span>, <span data-v="oni-rank">…</span></span><small>NOAA RONI · <span data-v="roni-season">…</span></small></div>
 <div class="stat"><span class="tag cited">Forecast</span><b>81%+</b><span>Odds it stays strong to very strong through January–March 2027</span><small>NOAA CPC · 10 DEC 2026</small></div>
 <div class="stat"><span class="tag cited">Early estimate</span><b>49 million</b><span>More people facing acute hunger by the end of 2027</span><small>FAO · WFP, VIA WMO</small></div>
 </div>
@@ -165,7 +165,7 @@ home = f'''
 
 <section class="band soft"><div class="wrap">
 <p class="kicker">How 2026 unfolded</p>
-<h2>From a neutral start to a record index.</h2>
+<h2>From a neutral start to a very strong event.</h2>
 <p class="lede">Each card shows what was reported at the time and what NOAA's three-month index stood at.</p>
 <div class="tl" tabindex="0" aria-label="Timeline of the 2026 El Niño">
 <article><time>January 2026</time><h3>A neutral start</h3><p>After a La Niña year, the tropical Pacific began 2026 near neutral.</p><p class="basis">{a('wmo_apr')}</p><p class="then">Index then: <span data-oni="DJF-2026">…</span></p></article>
