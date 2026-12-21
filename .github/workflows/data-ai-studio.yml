@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
-          pip install --quiet playwright reportlab python-docx python-pptx pillow pandas openpyxl numpy scipy gguf
+          pip install --quiet playwright reportlab python-docx python-pptx pillow pandas openpyxl numpy scipy gguf statsmodels
           python -m playwright install --with-deps chromium
           sudo apt-get install -y -qq poppler-utils texlive-latex-extra texlive-fonts-recommended lmodern    # pdftotext for the report checks; pdflatex for the LaTeX export check
       - run: node tools/data-ai-studio/check_tokenizer.mjs  # the meaning-search tokenizer matches Transformers.js
