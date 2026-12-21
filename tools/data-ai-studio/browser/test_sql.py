@@ -82,7 +82,7 @@ with sync_playwright() as pw:
     # ---- SQL in the chat ----
     p.click("#v-chat"); opn(p, SALES)
     a = fask(p, "sql: SELECT region, count(*) AS n FROM data GROUP BY region ORDER BY n DESC")
-    check("chat: sql: runs and shows a table", a.locator("table").count() == 1 and "3 rows" in a.inner_text() and "DuckDB" in a.inner_text(), a.inner_text())
+    check("chat: sql: runs and shows a table", a.locator("table").count() == 1 and "3 rows" in a.inner_text(), a.inner_text())
     a = fask(p, "SELECT max(revenue) AS top FROM data")
     check("chat: a bare SELECT runs too", "188.5" in a.inner_text(), a.inner_text())
     a = fask(p, "What is the average revenue?")

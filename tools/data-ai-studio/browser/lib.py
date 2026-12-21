@@ -39,10 +39,11 @@ def _db(route):
     route.fulfill(status=404, body="")
 WIKI_SEARCH = {"query": {"search": [{"pageid": 4120, "title": "Baltimore"}]}}
 WIKI_PAGES = {"query": {"pages": {"4120": {"pageid": 4120, "title": "Baltimore", "fullurl": "https://en.wikipedia.org/wiki/Baltimore", "revisions": [{"timestamp": "2026-12-01T10:00:00Z"}], "extract": "Baltimore is the most populous city in the U.S. state of Maryland."}}}}
-def make(browser, vp=(1280, 900), dark=False, light=False, sw=False, public=False):   # the studio opens dark unless the visitor chose light; public: as published, with no hosted AI
+def make(browser, vp=(1280, 900), dark=False, light=False, sw=False, public=False, deep=False):   # the studio opens dark unless the visitor chose light; public: as published, with no hosted AI
     c = browser.new_context(viewport={"width": vp[0], "height": vp[1]}, service_workers="allow" if sw else "block")
     # These tests exercise returning visitors. First use runs in test_workspace.
     c.add_init_script("localStorage.setItem('studio-profile-v1', '{}')")
+    if not deep: c.add_init_script("localStorage.setItem('studio-auto-deep', 'off')")   # most checks count messages; test_deep turns the automatic analysis on
     if dark or light: c.add_init_script("try{localStorage.setItem('studio-theme','%s')}catch(e){}" % ("light" if light else "dark"))
     def core(route):
         r = route.fetch(); route.fulfill(response=r, body=r.text().replace('const DATA_AI_URL = "";', 'const DATA_AI_URL = "' + FN + '/api/data-ai";'))

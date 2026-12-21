@@ -30,9 +30,11 @@ python3 tools/data-ai-studio/browser/test_script.py; s=$?     # script files are
 python3 tools/data-ai-studio/browser/test_overview.py; t=$?   # the first look at a table: dictionary, quality, recommendations
 python3 tools/data-ai-studio/browser/test_about.py; z1=$?      # "About this file": the AI explains an opened file first
 python3 tools/data-ai-studio/browser/test_zip.py; z2=$?        # zip files: the right file inside, documents opened as documents
+python3 tools/data-ai-studio/browser/test_workspace_ai.py; z3=$?  # Stata, SPSS, R and Python consoles: plain English, SPSS syntax, files opening their console
+python3 tools/data-ai-studio/browser/test_deep.py; z4=$?     # a deep analysis on its own, with no form and no AI
 python3 tools/data-ai-studio/browser/test_live.py; u=$?       # time and weather from live sources, sums and concepts with no model
 python3 tools/data-ai-studio/browser/test_deck.py; v=$?       # PowerPoint and LaTeX from a conversation
 python3 tools/data-ai-studio/browser/test_models.py; w=$?     # margins, survival, multilevel and survey models in the console
 python3 tools/data-ai-studio/browser/test_charts_more.py; x=$? # maps, Sankey flows, chart PDF, ROC curve and forest plot
 python3 tools/data-ai-studio/browser/test_eval.py; y=$?       # the evaluation suite: 200+ cases (includes the 105-question routing benchmark)
-exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u || v || w || x || y || z1 || z2 ))
+exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u || v || w || x || y || z1 || z2 || z3 || z4 ))

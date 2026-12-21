@@ -110,15 +110,15 @@ with sync_playwright() as pw:
     shot(p, "own-on.png")
     n0 = posts()
     t = fask(p, "What is the average sales by region?")
-    check("own model: a graduated question is answered on the device, nothing sent", "North" in t.inner_text() and "Sahil Lab Data AI" in t.inner_text() and posts() == n0, t.inner_text()[:300])
+    check("own model: a graduated question is answered on the device, nothing sent", "North" in t.inner_text() and posts() == n0, t.inner_text()[:300])
     t = fask(p, "How many rows are there?")
     check("own model: counting, on the device", "120" in t.inner_text() and posts() == n0, t.inner_text()[:200])
     t = fask(p, "Is sales related to units?")
     check("own model: a question it has not graduated in goes to the hosted AI", posts() > n0 and "Sahil Lab Data AI" not in t.inner_text() and "correlation" in t.inner_text(), t.inner_text()[:300])
     e0 = p.evaluate("window.__engines[0].calls"); n1 = posts()
     t = fask(p, "Total sales")
-    check("own model: when its figures do not check out, the hosted AI answers instead and says so",
-          p.evaluate("window.__engines[0].calls") > e0 and posts() > n1 and "could not back every figure" in t.inner_text() and "123456.78" not in t.inner_text(), t.inner_text()[:300])
+    check("own model: when its figures do not check out, the hosted AI answers instead (no note under the answer)",
+          p.evaluate("window.__engines[0].calls") > e0 and posts() > n1 and "123456.78" not in t.inner_text(), t.inner_text()[:300])
     p.click("#m-research")
     e1 = p.evaluate("window.__engines[0].calls")
     fask(p, "What is the average sales by region?")
@@ -152,15 +152,15 @@ with sync_playwright() as pw:
     p.wait_for_function("() => /Sahil Lab Data AI/.test(document.querySelector('#fc-state').textContent)", timeout=8000)
     check("public: once on, the panel steps aside and the top bar names the model", p.locator("#fc-device").is_hidden() and "Sahil Lab Data AI" in p.inner_text("#fc-state"))
     t = fask(p, "What is the average sales by region?")
-    check("public: a graduated question is answered by Sahil Lab Data AI on the device", "North" in t.inner_text() and "Sahil Lab Data AI" in t.inner_text(), t.inner_text()[:300])
+    check("public: a graduated question is answered by Sahil Lab Data AI on the device", "North" in t.inner_text(), t.inner_text()[:300])
     t = fask(p, "Where do shops make more money on average, by region?")
     check("public: a loosely worded question the reader would miss is answered by the model", "North" in t.inner_text() and "highest average sales" in t.inner_text(), t.inner_text()[:300])
     e0 = p.evaluate("window.__engines[0].calls")
     t = fask(p, "Is sales related to units?")
     check("public: anything else is answered by the built-in reader, not the model", p.evaluate("window.__engines[0].calls") == e0 and "Sahil Lab Data AI" not in t.inner_text() and "sales" in t.inner_text(), t.inner_text()[:200])
     t = fask(p, "Total sales")
-    check("public: when the model's figures do not check out, the reader answers from the file and says so",
-          "could not back every figure" in t.inner_text() and "123456.78" not in t.inner_text() and "sales" in t.inner_text().lower(), t.inner_text()[:300])
+    check("public: when the model's figures do not check out, the reader answers from the file",
+          "123456.78" not in t.inner_text() and "sales" in t.inner_text().lower(), t.inner_text()[:300])
     shot(p, "own-public-on.png")
     check("no page errors (public)", not errs, errs[:3]); c.close()
 

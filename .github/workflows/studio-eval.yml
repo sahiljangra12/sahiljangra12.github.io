@@ -1,0 +1,27 @@
+name: Data AI Studio daily evaluation
+# Every file type x every kind of question x AI off/busy x desktop/phone, against the live site. Fails when fewer than 90%
+# of the cases pass, so a break shows up here before a visitor finds it.
+on:
+  schedule: [{ cron: "17 10 * * *" }]
+  workflow_dispatch:
+jobs:
+  grid:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cond: [off, busy]
+        device: [desktop, phone]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          pip install --quiet playwright reportlab python-docx pillow pandas openpyxl
+          python -m playwright install --with-deps chromium
+      - run: python tools/data-ai-studio/eval/make_files.py
+      - run: python tools/data-ai-studio/eval/grid.py ${{ matrix.cond }} ${{ matrix.device }}
+        env: { EVAL_BASE: "https://sahiljangra12.github.io/data-ai-studio/" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "eval-${{ matrix.cond }}-${{ matrix.device }}", path: tools/data-ai-studio/eval/results/ }

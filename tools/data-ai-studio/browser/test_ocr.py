@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     t = ask("What does it say about heat?")
     check("screenshot: a question finds the passage", "Sandtown" in t, t)
     check("screenshot: not mistaken for a table", p.locator(".picture-tools button.primary").count() == 0)
-    check("screenshot: the note says the text came from the picture", "found in your picture" in t, t)
+    check("screenshot: the answer has no footer note", "Nothing left this device" not in t, t)
     clipped = p.evaluate("""() => [...document.querySelectorAll('#fc-file, #fc-meta, #fc-state')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 1).map(e => e.id)""")
     check("screenshot: the file bar's text is not cut off (other than a long file name)", [x for x in clipped if x != "fc-file"] == [], clipped)
     shot_dir = os.environ.get("SHOTS"); shot_dir and p.screenshot(path=os.path.join(shot_dir, "ocr-screenshot.png"))

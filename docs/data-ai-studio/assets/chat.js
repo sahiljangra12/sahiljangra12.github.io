@@ -189,9 +189,13 @@ const FileChat = (() => {
     }
     if (t === "trend") {
       const y = need(a.y, ["num"]), x = need(a.x, ["num", "date"]), { xs, ys } = pairs(x, y); if (xs.length < 5) throw new Error("Fewer than five rows have both values.");
-      const ord = xs.map((v, i) => i).sort((p, q) => xs[p] - xs[q]), tx = ord.map(i => (x.kind === "date" ? xs[i] / (365.25 * 864e5) : xs[i])), ty = ord.map(i => ys[i]);
+      const ord = xs.map((v, i) => i).sort((p, q) => xs[p] - xs[q]); let tx = ord.map(i => (x.kind === "date" ? xs[i] / (365.25 * 864e5) : xs[i])), ty = ord.map(i => ys[i]);
+      if (ty.length > 1500) {                                            // both tests grow with the square of the rows: on a long series, use the means of 1,500 equal slices in time order
+        const k = 1500, bx = [], by = []; for (let b = 0; b < k; b++) { const lo = Math.floor(b * ty.length / k), hi = Math.floor((b + 1) * ty.length / k); if (hi <= lo) continue; let sx = 0, sy = 0; for (let i = lo; i < hi; i++) { sx += tx[i]; sy += ty[i]; } bx.push(sx / (hi - lo)); by.push(sy / (hi - lo)); }
+        tx = bx; ty = by;
+      }
       const mk = Stats.mannKendall(ty), sen = Stats.senSlope(tx, ty);
-      return { test: "Mann-Kendall trend test and Theil-Sen slope", rows_used: ty.length, direction: mk.p < 0.05 ? (mk.tau > 0 ? "rising" : "falling") : "no clear trend", kendall_tau: round(mk.tau), p: pfix(mk.p), slope_per: x.kind === "date" ? "year" : `1 of ${x.name}`, slope: round(sen.slope), slope_95_range: [round(sen.lo), round(sen.hi)], first: round(ty[0]), last: round(ty[ty.length - 1]) };
+      return { test: "Mann-Kendall trend test and Theil-Sen slope", rows_used: xs.length, direction: mk.p < 0.05 ? (mk.tau > 0 ? "rising" : "falling") : "no clear trend", kendall_tau: round(mk.tau), p: pfix(mk.p), slope_per: x.kind === "date" ? "year" : `1 of ${x.name}`, slope: round(sen.slope), slope_95_range: [round(sen.lo), round(sen.hi)], first: round(ty[0]), last: round(ty[ty.length - 1]) };
     }
     if (t === "crosstab") {
       const r = need(a.y), c = need(a.x), rk = new Map(), ck = new Map();
@@ -2014,10 +2018,11 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const basicReply=withTable && !bareStat ? Everyday.answer(question,S.deep) : null;
     const aboutLast = withTable && !!S.lastAnswer && /^(why|how come|why so|why is that|explain (that|this|it)|what does (that|this|it) mean|so what|is that (good|bad|significant)|what does that tell (me|us))\??$/i.test(question.trim());
     const concept=!context && withTable && !bareStat && !aboutLast && (basicReply!==null || Everyday.conceptual(question,T.cols));
-    const full=tableCloudOn() && /\b(run a full analysis|full analysis|analy[sz]e (my |this |the )?(dataset|data|table)|audit this dataset)\b/i.test(question) && !/\b(predict|regression|forecast|classify)\b/i.test(question);
+    const deepQ = withTable && typeof Deep !== "undefined" && /\b(?:run |do |give me )?(?:a |the )?(?:full|deep|complete|whole|thorough|in-depth) analysis\b|\banaly[sz]e (?:everything|it all|all of it|my data|this data|the data|my dataset|this dataset|the dataset|this table|my table|the table|this file)\b|\bdeep dive\b/i.test(question) && !/\b(predict|regression|forecast|classify)\b/i.test(question);
+    const full=!deepQ && tableCloudOn() && /\b(run a full analysis|full analysis|analy[sz]e (my |this |the )?(dataset|data|table)|audit this dataset)\b/i.test(question) && !/\b(predict|regression|forecast|classify)\b/i.test(question);
     const auditOnly=full || !concept && !DATA_AI_URL && S.kind==="table" && !regSpec(question) && !regFollow(question) && (Analyst.isAudit(question) || (T.n<40 && Analyst.wants(question)));
     const fcAsk = !DATA_AI_URL ? forecastAsk(question) : null;
-    if (!fcAsk && !context && !concept && !auditOnly && !DATA_AI_URL && S.kind==="table" && !regFollow(question) && !regSpec(question) && !/\b(differ\w*|difference|significant\w*|compare)\b[^?]*\b(by|across|between)\b/i.test(question) && Analyst.wants(question)) {
+    if (!deepQ && !fcAsk && !context && !concept && !auditOnly && !DATA_AI_URL && S.kind==="table" && !regFollow(question) && !regSpec(question) && !/\b(differ\w*|difference|significant\w*|compare)\b[^?]*\b(by|across|between)\b/i.test(question) && Analyst.wants(question)) {
       const table=T;
       const choose=/^let me choose the model setup\b/i.test(question);   // the follow-up chip: open the planning form
       if(choose)question=question.replace(/^let me choose the model setup(?: for)?:?\s*/i,"")||question;
@@ -2040,6 +2045,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       const brain = ownSkill ? "own" : limited ? "builtin" : S.brain === "builtin" ? "builtin" : S.brain === "local" ? (AI.local && AI.local.ready() ? "local" : "builtin") : (await serviceCan()) ? "hosted" : AI.local && AI.local.ready() ? "local" : "builtin";
       // the built-in reader answers first, unless Sahil Lab Data AI is on and has passed its exam on this kind of question:
       // then the model answers (its figures checked against the file) and the reader is the fallback
+      if (!res && deepQ && T) { say("Analysing every column of your table."); try { const r = Deep.run(T, viz, figure); if (r) { res = r; how = "builtin"; } } catch (e) { console.warn("deep analysis", e); } }
       /* save or export in plain words */
       const saveQ = /\b(save|export|download|give me)\b.*\b(excel|xlsx|csv|spreadsheet|stata|dta|json|ods)\b|^(?:as |to )?(excel|csv)\??$/i.exec(question);
       if (!res && saveQ && !DATA_AI_URL && S.kind === "table" && T) { const k = /csv/i.test(question) ? "csv" : /stata|dta/i.test(question) ? "dta" : /json/i.test(question) ? "json" : /ods/i.test(question) ? "ods" : "xlsx";
@@ -2340,7 +2346,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     };
     // With cloud help off, "Run a full analysis" opens the prediction planner.
     // Offer a useful result first, even for a table with no prediction target.
-    const primary = tableCloudOn() ? "Run a full analysis" : "Summarise this data";
+    const primary = "Run a full analysis";
     task(primary, () => ask(primary), "primary");
     task("View rows", () => Desk.openRows());
     task("Audit this dataset", () => ask("Audit this dataset"));
@@ -2354,7 +2360,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       tasks.add(favourite);
     }
     const prompts = suggestions(false);
-    if (!tableCloudOn() && T.n >= 40) prompts.push("Run a full analysis");
+
     chips(more, [...new Set(prompts)].filter(q => !tasks.has(q)));
     more.addEventListener("click", event => { if (event.target.closest("button")) more.open = false; });
     host.querySelector(".table-actions")?.remove();
@@ -2533,6 +2539,11 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       return;
     }
     start("table");
+    /* a deep analysis on its own, right after the first look (switch off with localStorage studio-auto-deep = off) */
+    let autoDeep = true; try { autoDeep = localStorage.getItem("studio-auto-deep") !== "off"; } catch (e) { /* on */ }
+    const table = T;
+    if (!DATA_AI_URL && autoDeep && typeof Deep !== "undefined" && T && T.n >= 20 && T.n <= 300000 && Deep.main(T))
+      setTimeout(() => { if (T === table && S.kind === "table" && !S.busy && S.turns === 0) ask("Run a full analysis"); }, 900);
   }
 
   (function wire() {
