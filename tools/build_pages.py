@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""Build the small address pages around docs/portfolio.html.
+"""Build every public address of the site from the single app document docs/portfolio.html.
 
-The site itself is one app document, docs/portfolio.html. Every public
-address (/, /education/, /research/<project>/ ...) is a small page that
-  * carries that page's own title, description and link-preview tags,
-  * holds a plain, readable copy of the page text (shown until the app
-    loads, and readable by search engines), and
-  * loads the app in a full-screen frame at the matching view.
+docs/portfolio.html is the one source. This script works out each address's title, description and
+link-preview tags, then tools/build_real.py writes every address (/, /education/, /research/<project>/ ...)
+as a real page holding only that address's part of the app, with one shared stylesheet in docs/app/.
 
-Run after changing text in docs/portfolio.html:   python3 tools/build_pages.py
-It rewrites docs/index.html, docs/404.html, docs/sitemap.xml, docs/robots.txt
-and docs/<address>/index.html for every address in ROUTES.
+Run after changing docs/portfolio.html:   python3 tools/build_pages.py
+Never edit docs/index.html or docs/<address>/index.html by hand: they are rebuilt from portfolio.html.
 """
 import html, json, os, re, sys
 from bs4 import BeautifulSoup, NavigableString
@@ -123,7 +119,11 @@ SHELL_JS = ("(function(){var f=document.getElementById('app'),m=document.querySe
             "window.__paths=%s;})();")
 
 
-def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=False):
+RECORDS = []
+
+
+def head_tags(path, app_hash, title, desc, jsonld=None, noindex=False):
+    """Title, description, canonical address and link-preview tags for one address."""
     full_title = title if app_hash == 'top' else '%s · %s' % (title, NAME)
     url = SITE + path
     # a project page shares its own poster (docs/assets/social/projects/<slug>.jpg, made from the poster at 1200x630)
@@ -150,12 +150,22 @@ def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=
         '<meta name="twitter:title" content="%s">' % html.escape(full_title, quote=True),
         '<meta name="twitter:description" content="%s">' % html.escape(desc, quote=True),
         '<meta name="twitter:image" content="%s">' % og_image,
+    ]
+    if jsonld:
+        head.append('<script type="application/ld+json">%s</script>' % json.dumps(jsonld, ensure_ascii=False))
+    return '\n'.join(head[2:])
+
+
+def page(path, app_hash, title, desc, body_html, nav_html, jsonld=None, noindex=False):
+    RECORDS.append({'path': path, 'app_hash': app_hash, 'title': title, 'desc': desc, 'jsonld': jsonld, 'noindex': noindex})
+    full_title = title if app_hash == 'top' else '%s · %s' % (title, NAME)
+    head = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+            head_tags(path, app_hash, title, desc, jsonld, noindex),
         '<link rel="preload" href="/portfolio-hud.css" as="style">',
         '<style>%s</style>' % SHELL_CSS,
         "<script>(function(){var c=['js'%s];try{if(localStorage.getItem('sahil-mode')!=='dark')c.push('l')}catch(e){}document.documentElement.className=c.join(' ')})()</script>" % (",'hm'" if app_hash == 'top' else ''),
     ]
-    if jsonld:
-        head.append('<script type="application/ld+json">%s</script>' % json.dumps(jsonld, ensure_ascii=False))
     head.append('</head><body>')
     src = '/portfolio.html?v=' + APP_VERSION + ('' if app_hash == 'top' else '#' + app_hash)
     body = ['<main class="fb"><nav aria-label="Pages">%s</nav><h1>%s</h1>\n%s\n</main>' % (nav_html, html.escape(title), body_html),
@@ -181,6 +191,7 @@ def stamp_versions():
 
 
 APP_VERSION = '0'
+REAL_PAGES = True  # write each address as a real page (tools/build_real.py) instead of a frame around the app
 
 
 def main():
@@ -275,7 +286,11 @@ def main():
     open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8').write('User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' % SITE)
     json.dump({'views': PATHS, 'overlays': OVERLAY_PATHS, 'titles': {k: v for k, v in TITLES.items()}, 'projects': names},
               open(os.path.join(ROOT, 'assets', 'routes.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    print('built', len(out), 'pages:', ' '.join(urls))
+    print('built', len(out), 'address pages')
+    if REAL_PAGES:
+        import build_real
+        pages, h = build_real.build(RECORDS)
+        print('real pages:', len(pages), 'shared stylesheet /app/site.%s.css' % h)
 
 
 if __name__ == '__main__':
