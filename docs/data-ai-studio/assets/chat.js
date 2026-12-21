@@ -1098,6 +1098,7 @@ const FileChat = (() => {
     for (;;) { const { value, done } = await reader.read(); if (value) buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue; const o = JSON.parse(line); if (o.t === "text") onText(o.d || ""); else last = o; } if (last || done) break; }
     return last;
   }
+  const PROVIDERS = ["OpenAI","Claude","Backup","Gemini","Groq","OpenRouter","NVIDIA","SambaNova","Cloudflare"];      // the services the Data AI service can answer with (free ones first)
   const NEXT = /(?:^|\n)[ \t]*>>[ \t]*([^\n]+)\s*$/;
   const stopped = () => Object.assign(new Error("Stopped"), { reason: "stopped" });
   /* Facts a document states in a fixed form (e-mail, phone, web links), read straight from its text with where they are.
@@ -1142,7 +1143,7 @@ const FileChat = (() => {
       }
       S.slowTries = 0;
       if (!r.ok || !j || !j.ok) throw Object.assign(new Error((j && j.message) || "The AI service did not answer"), { reason: (j && j.reason) || "error" });
-      if (["OpenAI", "Claude", "Backup"].includes(j.provider)) used.provider = j.provider;
+      if (PROVIDERS.includes(j.provider)) used.provider = j.provider;
       messages.push({ role: "assistant", content: j.content }); if (j.usage) used.usd += j.usage.usd || 0;
       const calls = j.content.filter(b => b.type === "tool_use");
       if (j.stop_reason !== "tool_use" || !calls.length) {
@@ -1586,7 +1587,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (!status.ok) return null;
       const info = await status.json();
       const available = v => Number.isFinite(v) && v > 0 && v <= 1;
-      if (!info.ok || !info.ai || !info.site_search || !/^claude-/.test(info.model) ||
+      if (!info.ok || !info.ai || !info.site_search || !(info.claude ?? /^claude-/.test(info.model)) ||
           !available(info.left?.day) || !available(info.left?.month) || request.signal.aborted) return null;
       const reply = await fetch(url,{...opts,method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({mode:"site",site:"Data AI Studio",about:"General questions and statistical concepts. No file or previous messages are available.",question})});
@@ -1681,7 +1682,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
      if on) could not answer. */
   const cloudAuto = () => { try { return localStorage.getItem("studio-cloud-auto") !== "off"; } catch (e) { return true; } };      // on unless the person switched it off
   const cloudOK = () => !!($("#cloud-help")?.checked || S.forceCloud);
-  const tableCloudOn = () => cloudOK() && !S.research && S.kind === "table";
+  const tableCloudOn = () => cloudOK() && !S.research && S.kind === "table";      // on by default: the studio picks cloud AI itself when a table question needs it
   const readOnly = new Set(["aggregate","describe_columns","run_test","show_chart"]);
   const cloudTurns = new WeakMap();
   let healthUntil = 0;
@@ -1717,7 +1718,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       if (Date.now() >= healthUntil) {
         say("Checking cloud availability.");
         const info = await request();
-        if (!info.ai || !info.file_chat || !(info.left?.day > 0 && info.left?.month > 0)) throw Error("Limit reached");
+        if (!info.ai || !info.file_chat || !((info.left?.day > 0 && info.left?.month > 0) || info.free?.length)) throw Error("Limit reached");
         healthUntil = Date.now()+60000;
       }
       const previous = cloudTurns.get(chat);
@@ -1756,7 +1757,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         if (!calls.length) {
           const answer=data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n\n").trim();
           if (!answer) throw Error("Empty answer");
-          used.provider=["Claude","Backup"].includes(data.provider)?data.provider:"Cloud AI";
+          used.provider=PROVIDERS.includes(data.provider)?data.provider:"Cloud AI";
           const text=answer.replace(NEXT,"").trim()+(data.stop_reason==="max_tokens"?"\n\nResponse shortened at the service limit.":"");
           // Reject ungrounded numeric claims before saving them or using them as history.
           const probe=el("div"); probe.append(mdLite(text));
