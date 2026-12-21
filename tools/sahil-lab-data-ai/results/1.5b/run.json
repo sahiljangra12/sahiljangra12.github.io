@@ -1,8 +1,8 @@
 {
  "model": "1.5b",
- "version": "v202612170212",
+ "version": "v202612201348",
  "where": "kaggle",
- "started": "2026-12-17T02:12:11.135321+00:00",
+ "started": "2026-12-20T13:48:35.326501+00:00",
  "steps": [
   {
    "step": "getting the code",
@@ -10,32 +10,43 @@
   },
   {
    "step": "making data",
-   "minute": 0.3
+   "minute": 0.5
   },
   {
    "step": "quick check: two training steps on the real model, so a problem shows in minutes, not hours",
-   "minute": 1.8
+   "minute": 4.4
   },
   {
-   "step": "base model exam: reusing the saved one",
-   "minute": 9.6
+   "step": "base model exam",
+   "minute": 12.7
   },
   {
    "step": "training",
-   "minute": 9.6
+   "minute": 75.7
   },
   {
    "step": "exam after training",
-   "minute": 443.1
+   "minute": 540.3
   },
   {
    "step": "converting for the browser",
-   "minute": 458.7
+   "minute": 568.2
+  },
+  {
+   "step": "a GGUF copy for browsers without WebGPU",
+   "minute": 569.3
   }
  ],
- "commit": "50282e2639741aaad83573188c0419f7f68638a8",
- "training_budget_minutes": 580,
+ "commit": "e952cc371c8f7fbe5dac6a71a4e2cd343f2d88d0",
+ "training_budget_minutes": 514,
  "ok": true,
- "finished": "2026-12-17T09:52:01.176463+00:00",
- "minutes": 459.8
+ "gguf": {
+  "file": "sahil-lab-data-ai-1.5b-q4_k_m.gguf",
+  "quant": "q4_k_m",
+  "bytes": 986054688,
+  "llama_cpp": "76559a2ae2a098a09386e04b0a36d6bce6d0f2d7",
+  "download": "about 990 MB"
+ },
+ "finished": "2026-12-20T23:24:42.012422+00:00",
+ "minutes": 576.1
 }

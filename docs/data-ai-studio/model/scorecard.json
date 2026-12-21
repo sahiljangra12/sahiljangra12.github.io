@@ -1,13 +1,15 @@
 {
  "name": "Sahil Lab Data AI",
- "about": "Data AI Studio's own model: an open Qwen2.5 model fine-tuned by Sahil Lab to answer questions about a visitor's table on their own device. Trained only on code-made examples whose answers are computed, so every label is right; no visitor data and no output of another company's AI.",
+ "about": "Data AI Studio's own model: an open Qwen2.5 model fine-tuned by Sahil Lab to answer questions about a visitor's table on their own device. Trained on code-made examples whose answers are computed, so every label is right, asked of made-up tables and of real public tables (real/SOURCES.md); no visitor data and no output of another company's AI.",
  "rule": {
   "min_accuracy": 0.9,
   "min_tests": 20,
   "must_beat_base": true,
-  "explain": "A skill graduates when the trained model passes at least 90% of at least 20 test questions of that skill (tables and wordings it never saw in training), and does better than the untrained model. Only graduated skills are answered by Sahil Lab Data AI; everything else still goes to the hosted AI."
+  "explain": "A skill graduates when the trained model passes at least 90% of at least 20 test questions of that skill (tables and wordings it never saw in training), at least 85% of at least 10 of them asked of real public tables it never trained on, and does better than the untrained model on the same questions. Only graduated skills are answered by Sahil Lab Data AI; everything else still goes to the hosted AI or the built-in reader.",
+  "min_real_accuracy": 0.85,
+  "min_real_tests": 10
  },
- "updated": "2026-12-17T11:27Z",
+ "updated": "2026-12-21T00:45Z",
  "models": [
   {
    "key": "1.5b",
@@ -133,7 +135,12 @@
     "top_rows",
     "trend",
     "two_step"
-   ]
+   ],
+   "last_attempt": {
+    "version": "v202612201348",
+    "accuracy": 0.9646,
+    "kept_previous": true
+   }
   }
  ]
 }
