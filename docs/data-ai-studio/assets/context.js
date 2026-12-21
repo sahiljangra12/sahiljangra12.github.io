@@ -174,6 +174,66 @@ const StudioContext = (() => {
     if(plan.filters.length===0 && guarded && /\b(only|excluding|except|between|above|below|greater|less|under|over|before|after|where|if|without|during)\b/.test(q) && !/\b(?:clear|remove|reset|all)\b/.test(q))return ask('Please specify the column and value for the filter.');
     return {plan};
   }
+  /* Everyday questions about a table, read the way people mean them ("which region sells the most laptops", "how many
+     phones were sold", "which month had the highest revenue", "top product by revenue", "revenue in march"). Returns a plan
+     the reader computes exactly, or a clearer wording of the question; anything else is passed on unchanged. */
+  const UNITS=/^(?:units?|units sold|quantity|quantities|qty|items|items sold|volume|pieces|sold)$/;
+  const MONEY=/\b(?:revenue|sales|amount|turnover|income|earnings|gmv|takings|value|total)\b/;
+  const BUCKET={day:'day',daily:'day',week:'week',weekly:'week',month:'month',monthly:'month',quarter:'quarter',quarterly:'quarter',year:'year',yearly:'year',annual:'year'};
+  function rephrase(t,query){
+    const raw=String(query??''); let q=norm(raw);
+    if(!q||!t||!t.cols||/^(?:why|how come|explain|predict|forecast|what if|should|could|would|is there|are there|does|do|did|can)\b/.test(q))return {q:raw};
+    const valuesOf=c=>c.p.unique<=300?[...new Set(c.v.filter(v=>v!=null&&v!==''))]:(c.p.top||[]).map(x=>x[0]);
+    // category values named in the plural or another case: "laptops" -> Laptop
+    const cats=t.cols.filter(c=>['cat','text'].includes(c.kind)&&c.p.unique<=300);
+    for(const c of cats)for(const v of valuesOf(c)){
+      const k=norm(v);if(!k||k.length<3)continue;
+      for(const p of [k+'s',k+'es',k.endsWith('y')?k.slice(0,-1)+'ies':''])if(p&&p!==k&&word(q,p)&&!cats.some(o=>valuesOf(o).some(x=>norm(x)===p)))q=(' '+q+' ').replace(' '+p+' ',' '+k+' ').trim();
+    }
+    const nums=t.cols.filter(c=>numeric(c)&&!c.p.idLike);
+    const unitsC=nums.find(c=>UNITS.test(norm(c.name))), moneyC=nums.find(c=>MONEY.test(norm(c.name))&&!/\b(?:price|rate|per|cost)\b/.test(norm(c.name)));
+    const named=nums.slice().sort((a,b)=>b.name.length-a.name.length).find(c=>word(q,norm(c.name)));
+    const sells=/\b(?:sells?|sold|selling|sale)\b/.test(q), money=/\b(?:earns?|earned|made|makes|make|generates?|generated|brings? in|brought in|money|revenue)\b/.test(q);
+    const measure=named||(money?moneyC:sells?(unitsC||moneyC):null);
+    const stat=/\b(?:average|mean|typical)\b/.test(q)?'mean':/\bmedian\b/.test(q)?'median':'sum';
+    const filters=[];
+    for(const c of cats)for(const v of valuesOf(c)){const k=norm(v);if(k&&k.length>1&&word(q,k)&&!/^(?:the|in|for|a|and|by|of|to|all|total)$/.test(k)&&!filters.some(f=>norm(f.value)===k))filters.push({column:c.name,op:'=',value:v});}
+    const groupOf=phrase=>{
+      phrase=phrase.replace(/^(?:the|a|an|which|what)\s+/,'').replace(/\s+(?:is|was|has|had|did|does|of the year)$/,'').trim();
+      const b=BUCKET[phrase];
+      if(b){const d=t.cols.find(c=>c.kind==='date');if(d)return {group:d.name,bucket:b};const y=t.cols.find(c=>year(c));if(b==='year'&&y)return {group:y.name};const m=t.cols.find(c=>norm(c.name)===phrase);return m?{group:m.name}:null;}
+      const g=t.cols.slice().sort((a,b)=>b.name.length-a.name.length).find(c=>['cat','text','num'].includes(c.kind)&&(norm(c.name)===phrase||norm(c.name)===phrase.replace(/s$/,'')||norm(c.name).replace(/s$/,'')===phrase));
+      return g&&!numeric(g)||g&&year(g)?{group:g.name}:null;
+    };
+    const plan=(group,rank)=>{
+      const m=measure||(group&&group.bucket?moneyC||unitsC:null);
+      const fs=filters.filter(f=>!group||f.column!==group.group);
+      return {plan:{stat:m?stat:'count',measure:m?m.name:null,group:group?group.group:null,bucket:group?.bucket||undefined,filters:fs},rank};
+    };
+    let m;
+    // which region sells the most laptops / which month had the highest revenue / what product earns the least
+    if((m=/^(?:which|what)\s+(.+?)\s+(?:sells?|sold|has|had|have|made|makes|earns?|earned|generates?|generated|brings? in|brought in|gets?|got|is|was|did|does|saw|shows?|recorded)?\s*(?:the\s+)?(most|highest|biggest|largest|best|top|greatest|least|lowest|fewest|smallest|worst)\b/.exec(q))){
+      const g=groupOf(m[1]);
+      if(g&&(measure||g.bucket||/\b(?:orders?|rows?|records?)\b/.test(q)))return {q:raw,...plan(g,/least|lowest|fewest|smallest|worst/.test(m[2])?'low':'high')};
+    }
+    // top product by revenue / best region by sales
+    if((m=/^(?:top|best|bottom|worst|highest|lowest)\s+(?:\d+\s+)?(.+?)\s+(?:by|in terms of|for)\s+(.+)$/.exec(q))){
+      const g=groupOf(m[1]);
+      if(g&&measure)return {q:raw,...plan(g,/bottom|worst|lowest/.test(q)?'low':'high')};
+    }
+    // how many laptops were sold / how many units did the north sell
+    if(/^how (?:many|much)\b/.test(q)&&(sells||money)&&(named||unitsC||moneyC)){
+      const mm=/how much/.test(q)?(moneyC||unitsC):(unitsC||moneyC);
+      return {q:raw,plan:{stat:'sum',measure:(named||mm).name,group:null,filters}};
+    }
+    // a measure with filters but no statistic: "revenue in march", "units sold by product in the north"
+    const statWord=/\b(?:average|mean|total|sum|median|max|min|maximum|minimum|count|how many|standard deviation)\b/.test(q);
+    let out=q;
+    if(sells&&named)out=out.replace(/\b(?:were |was |we |they )?(?:sold|sells?|selling)\b/g,' ').replace(/\s+/g,' ').trim();
+    if(!statWord&&named&&(months.some(mo=>word(out,mo))||filters.length||/\b(?:by|per)\b/.test(out))&&!/^(?:show|plot|chart|graph|draw|list|which|what|who|where|when)\b/.test(out))
+      out=((named&&/^(?:revenue|sales|units?|quantity|qty|amount|profit|income|cost|spend|orders)$/.test(norm(named.name)))||sells?'total ':'average ')+out;
+    return {q:out===q&&out===norm(raw)?raw:out};
+  }
   function execute(t,plan,statOf,rank){
     const get=k=>t.cols.find(c=>c.name===k);
     const m=get(plan.measure),g=get(plan.group);
@@ -196,20 +256,24 @@ const StudioContext = (() => {
       }
     }
     const groups=new Map();let matched=0,used=0;
+    const bucketKey=(v,b)=>{const d=new Date(v),y=d.getUTCFullYear(),mo=d.getUTCMonth();return b==='year'?String(y):b==='quarter'?y+' Q'+(Math.floor(mo/3)+1):b==='day'?d.toISOString().slice(0,10):b==='week'?new Date(Date.UTC(y,mo,d.getUTCDate()-((d.getUTCDay()+6)%7))).toISOString().slice(0,10):months[mo][0].toUpperCase()+months[mo].slice(1,3)+' '+y;};
     for(let i=0;i<t.n;i++){
       if(!filters.every(f=>accept(f,i)))continue;
       matched++;
-      const x=m?m.v[i]:1, k=g?g.v[i]:'';
+      const x=m?m.v[i]:1, k0=g?g.v[i]:'';
+      const k=plan.bucket&&g&&g.kind==='date'&&valid(k0)?bucketKey(k0,plan.bucket):k0;
       if(!valid(x)||(g&&!valid(k)))continue;
       if(!groups.has(k))groups.set(k,[]);
       groups.get(k).push(x);used++;
     }
-    const label=stats[plan.stat]+' '+(m?.name||'rows')+(g?' by '+g.name:'')+filters.map(f=>' · '+f.column+' '+(f.op==='month'?months[f.value-1]:f.op+' '+f.value)).join('');
-    const result=[...groups].map(([k,v])=>[g?.kind==='date'?new Date(k).toISOString().slice(0,10):k,plan.stat==='sd'&&v.length<2?null:statOf(plan.stat,v),v.length]);
+    const label=stats[plan.stat]+' '+(m?.name||'rows')+(g?' by '+(plan.bucket&&g.kind==='date'?plan.bucket:g.name):'')+filters.map(f=>' · '+f.column+' '+(f.op==='month'?months[f.value-1]:f.op+' '+f.value)).join('');
+    const result=[...groups].map(([k,v])=>[g?.kind==='date'&&!plan.bucket?new Date(k).toISOString().slice(0,10):k,plan.stat==='sd'&&v.length<2?null:statOf(plan.stat,v),v.length]);
     result.sort((a,b)=>a[1]===null?1:b[1]===null?-1:(rank==='low'?1:-1)*(a[1]-b[1]));
     if(rank&&result.length&&Number.isFinite(result[0][1])){
       const best=result[0][1],winners=result.filter(r=>r[1]===best);
-      return {plan,text:'**'+label+'**\n\n'+(rank==='low'?'Lowest':'Highest')+': '+winners.slice(0,20).map(r=>String(r[0])).join(', ')+' — '+fmt(best)+(winners.length>20?' (first 20 tied groups)':'')+'.'};
+      const bars=result.length>1?result.filter(r=>Number.isFinite(r[1])).slice(0,15).map(([k,v,n])=>({label:String(k),value:v,sub:n+' rows'})):null;
+      const others=result.slice(winners.length,winners.length+5).filter(r=>Number.isFinite(r[1])).map(r=>String(r[0])+' '+fmt(r[1]));
+      return {plan,bars,label,text:'**'+(rank==='low'?'Lowest':'Highest')+': '+winners.slice(0,20).map(r=>String(r[0])).join(', ')+'** — '+fmt(best)+(winners.length>20?' (first 20 tied groups)':'')+'.'+(others.length?'\n\nNext: '+others.join(', ')+'.':'')+'\n\n'+label+'. '+matched+' of '+t.n+' rows matched.'};
     }
     const lines=result.slice(0,40).map(([k,v,n])=>(g?String(k)+' — ':'')+(Number.isFinite(v)?fmt(v):'no value')+' (n = '+Number(n).toLocaleString('en-US')+')');
     if(!lines.length)lines.push(matched?'No complete values for this calculation.':'No matching rows.');
@@ -322,6 +386,6 @@ const StudioContext = (() => {
     if(a.where&&(!Array.isArray(a.where)||a.where.some(f=>!f||!known(f.column)||!['=','!=','>','<','>=','<=','in','contains'].includes(f.op||'=')||f.value==null)))return 'Invalid filter.';
     return '';
   }
-  return {describe,resolve,execute,documentAnswer,documentCheck,indexDoc,validateCall,key,prior};
+  return {describe,resolve,rephrase,execute,documentAnswer,documentCheck,indexDoc,validateCall,key,prior};
 })();
 if(typeof module!=='undefined')module.exports=StudioContext;

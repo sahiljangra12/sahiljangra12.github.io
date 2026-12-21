@@ -30,6 +30,7 @@ const VL = (() => {
     };
   }
   const NUM = "abs(datum.value) >= 10000 ? replace(format(datum.value, '.3~s'), 'G', 'B') : format(datum.value, ',.4~r')";
+  const valFmt = rows => rows.every(r => !Number.isFinite(r.value) || Math.abs(r.value) >= 100) ? ",.0f" : ",.4~r";   // labels match the numbers written in the answer
   const tipNum = f => ({ field: f, type: "quantitative", format: ",.6~r" });
 
   /* ---------- the four charts, as Vega-Lite specs (or null: keep the charts.js drawing) ---------- */
@@ -55,7 +56,7 @@ const VL = (() => {
     ];
     if (!multi) {
       const last = rows.reduce((a, b) => (b.x > a.x ? b : a));
-      layers.push({ data: { values: [last] }, mark: { type: "text", align: "right", dx: -2, dy: -14, fontWeight: 600, fontSize: 14 }, encoding: { x, y, text: { field: "y", type: "quantitative", format: ",.4~r" } } });
+      layers.push({ data: { values: [last] }, mark: { type: "text", align: "right", dx: -2, dy: -14, fontWeight: 600, fontSize: 14 }, encoding: { x, y, text: { field: "y", type: "quantitative", format: Math.abs(last.y) >= 100 ? ",.0f" : ",.4~r" } } });
     }
     if (o.fit && o.fit.length === 2) layers.push({ data: { values: [{ x: X(o.fit[0][0]), y: o.fit[0][1], x2: X(o.fit[1][0]), y2: o.fit[1][1] }] }, mark: { type: "rule", strokeDash: [6, 4], color: css("--ink2"), strokeWidth: 1.5 }, encoding: { x, y, x2: { field: "x2" }, y2: { field: "y2" } } });
     return { data: { values: rows }, height: H, padding: { top: 18, right: multi ? 10 : 22, bottom: 4, left: 2 }, layer: layers };
@@ -110,13 +111,13 @@ const VL = (() => {
       const off = { field: "s", type: "nominal", sort: names, scale: { paddingInner: 0.12 } }, color = { field: "s", type: "nominal", title: null, scale: { domain: names }, legend: { symbolType: "square", symbolSize: 110, symbolStrokeWidth: 0 } };
       return { data: { values: rows }, height: { step: Math.max(30, names.length * (w < 520 ? 13 : 15) + 14), for: "position" }, layer: [
         { mark: { type: "bar", cornerRadiusEnd: 2 }, params: hover, encoding: { y, yOffset: off, x, color, opacity: dim, tooltip: tip } },
-        ...(order.length * names.length <= 24 ? [{ mark: { type: "text", align: "left", dx: 4, fontSize: 11, fontWeight: 500, color: css("--ink2") }, encoding: { y, yOffset: off, x, text: { field: "value", type: "quantitative", format: ",.3~r" } } }] : [])
+        ...(order.length * names.length <= 24 ? [{ mark: { type: "text", align: "left", dx: 4, fontSize: 11, fontWeight: 500, color: css("--ink2") }, encoding: { y, yOffset: off, x, text: { field: "value", type: "quantitative", format: valFmt(rows) } } }] : [])
       ] };
     }
     const color = { condition: [{ test: "datum.mark", value: css("--s4") }, { test: "datum.value < 0", value: css("--s2") }], value: css("--s1") };
     return { data: { values: rows }, height: { step: rows.length > 20 ? 22 : 30 }, layer: [
       { mark: { type: "bar", cornerRadiusEnd: 3, height: { band: 0.68 } }, params: hover, encoding: { y, x, color, opacity: dim, tooltip: tip } },
-      { mark: { type: "text", align: "left", dx: 6, fontSize: 12.5, fontWeight: 600, color: css("--ink") }, encoding: { y, x, text: { field: "value", type: "quantitative", format: ",.4~r" }, ...(neg ? { opacity: { condition: { test: "datum.value < 0", value: 0 }, value: 1 } } : {}) } }
+      { mark: { type: "text", align: "left", dx: 6, fontSize: 12.5, fontWeight: 600, color: css("--ink") }, encoding: { y, x, text: { field: "value", type: "quantitative", format: valFmt(rows) }, ...(neg ? { opacity: { condition: { test: "datum.value < 0", value: 0 }, value: 1 } } : {}) } }
     ] };
   }
 

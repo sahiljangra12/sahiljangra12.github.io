@@ -26,12 +26,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     assert "Numeric profile" in page.locator(".msg.ai").last.inner_text()
     page.fill('#fc-q','Predict income using hours and education')
     page.click('#fc-go')
-    assert page.locator('.study select').first.input_value()=='0'
-    page.locator('.study-check input').last.check()
-    page.get_by_text('Run analysis',exact=True).click()
-    page.wait_for_function("FileChat.S.log.length===2 && !FileChat.S.busy")
+    page.wait_for_function("FileChat.S.log.length===2 && !FileChat.S.busy")       # runs at once: the setup is chosen automatically
     report=page.locator('.msg.ai').last.inner_text()
-    assert 'Cluster-robust' in report and 'RMSE' in report,(report,errors)
+    assert 'Set up automatically' in report and 'Cluster-robust' in report and 'RMSE' in report,(report,errors)
+    assert page.locator('dialog[open]').count()==0
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     for label,name in [('Replay code','studio.cjs'),('Input data · private','input.json'),('Model & metrics','results.json')]:
         with page.expect_download() as dl:

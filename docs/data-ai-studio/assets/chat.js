@@ -1361,7 +1361,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   const hostedNote = (used, picture) => (used.provider ? used.provider + " · " : "") + (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "The AI used the Python code below to analyse your data in this browser. Check the figures that matter." : S.kind === "document" ? "Written by an AI model from the document's text. Check what matters against the document." : S.kind === "none" ? "Written by an AI model. Check important facts." : "Based on column summaries and calculated results. Check important figures.");
   const QUIET = new Set(["hosted", "cloud", "general"]);            // answers written by an AI model: no provider name or "check this" footer
   const quietNote = n => !n || /^To answer this\b/.test(n) ? "" : n;   // the "was sent to the cloud AI" lines are left out too
-  const HOW_NOTE = { model:"Fitted on this device with statsmodels (Python in the browser) · Nothing left this device.", sql:"Run with DuckDB on this device · Nothing left this device.", fallback:"Computed locally after the cloud request could not finish.", cloud:"Cloud AI · This question and the recent conversation were sent. Check important facts.", study:"Computed on this device · Review assumptions before use", instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
+  const HOW_NOTE = { forecast:"Forecast computed from your file on this device · Nothing left this device.", model:"Fitted on this device with statsmodels (Python in the browser) · Nothing left this device.", sql:"Run with DuckDB on this device · Nothing left this device.", fallback:"Computed locally after the cloud request could not finish.", cloud:"Cloud AI · This question and the recent conversation were sent. Check important facts.", study:"Computed on this device · Review assumptions before use", instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
     if (kind === "none") return { none: true };
     const BIG = 60e6, f = kind === "document" ? S.doc.file : kind === "image" ? S.img.file : T.file;
@@ -1700,7 +1700,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
   async function tableTurn(question, used, say, computed, force = false) {     // force: this one request may use the cloud (the file overview) without switching cloud on for the chat
     const chat = S.chat, table = T, ctrl = AI.stop = new AbortController();
     const check = () => {
-      if (ctrl.signal.aborted || chat !== S.chat || table !== T || !(force ? (!S.research && S.kind === "table") : tableCloudOn())) throw stopped();
+      if (ctrl.signal.aborted || chat !== S.chat || (table !== T && !(T && table && T.name === table.name && T.cols.length === table.cols.length)) || !(force ? (!S.research && S.kind === "table") : tableCloudOn())) throw stopped();
     };
     check();
     if (!navigator.onLine || Date.now() < cloudUntil) return null;
@@ -1749,8 +1749,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         profiles.push(profile); summary+=line+"\n";
       }
       const file={kind:"table",name:"Dataset",brief:summary};
-      const seen=new Set();
-      for (let i=0;i<3;i++) {
+      const seen=new Map();
+      const ROUNDS=4;
+      for (let i=0;i<ROUNDS;i++) {
         check();
         say(i ? "Interpreting the calculated results." : "Analysing the table with cloud AI.");
         const data=await request({mode:"file",file,messages,stream:false,options:{deep:false,research:false}});
@@ -1765,19 +1766,24 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           const probe=el("div"); probe.append(mdLite(text));
           const sources={reads:used.reads.filter(x=>!x.r?.error),shown:[profiles,computed||""]};
           checkFigures(probe,sources,question);
-          if(probe.querySelector("mark.unchecked") && !force) return "I could not match every figure in the interpretation to this table. Please ask for a specific measure and filter so I can calculate it directly.";
+          // A figure the check cannot match is marked in the answer (the chat runs the same check when it shows it); the answer itself is kept.
           const history=previous?.table===table ? previous.context : [];
           cloudTurns.set(chat,{table,context:[...history,question.slice(0,200)+"\n"+text.slice(0,300)].slice(-3)});
           return text;
         }
-        if (i===2 || calls.length>5) throw Error("Step limit");
+        const said=data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n\n").trim();
+        if (i===ROUNDS-1 || (force && said.length>200)) {                  // out of rounds (or an overview already written): use what the model has written
+          if (said) { used.provider=PROVIDERS.includes(data.provider)?data.provider:"Cloud AI"; return said.replace(NEXT,"").trim(); }
+          throw Error("Step limit");
+        }
+        calls.splice(6);                                                    // at most six calculations a round; the rest are dropped, not the answer
+        data.content=data.content.filter(b=>b.type!=="tool_use"||calls.includes(b));
         messages.push({role:"assistant",content:data.content});
         const results=[];
         for (const call of calls) {
           check();
           const {name,input={}}=call, key=JSON.stringify([name,input]);
-          if (seen.has(key)) throw Error("Repeated calculation");
-          seen.add(key);
+          if (seen.has(key)) { results.push({type:"tool_result",tool_use_id:call.id,content:seen.get(key)}); continue; }   // asked again: the same result, not an error
           let result={error:"Use aggregate, describe_columns, run_test or show_chart only. Answer with available evidence."};
           const invalid=StudioContext.validateCall(T,name,input);
           if(invalid) result={error:invalid};
@@ -1787,8 +1793,9 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
               used.reads.push({name,args:input,r:result});
             } else result=await runTool(name,input,used);
           }
-          const encoded=JSON.stringify(result);
-          results.push({type:"tool_result",tool_use_id:call.id,content:encoded.length>5500 ? JSON.stringify({truncated:true,excerpt:encoded.slice(0,4500)}) : encoded});
+          const encoded=JSON.stringify(result), sent=encoded.length>5500 ? JSON.stringify({truncated:true,excerpt:encoded.slice(0,4500)}) : encoded;
+          seen.set(key,sent);
+          results.push({type:"tool_result",tool_use_id:call.id,content:sent});
         }
         messages.push({role:"user",content:results});
       }
@@ -1814,14 +1821,89 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     box.append(row, el("p", "", S.kind === "table" ? "Sends your question and column summaries (names, types, averages, category labels), never the file itself. Your choice is kept in this browser; change it under Privacy & help." : "Sends only this question. Your choice is kept in this browser; change it under Privacy & help."));
     return box;
   }
+  /* ================= forecasts: "forecast revenue for the next 3 months", answered at once =================
+     The measure is totalled (or averaged, for levels like prices and temperatures) per month, week, quarter or year; a
+     trend, plus month-of-year effects once there are two years of months, is fitted by least squares; the last periods are
+     held out first to show how well the method would have done against simply repeating the last value. An unfinished last
+     period is left out of the fit. Everything runs on the device. */
+  const FORECAST = /\b(forecast\w*|predict\w*|project(?:ion|ed)?|next (?:\d+ |few |one |two |three |four |six |twelve )?(?:days?|weeks?|months?|quarters?|years?)|coming (?:days?|weeks?|months?|quarters?|years?)|future)\b/i;
+  function forecastAsk(question) {
+    if (S.kind !== "table" || !T || !FORECAST.test(question)) return null;
+    if (!/\b(forecast\w*|next|coming|future|will|expect\w*|project\w*)\b/i.test(question)) return null;      // "predict churn from age" is a model, not a forecast
+    const date = T.cols.find(c => c.kind === "date" && c.p.n > 3); if (!date) return null;
+    const nums = T.cols.filter(c => c.kind === "num" && c.p.n && !c.p.idLike && !c.p.yearLike);
+    const named = mentioned(question).find(c => nums.includes(c));
+    const y = named || primary(); if (!y || !nums.includes(y)) return null;
+    const W = { one: 1, two: 2, three: 3, four: 4, six: 6, twelve: 12, few: 3 };
+    const m = /\bnext\s+(\d+|one|two|three|four|six|twelve|few)?\s*(day|week|month|quarter|year)s?\b/i.exec(question) || /\b(?:coming)\s+(day|week|month|quarter|year)s?\b/i.exec(question);
+    let unit = m ? (m[2] || m[1]).toLowerCase() : "month", h = m && m[2] ? (+m[1] || W[String(m[1] || "").toLowerCase()] || 1) : 3;
+    if (unit === "year") { unit = "month"; h = 12 * h; }                                          // "next year": its twelve months
+    const span = (date.p.max - date.p.min) / 864e5;
+    if (unit === "month" && span < 75) unit = span < 21 ? "day" : "week";                          // too short for months
+    return { y, date, unit, h: Math.max(1, Math.min(h, unit === "day" ? 60 : unit === "week" ? 26 : 24)) };
+  }
+  function forecastTurn(f, viz) {
+    const { y, date, unit } = f, key = t => { const d = new Date(t), Y = d.getUTCFullYear(), M = d.getUTCMonth();
+      if (unit === "day") return Date.UTC(Y, M, d.getUTCDate()); if (unit === "week") return Date.UTC(Y, M, d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+      if (unit === "quarter") return Date.UTC(Y, M - M % 3, 1); return Date.UTC(Y, M, 1); };
+    const step = (t, k) => { const d = new Date(t); if (unit === "day") return t + k * 864e5; if (unit === "week") return t + k * 7 * 864e5; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k * (unit === "quarter" ? 3 : 1), 1); };
+    const levels = /(price|rate|temp|temperature|percent|pct|share|ratio|average|avg|mean|index|score|age|per)/i.test(y.name);
+    const groups = new Map();
+    for (let i = 0; i < T.n; i++) { const t = date.v[i], v = y.v[i]; if (!Number.isFinite(t) || !Number.isFinite(v)) continue; const k = key(t); const g = groups.get(k) || { s: 0, n: 0 }; g.s += v; g.n++; groups.set(k, g); }
+    let ks = [...groups.keys()].sort((a, b) => a - b);
+    if (ks.length < 4) return { text: `There are only ${ks.length} ${unit}s of ${y.name} in **${date.name}**, too few to forecast. A forecast needs at least four.` };
+    for (let t = ks[0], i = 0; t < ks[ks.length - 1] && i < 5000; t = step(t, 1), i++) if (!groups.has(t)) groups.set(t, { s: 0, n: 0 });   // periods with no rows count as zero (totals) or are skipped (levels)
+    ks = [...groups.keys()].sort((a, b) => a - b).filter(k => !levels || groups.get(k).n);
+    let dropped = "";
+    const last = date.p.max, lastEnd = step(ks[ks.length - 1], 1);
+    if (!levels && (lastEnd - last) / (lastEnd - ks[ks.length - 1]) > 0.15) { dropped = ks.pop(); }                // the data stop part-way through the last period
+    const ys = ks.map(k => { const g = groups.get(k); return levels ? g.s / g.n : g.s; }), n = ys.length;
+    const seasonal = unit === "month" && n >= 24;
+    const X = (i, t) => { const r = [1, i]; if (seasonal) for (let mth = 1; mth < 12; mth++) r.push(new Date(t).getUTCMonth() === mth ? 1 : 0); return r; };
+    function fit(idx) {                                                   // least squares by the normal equations
+      const rows = idx.map(i => X(i, ks[i])), p = rows[0].length, A = Array.from({ length: p }, () => Array(p + 1).fill(0));
+      rows.forEach((r, j) => { for (let a = 0; a < p; a++) { for (let b = 0; b < p; b++) A[a][b] += r[a] * r[b]; A[a][p] += r[a] * ys[idx[j]]; } });
+      for (let a = 0; a < p; a++) A[a][a] += 1e-9;
+      for (let c = 0; c < p; c++) { let piv = c; for (let r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r; [A[c], A[piv]] = [A[piv], A[c]];
+        for (let r = 0; r < p; r++) if (r !== c) { const k = A[r][c] / A[c][c]; for (let q = c; q <= p; q++) A[r][q] -= k * A[c][q]; } }
+      const b = A.map((r, i) => r[p] / r[i]), pred = (i, t) => X(i, t).reduce((a, v, j) => a + v * b[j], 0);
+      const res = idx.map(i => ys[i] - pred(i, ks[i])), sd = Math.sqrt(res.reduce((a, v) => a + v * v, 0) / Math.max(1, idx.length - p));
+      return { b, pred, sd };
+    }
+    const model = fit(ys.map((_, i) => i));
+    let check = "";
+    const k = Math.min(3, Math.floor(n / 4));
+    if (n - k >= (seasonal ? 24 : 4) && k >= 1) {
+      const head = fit(ys.map((_, i) => i).slice(0, n - k)), err = (p, a) => Math.abs(p - a) / Math.max(1e-9, Math.abs(a));
+      const ape = [], naive = []; for (let i = n - k; i < n; i++) { ape.push(err(head.pred(i, ks[i]), ys[i])); naive.push(err(ys[n - k - 1], ys[i])); }
+      const mean = a => a.reduce((x, v) => x + v, 0) / a.length, mm = mean(ape), mn = mean(naive);
+      check = `Tested on the last ${k} ${unit}${k > 1 ? "s" : ""} before looking at them: off by ${Math.round(mm * 100)}% on average${mn > 0 ? `, against ${Math.round(mn * 100)}% for simply repeating the last value` : ""}${mm < mn ? " — the trend does better." : " — repeating the last value did as well or better, so treat this forecast as a rough guide."}`;
+    }
+    const fmtN = v => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-US") : String(+v.toPrecision(3)));
+    const lab = t => { const d = new Date(t); return unit === "day" || unit === "week" ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : unit === "quarter" ? `${d.getUTCFullYear()} Q${Math.floor(d.getUTCMonth() / 3) + 1}` : d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
+    const out = [], base = ks[n - 1];
+    for (let j = 1; j <= f.h; j++) { const t = step(base, j), i = n - 1 + j, v = model.pred(i, t), w = 1.96 * model.sd * Math.sqrt(1 + j / n); out.push({ t, v: levels ? v : Math.max(0, v), lo: levels ? v - w : Math.max(0, v - w), hi: v + w }); }
+    const per = model.b[1], what = (levels ? "Average " : "Total ") + y.name;
+    try {
+      Charts.line(figure(viz, `${what} by ${unit}, with a ${f.h}-${unit} forecast`, "Solid: your data. Second line: the forecast, starting from the last full " + unit + "."), {
+        x: "date", label: what, series: [{ name: "Actual", pts: ks.map((t, i) => [t, ys[i]]) }, { name: "Forecast", pts: [[base, ys[n - 1]], ...out.map(o => [o.t, o.v])] }] });
+    } catch (e) { console.warn("forecast chart", e); }
+    const lines = out.map(o => `${lab(o.t)} — **${fmtN(o.v)}** (likely between ${fmtN(o.lo)} and ${fmtN(o.hi)})`);
+    return { text: `**Forecast: ${what.toLowerCase()} for the next ${f.h} ${unit}${f.h > 1 ? "s" : ""}**\n\n` + lines.join("\n\n") +
+      `\n\n**How:** ${n} ${unit}s of history (${lab(ks[0])} to ${lab(base)}); a straight-line trend${seasonal ? " plus each month's usual level" : ""}, fitted to them. The trend is ${per >= 0 ? "up" : "down"} about ${fmtN(Math.abs(per))} per ${unit}. The range is where about 95% of ${unit}s would fall if the past pattern holds.` +
+      (dropped ? ` ${lab(dropped)} was left out because the data stop part-way through it.` : "") + (check ? `\n\n${check}` : "") };
+  }
+
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
     const said = question; let taught = [];                             // words this person taught the studio are read as their columns (learn.js)
     if (S.kind === "table" && typeof Learn !== "undefined") { const r = Learn.rewrite(question, T); question = r.q; taught = r.used; }
+    let everyday = null;                                                     // everyday wording read the way people mean it ("which region sells the most laptops")
+    if (S.kind === "table" && T && !DATA_AI_URL) { try { everyday = StudioContext.rephrase(T, question); if (!everyday.plan) question = everyday.q; } catch (e) { everyday = null; } }
     let study=null;
     // An attached table supplies context without turning a definition into a column query.
     const withTable=!DATA_AI_URL && S.kind==="table";
-    const context = withTable && !S.research && !(typeof SQL!=="undefined" && SQL.looksLike(question))
+    const context = everyday && everyday.plan && !S.research ? { plan: everyday.plan, rank: everyday.rank } : withTable && !S.research && !(typeof SQL!=="undefined" && SQL.looksLike(question))
       ? StudioContext.resolve(T,question,S.log) : null;
     const bareStat=withTable && /^(?:what(?:'s|’s| is| are) (?:the )?|show (?:me )?(?:the )?|give me (?:the )?|the )?(?:average|mean|total|sum|median|max(?:imum)?|min(?:imum)?|highest|lowest)s?(?: values?)?\??$/i.test(question.trim());
     const basicReply=withTable && !bareStat ? Everyday.answer(question,S.deep) : null;
@@ -1829,9 +1911,12 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const concept=!context && withTable && !bareStat && !aboutLast && (basicReply!==null || Everyday.conceptual(question,T.cols));
     const full=tableCloudOn() && /\b(run a full analysis|full analysis|analy[sz]e (my |this |the )?(dataset|data|table)|audit this dataset)\b/i.test(question) && !/\b(predict|regression|forecast|classify)\b/i.test(question);
     const auditOnly=full || !concept && !DATA_AI_URL && S.kind==="table" && !regSpec(question) && !regFollow(question) && (Analyst.isAudit(question) || (T.n<40 && Analyst.wants(question)));
-    if (!context && !concept && !auditOnly && !DATA_AI_URL && S.kind==="table" && !regFollow(question) && !regSpec(question) && !/\b(differ\w*|difference|significant\w*|compare)\b[^?]*\b(by|across|between)\b/i.test(question) && Analyst.wants(question)) {
+    const fcAsk = !DATA_AI_URL ? forecastAsk(question) : null;
+    if (!fcAsk && !context && !concept && !auditOnly && !DATA_AI_URL && S.kind==="table" && !regFollow(question) && !regSpec(question) && !/\b(differ\w*|difference|significant\w*|compare)\b[^?]*\b(by|across|between)\b/i.test(question) && Analyst.wants(question)) {
       const table=T;
-      study=await Analyst.review(table,question,mentioned(question));
+      const choose=/^let me choose the model setup\b/i.test(question);   // the follow-up chip: open the planning form
+      if(choose)question=question.replace(/^let me choose the model setup(?: for)?:?\s*/i,"")||question;
+      study=(!choose&&Analyst.auto(table,question,mentioned(question)))||await Analyst.review(table,question,mentioned(question));
       if (!study || T!==table || S.busy) return;
     }
     if (!S.kind) start("none");                                         // no file: a research conversation; a file can join it later
@@ -1857,6 +1942,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         if(context.explanation)res.text=context.explanation+"\n\n"+res.text;
         how="builtin";
       }
+      if (!res && fcAsk && !S.research) { try { res = forecastTurn(fcAsk, viz); how = "forecast"; } catch (e) { console.warn("forecast", e); } }
       const reg = !res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !S.research ? (regFollow(question) || regSpec(question)) : null;
       if (reg) { try { res = await regressionTurn(reg, viz, say, used); how = "model"; } catch (e) { if (e.reason === "stopped") throw e; res = { text: "The model could not be fitted on this device: " + (e.message || e) }; how = "none"; } }
       let insight = null;
@@ -1868,7 +1954,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         catch (e) { if (e.reason === "stopped") throw e; } finally { S.forceCloud = was; }
       }
       if (!res && insight) { res = insight; how = "builtin"; if (insight.parts) S.lastParts = insight.parts; }
-      if (!res && openQ && /\bwhy\b|\bhow come\b|\bshould\b|\brecommend/i.test(question)) { res = { text: "That needs reasoning beyond what the numbers show, which is the cloud AI's job, and it is not available just now (or cloud use is off under Privacy & help). What the data itself shows is in the answers above; ask again in a minute for an explanation." }; how = "none"; }
+      if (!res && openQ && /\bwhy\b|\bhow come\b|\bshould\b|\brecommend/i.test(question) && (cloudAuto() || cloudOK()) && navigator.onLine) {
+        try { say("Asking the cloud AI another way."); const r = await hostedTurn(question, used, say, live); if (r && r.text) { res = { text: r.text, next: r.next }; how = "hosted"; } } catch (e) { if (e.reason === "stopped") throw e; live(""); }
+      }
+      if (!res && openQ && /\bwhy\b|\bhow come\b|\bshould\b|\brecommend/i.test(question)) { res = { text: (cloudAuto() || cloudOK()) ? "The free AI services are all busy right now, so I couldn't explain this yet. What the data itself shows is above; ask again in a minute." : "Explaining why needs the cloud AI, which is switched off under Privacy & help. What the data itself shows is above." }; how = "none"; }
       const reasoning=/^(?:why|explain|interpret|recommend|suggest|what (?:drives|causes|explains)|how (?:does|do|can))\b/i.test(question);
       const exact=!reasoning && !res && !sqlQ && !concept && !DATA_AI_URL && S.kind==="table" && !study && !auditOnly && !ownSkill && !(tableCloudOn() && /\b(where|only|excluding|among|when|if|between|above|below|except|greater than|less than|under|over \d+)\b/i.test(question)) ? builtinTable(question,viz) : null;
       const interpret = /\b(why|explain|interpret|compare|insights?|recommend|drivers?|outliers?|anomal\w*|implications?|patterns?|suggest|actionable|conclusions?|where|among|only|excluding|when|if|between|above|below|than|but|except|and then)\b/i.test(question);
@@ -1918,6 +2007,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
         say("Checking inputs and comparing models locally.");
         try {
           res=await Analyst.run(T,study,ctrl.signal,viz); how="study";
+          if(study.auto&&res&&res.text){ const a=study.auto; res.text=`**Set up automatically:** predicting **${a.outcome}** from ${a.inputs.join(", ")}; tested on ${a.test}.`+(a.left.length?` Left out ${a.left.join(" and ")}: together they rebuild ${a.outcome} by arithmetic, so a model using them would look perfect without learning anything.`:"")+"\n\n"+res.text; res.next=["Let me choose the model setup for: "+said, ...(res.next||[])].slice(0,3); }
           if (tableCloudOn() && !ctrl.signal.aborted && answering===S.chat) {
             const interpretation=await tableTurn(question,used,say,res.text);
             if(interpretation) {res.text+="\n\n**Cloud interpretation**\n"+interpretation; how="hosted";}

@@ -243,6 +243,34 @@ const Analyst = (() => {
       d.onclose=()=>{d.remove();resolve(answer)};d.append(form);document.body.append(d);d.showModal();
     });
   }
+  /* The same choices the planning form makes, taken automatically so a question gets an answer at once: the outcome named in
+     the question, predictors that are not identifiers, outcome proxies or arithmetic copies of the outcome (revenue = units ×
+     price), and a test on later dates when there is a date column. Returns null when the outcome is unclear (the form asks). */
+  function auto(table,question,hints){
+    const cols=table.cols,norm=s=>" "+String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim()+" ";
+    const objective=norm(String(question).split(/\b(?:using|based on|from|with predictors|given)\b/i)[0]);
+    const usable=c=>c.p.unique>=2&&(c.kind==="num"||c.p.unique===2)&&!c.p.idLike;
+    const y=cols.filter(c=>usable(c)&&objective.includes(norm(c.name))).sort((a,b)=>objective.indexOf(norm(a.name))-objective.indexOf(norm(b.name))||b.name.length-a.name.length)[0];
+    if(!y||table.n>100000||table.n<40)return null;
+    const binary=y.p.unique===2, values=binary?[...new Set(Array.from(y.v,clean).filter(v=>v!=null))].sort():[];
+    const date=cols.find(c=>c.kind==="date"&&c.p.n>10), yv=Array.from(y.v,clean);
+    const corr=(a,b)=>{let n=0,sa=0,sb=0,saa=0,sbb=0,sab=0;for(let i=0;i<a.length;i++){const x=a[i],z=b[i];if(x==null||z==null||!Number.isFinite(x)||!Number.isFinite(z))continue;n++;sa+=x;sb+=z;saa+=x*x;sbb+=z*z;sab+=x*z;}if(n<10)return 0;const v=(n*saa-sa*sa)*(n*sbb-sb*sb);return v>0?(n*sab-sa*sb)/Math.sqrt(v):0;};
+    const specific=/\b(using|based on|from|with predictors|given)\b/i.test(question)&&(hints||[]).some(c=>c!==y);
+    let x=cols.filter(c=>c!==y&&c!==date&&!risk(c)&&["cat","num"].includes(c.kind)&&c.p.n&&c.p.unique>=2&&!c.p.yearLike&&(!specific||hints.includes(c)));
+    const dropped=[];
+    if(!binary){                                                      // arithmetic copies of the outcome are leakage, not predictors
+      const nums=x.filter(c=>c.kind==="num"),v=c=>Array.from(c.v,clean);
+      for(let i=0;i<nums.length;i++)for(let j=i+1;j<nums.length;j++){const a=v(nums[i]),b=v(nums[j]);
+        if(Math.abs(corr(yv,a))>0.95||Math.abs(corr(yv,b))>0.95)continue;                    // a strong predictor alone is not a copy
+        if(Math.abs(corr(yv,a.map((t,k)=>t==null||b[k]==null?null:t*b[k])))>0.995||Math.abs(corr(yv,a.map((t,k)=>t==null||!b[k]?null:t/b[k])))>0.995)dropped.push(nums[i],nums[j]);}
+      x=x.filter(c=>!dropped.includes(c));
+    }
+    x=x.slice(0,12);
+    if(!x.length)return null;
+    const group=!date&&cols.find(c=>c!==y&&/\bid\b|_id$/i.test(c.name)&&c.p.unique<c.p.n);   // repeated people or sites stay together, as in the form
+    return {y:cols.indexOf(y),x:x.map(c=>cols.indexOf(c)),binary,positive:binary?values[1]:undefined,split:date?"time":group?"group":"random",key:date?cols.indexOf(date):group?cols.indexOf(group):null,seed:1729,
+      auto:{outcome:y.name,inputs:x.map(c=>c.name),left:[...new Set(dropped.map(c=>c.name))],test:date?"later dates in "+date.name:group?"held-out groups of "+group.name+" (each kept together)":"a random 25% of rows"}};
+  }
   function inputOf(table,plan){
     const pack=i=>{const c=table.cols[i];return {name:c.name,numeric:c.kind==="num",v:Array.from(c.v,clean)}};
     return {...plan,target:pack(plan.y),features:plan.x.map(pack),key:plan.key==null?null:pack(plan.key)};
@@ -331,5 +359,5 @@ const Analyst = (() => {
       "**Recommended next step**\n"+(table.n<40?"Use Explore for descriptive comparisons. This sample is below the 40-row modelling threshold.":dates.length?"For future predictions, split chronologically using "+names(dates)+". Keep the newest observations for testing.":"If people or sites repeat, split by their identifier. Otherwise confirm rows are independent before random validation.")+" Keep original records until you verify unusual values. No data was modified."];
     return notes.filter(Boolean).join("\n\n");
   }
-  return {wants,review,run,explain,isAudit,audit};
+  return {wants,review,auto,run,explain,isAudit,audit};
 })();

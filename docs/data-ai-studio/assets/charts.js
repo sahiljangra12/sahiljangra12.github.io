@@ -4,7 +4,7 @@
 const Charts = (() => {
   const S = i => `var(--s${(i % 8) + 1})`;
   const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-  const short = v => (Math.abs(v) >= 10000 ? compact.format(v) : String(+(+v).toPrecision(4)));
+  const short = v => (Math.abs(v) >= 1e7 ? compact.format(v) : Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-US") : String(+(+v).toPrecision(4)));   // the same figure the answer writes
   const live = new Map();                                               // host -> redraw, so charts follow the window width
   let timer = 0;
   addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => live.forEach((f, h) => { if (h.isConnected) f(); else live.delete(h); }), 160); });
