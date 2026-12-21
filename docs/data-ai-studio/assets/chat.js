@@ -1360,6 +1360,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
 
   /* ---------- keeping chats (history.js): what a chat needs to be opened again ---------- */
   const hostedNote = (used, picture) => (used.provider ? used.provider + " · " : "") + (used.reads.some(x => x.name === "search_papers") && !used.reads.some(x => x.name === "run_python") ? "Written by an AI model from the papers listed above. Open a paper before you rely on what it says." : picture ? "Written by an AI model looking at your picture. It can misread small or blurred text, so check what matters against the image." : used.reads.some(x => x.name === "run_python" && !x.r.error) ? "The AI used the Python code below to analyse your data in this browser. Check the figures that matter." : S.kind === "document" ? "Written by an AI model from the document's text. Check what matters against the document." : S.kind === "none" ? "Written by an AI model. Check important facts." : "Based on column summaries and calculated results. Check important figures.");
+  const QUIET = new Set(["hosted", "cloud", "general"]);            // answers written by an AI model: no provider name or "check this" footer
+  const quietNote = n => !n || /^To answer this\b/.test(n) ? "" : n;   // the "was sent to the cloud AI" lines are left out too
   const HOW_NOTE = { model:"Fitted on this device with statsmodels (Python in the browser) · Nothing left this device.", sql:"Run with DuckDB on this device · Nothing left this device.", fallback:"Computed locally after the cloud request could not finish.", cloud:"Cloud AI · This question and the recent conversation were sent. Check important facts.", study:"Computed on this device · Review assumptions before use", instant:"Built-in answer · On this device", general:"On-device AI · Check important facts.", sources:"Online search · Check the linked source.", local: "Written by the small model on this device, with every figure checked against your file. Nothing left this device.", own: "Answered by Sahil Lab Data AI, the studio's own model, on this device, with every figure checked against your file. Nothing left this device.", builtin: "Read straight from your file, with no AI. Nothing left this device." };
   function source(kind) {                                               // the file itself when it is a file, else the table's cells
     if (kind === "none") return { none: true };
@@ -1467,8 +1469,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           else await runTool(st.name, st.args, used);
         }
         used.provider = t.provider;
-        text.append(mdLite(t.a)); linkCites(text, t.papers); if (t.note) ai.b.prepend(el("p", "ainote", t.note));
-        if (t.how !== "none") ai.b.append(el("p", "ainote", t.how === "hosted" ? hostedNote(used, !!t.picture) : HOW_NOTE[t.how] || HOW_NOTE.builtin));
+        text.append(mdLite(t.a)); linkCites(text, t.papers); if (quietNote(t.note)) ai.b.prepend(el("p", "ainote", quietNote(t.note)));
+        if (t.how !== "none" && !QUIET.has(t.how)) ai.b.append(el("p", "ainote", t.how === "hosted" ? hostedNote(used, !!t.picture) : HOW_NOTE[t.how] || HOW_NOTE.builtin));
         evidence(ai.col, used); S.log.push(t); actions(ai, t, used);
       }
       wait.stop(); wait.remove(); S.turns = S.log.length;
@@ -1977,8 +1979,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       linkCites(text, used.papers); if (res.after) text.append(res.after);
       if (how === "hosted" && used.reads.length) { try { const fc = checkFigures(text, used, question); if (fc) text.after(fc); } catch (e) { console.warn("figure check", e); } }
       if (note.startsWith("Cloud analysis unavailable") && how==="builtin") how="fallback";
-      if (note) ai.b.prepend(el("p", "ainote", note));
-      if (how !== "none") ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : (how === "builtin" && S.kind === "document" && S.doc.picture ? "Read from the text found in your picture, on this device. Nothing left this device." : HOW_NOTE[how] || HOW_NOTE.builtin)));
+      if (quietNote(note)) ai.b.prepend(el("p", "ainote", quietNote(note)));
+      if (how !== "none" && !QUIET.has(how)) ai.b.append(el("p", "ainote", how === "hosted" ? hostedNote(used, S.kind === "image" || used.reads.some(x => x.name === "make_table")) : (how === "builtin" && S.kind === "document" && S.doc.picture ? "Read from the text found in your picture, on this device. Nothing left this device." : HOW_NOTE[how] || HOW_NOTE.builtin)));
       evidence(ai.col, used); chips(ai.b, (res.next && res.next.length ? res.next : S.turns < 2 && how !== "none" ? suggestions(how === "hosted").slice(1, 5) : []).filter(x => String(x).trim().toLowerCase() !== said.trim().toLowerCase()).slice(0, 3));
       if (S.kind === "table" && typeof Learn !== "undefined" && how !== "none" && !res.cloudAsk) Learn.asked(said, T);
       const contextState = res.plan && S.kind==="table" ? {schema:StudioContext.key(T),plan:res.plan,rank:context?.rank,clarify:!!res.clarify} :

@@ -142,10 +142,10 @@ with sync_playwright() as pw:
     opn(p, SIGN)
     t, s_, _ = ask(p, "Show all the text"); case("OCR", "text in a photo is read on the device", re.search(r"Charles\s+Street", t) is not None and not s_, t[:150])
     t, s_, _ = ask(p, "When is the street closed?"); case("OCR", "a question about a photo sends the picture and its text", s_ and (s_[-1].get("file") or {}).get("image") and "June" in brief_of(s_), (bool(s_), t[:80]))
-    case("OCR", "the person is told the picture was sent", "picture was sent" in t or "was sent to the cloud AI" in t, t[:120])
+    case("OCR", "no footer names the model or what was sent", "Written by an AI" not in t and "was sent to the cloud AI" not in t, t[:120])
     opn(p, SHAPE)
     t, s_, _ = ask(p, "Describe this image"); case("image understanding", "a picture with no text goes to the model with the image", s_ and (s_[-1].get("file") or {}).get("image"), (bool(s_), t[:100]))
-    case("image understanding", "and the person is told it was sent", "picture was sent" in t, t[:120])
+    case("image understanding", "no footer names the model or what was sent", "picture was sent" not in t and "Written by an AI" not in t, t[:120])
     # follow-ups in a general conversation: the earlier turn goes with the next
     p.click("#side-new") if p.locator("#side-new").is_visible() else p.evaluate("() => FileChat.reset()")
     p.wait_for_timeout(500)

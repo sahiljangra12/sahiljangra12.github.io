@@ -201,7 +201,7 @@ with sync_playwright() as pw:
     check("research: a Sources card lists the papers, four shown and the rest one click away", t.locator(".viz.papers .plist li").count() == 5 and t.locator(".viz.papers .plist li:not([hidden])").count() == 4 and "Street trees and the cooling of urban air in summer" in t.locator(".viz.papers").inner_text() and "cited 412×" in t.locator(".viz.papers").inner_text())
     got = mlog()[-1]["body"]; check("research: the model got titles, years and abstracts, numbered", '\\"n\\":1' in got and "Urban Climate" in got and "1.2 degrees" in got, got[:200])
     check("research: [1] and [2] in the answer link to the papers", t.locator(".aitext a.cite").count() == 2 and t.locator(".aitext a.cite").first.get_attribute("href") == "https://doi.org/10.1000/trees.1")
-    check("research: the note says the answer comes from the listed papers", "from the papers listed above" in t.inner_text())
+    check("research: no footer naming the model or asking the reader to check", "Written by an AI" not in t.inner_text() and "Check what matters" not in t.inner_text())
     t = fask(p, "When should I use a mixed-effects model?"); check("research: a plain question needs no search", "grouped" in t.inner_text() and t.locator(".viz.papers").count() == 0 and len(OPENALEX) == n0 + 1)
     p.wait_for_function("() => [...document.querySelectorAll('#side-list .ns-go b')].some(b => b.textContent.startsWith('What does research say'))", timeout=10000)
     p.click("#side-new"); p.locator("#side-list .ns-go", has_text="What does research say").click()
