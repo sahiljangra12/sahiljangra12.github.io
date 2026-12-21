@@ -1151,10 +1151,9 @@ const FileChat = (() => {
         let text = j.content.filter(b => b.type === "text").map(b => b.text).join("\n\n").trim(); if (!text) throw Object.assign(new Error("Empty answer"), { reason: "error" });
         const nm = NEXT.exec(text), next = nm ? nm[1].split("|").map(x => x.trim().replace(/^["“]|["”]$/g, "")).filter(x => x.length > 4 && x.length < 100).slice(0, 3) : []; if (nm) text = text.slice(0, nm.index).trim() || text;
         if (j.stop_reason === "max_tokens") text += " …";
-        if(S.kind==="document" && !StudioContext.documentCheck(S.doc,text)){
-          live("");
-          const hits=search(S.doc,question,3);
-          return {text:"I could not verify a quotation or page reference. Here are the closest passages I could retrieve."+hits.map(h=>"\n\n"+S.doc.label+" "+h.page+" — "+h.text.slice(0,450)).join(""),next:[]};
+        if(S.kind==="document" && !StudioContext.documentCheck(S.doc,text)){         // a quotation or page number the check could not find: keep the answer, add the closest passages so it can be checked
+          const hits=search(S.doc,question,2);
+          if(hits.length) text+="\n\n**Closest passages in the document**"+hits.map(h=>"\n\n> "+S.doc.label+" "+h.page+": "+h.text.slice(0,380).replace(/\n+/g," ")).join("");
         }
         S.memory = [...S.memory, { role: "user", content: question.slice(0, 1150) }, { role: "assistant", content: text }].slice(-6);
         return { text, next };
@@ -1698,10 +1697,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     }
     return o;
   }
-  async function tableTurn(question, used, say, computed) {
+  async function tableTurn(question, used, say, computed, force = false) {     // force: this one request may use the cloud (the file overview) without switching cloud on for the chat
     const chat = S.chat, table = T, ctrl = AI.stop = new AbortController();
     const check = () => {
-      if (ctrl.signal.aborted || chat !== S.chat || table !== T || !tableCloudOn()) throw stopped();
+      if (ctrl.signal.aborted || chat !== S.chat || table !== T || !(force ? (!S.research && S.kind === "table") : tableCloudOn())) throw stopped();
     };
     check();
     if (!navigator.onLine || Date.now() < cloudUntil) return null;
@@ -2175,6 +2174,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       : kind === "image" ? `I can see **${name}**. Ask me to describe it, read its text and numbers, explain a chart in it, or turn a table in it into data you can analyse and save.`
       : "**Dataset ready**";
     const body = el("div", "aitext"); body.append(mdLite(hello)); w.b.append(body);
+    if (!S.restoring && (kind === "table" || kind === "document")) aboutFile(kind, body);   // the AI reads the file first and says what it is
     if (kind === "table") {
       w.b.classList.add("dataset-start");
       Desk.preview(w.b, T);
@@ -2188,6 +2188,41 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     else if (kind !== "table" || DATA_AI_URL) serviceCan().then(on => { if (!w.b.isConnected) return; const smart = on && S.brain === "auto"; const prompts=suggestions(smart);
 
       chips(w.b, prompts); if (smart && kind === "table") warmPython(); });
+  }
+  /* "About this file": as soon as a table or document opens, the AI reads it and says what it is, who it is from or about,
+     and what it covers (an insurance policy: which insurer, what is covered, the limits and exclusions; a sales table: whose
+     sales, what each row is, the years and places). Runs once per file, in the background; the visitor can ask at once. */
+  const ABOUT_DOC = "Before any questions, explain this document so I understand it. Say what kind of document it is; who issued it and who it is for or about (company, organisation, people named); its date or period; and what it covers: the main sections and the key terms, amounts, limits, dates and exclusions where there are any. End with one line on what I could ask about it. Use only what the document says, and name the page or section for key facts. Under 200 words, with short bold labels. Do not add follow-up suggestions.";
+  const ABOUT_TABLE = "Before any questions, explain this dataset so I understand it. From the column names, labels and profiles, say what it most likely records and for whom (the company, organisation or survey, if the labels show it), what one row is, the time span and places covered, the key measures and their units, and any data quality issues worth knowing (missing values, odd codes). Then say in one line what it could answer. Say plainly when something is a guess. Under 170 words, with short bold labels. Do not compute anything new.";
+  async function aboutFile(kind, after) {
+    if (DATA_AI_URL || !(cloudAuto() || cloudOK()) || !navigator.onLine || Date.now() < cloudUntil) return;   // the published studio; the full-agent setup has its own first look
+    if (kind === "document" && !(S.doc && S.doc.words > 15)) return;                         // nothing to read yet
+    const chat = S.chat, box = el("div", "about-file"), head = el("div", "about-head", "About this file"), text = el("div", "aitext");
+    text.append(el("p", "about-wait", kind === "table" ? "Reading the columns to understand this dataset…" : "Reading the document to understand it…"));
+    box.append(head, text); after.after(box);
+    const used = { reads: [], usd: 0, box: el("div"), say: () => {} };
+    const keep = { memory: S.memory, stop: AI.stop, deep: S.deep };
+    let answer = "";
+    try {
+      if (kind === "table") {
+        answer = await tableTurn(ABOUT_TABLE, used, () => {}, null, true);
+        if (/could not match every figure|filter contains a value/i.test(answer || "")) answer = "";
+      } else {
+        const r = await hostedTurn(ABOUT_DOC, used, () => {}, () => {});
+        answer = r && r.text || "";
+        if (/could not verify a quotation/i.test(answer)) answer = "";            // an overview the check could not back is left out
+      }
+    } catch (e) { answer = ""; }
+    finally {
+      if (S.turns === 0) S.deep = keep.deep;
+      if (chat === S.chat && S.turns === 0) S.memory = keep.memory;                   // the overview is not a turn of the chat
+      if (AI.stop !== keep.stop && !S.busy) AI.stop = keep.stop;
+    }
+    if (!box.isConnected || chat !== S.chat) return;
+    if (!answer || !answer.trim()) { box.remove(); return; }
+    text.replaceChildren(mdLite(answer.replace(NEXT, "").trim()));
+    S.about = { chat: chat.id, text: answer.slice(0, 1500) };
+    if (S.turns === 0) S.memory = [{ role: "user", content: "What is this file?" }, { role: "assistant", content: answer.slice(0, 1500) }];   // so the first question already knows what the file is
   }
   async function openImage(file) {
     const st = (t, bad) => { const s = $("#status"); s.hidden = !t; s.textContent = t || ""; s.classList.toggle("blocked", !!bad); };

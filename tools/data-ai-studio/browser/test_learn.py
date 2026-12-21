@@ -16,7 +16,7 @@ def opened(p):
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(); c, p, errs = make(b, public=True)
-    sent = []; p.on("request", lambda r: sent.append(r.url) if not r.url.startswith(BASE.split("/data")[0]) and not r.url.startswith("data:") and not r.url.startswith("blob:") else None)
+    sent = []; p.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}"); p.on("request", lambda r: sent.append(r.url) if not r.url.startswith(BASE.split("/data")[0]) and not r.url.startswith("data:") and not r.url.startswith("blob:") else None)
     opened(p)
     cols = p.evaluate("T.cols.map(c => c.name)"); print("columns:", cols)
     num, grp = "revenue", "region"

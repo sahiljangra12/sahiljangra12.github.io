@@ -66,6 +66,8 @@ with sync_playwright() as pw:
         if r.request.method == "GET":
             r.fulfill(json=dict(ok=True, ai=True, site_search=True, file_chat=True, model="claude-test", left=dict(day=1, month=1)), headers={"access-control-allow-origin":"*"}); return
         body = r.request.post_data_json
+        if str(body.get("messages", [{}])[0].get("content", "")).startswith("Before any questions"):   # the file overview ("About this file"), tested in test_about
+            calls.pop(); r.fulfill(json=dict(ok=True, content=[{"type": "text", "text": "**What it is:** a small table."}], stop_reason="end_turn"), headers={"access-control-allow-origin":"*"}); return
         # general chat: agent mode with no file, the conversation only; memory notes stay on the device
         assert body["mode"] == "file" and body["file"]["kind"] == "none" and "brief" not in body["file"] and "memory" not in body["file"], body
         assert body["messages"][-1]["content"] == "Write a sonnet" and "private note" not in str(body)

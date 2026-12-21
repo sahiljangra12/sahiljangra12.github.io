@@ -31,6 +31,7 @@ with sync_playwright() as pw:
     c, p, errs = make(b, public=True)
     outside = []
     p.on("request", lambda r: outside.append(r.url) if not r.url.startswith(BASE) and not r.url.startswith("data:") and not r.url.startswith("blob:") else None)
+    p.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}")
     p.goto(BASE); opn(p, SALES)
 
     # ---- the trend wording the studio itself suggests ----

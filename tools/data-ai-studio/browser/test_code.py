@@ -23,6 +23,7 @@ def run(p, code, mode=None, timeout=300000):
 with sync_playwright() as pw:
     b = pw.chromium.launch(); c, p, errs = make(b, public=True)
     outside = []; p.on("request", lambda r: outside.append(r.url) if not r.url.startswith(BASE) and not r.url.startswith(("data:", "blob:")) else None)
+    p.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}")
     p.goto(BASE); p.set_input_files("#file", F); p.wait_for_function("() => T && T.name === 'shop.csv'", timeout=30000)
     p.click("#v-explore"); p.click('#ptabs button[data-t="pane-code"]'); p.wait_for_selector("#cd-box")
     check("code tab: Stata, R and Python, with examples from the columns", p.locator("#cd-modes button").count() == 3 and p.locator(".cd-chip").count() >= 5)

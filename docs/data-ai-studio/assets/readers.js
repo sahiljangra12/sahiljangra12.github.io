@@ -343,6 +343,7 @@ const Readers = (() => {
       if (Formats.ext(name) === "duckdb" || /^.{8}DUCK/s.test(head)) return duckdbFile(file, u8, opt);
       if (Formats.handles(name) || (sniffed && !SHEETS.has(ext(name)) && !/^(csv|tsv|txt|json|jsonl|ndjson|dta|sav|parquet)$/.test(ext(name)))) {
         const out = await Formats.read(sniffed && !Formats.handles(name) ? new File([u8], name.replace(/(\.[^.]*)?$/, "") + "." + Formats.ext(sniffed)) : file, opt, u8);
+        if (out.memberFile) return out;                                    // a document or picture inside an archive: opened as one (analyse.js)
         if (!out.columns || !out.columns.length) throw new Error("No table was found in the file.");
         return Object.assign({ labels: {}, notes: [] }, out, { name: file.name || name });
       }

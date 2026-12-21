@@ -28,9 +28,11 @@ python3 tools/data-ai-studio/browser/test_learn.py; q=$?     # learning on the d
 python3 tools/data-ai-studio/browser/test_share.py; r=$?     # an analysis shared as a link, with no server
 python3 tools/data-ai-studio/browser/test_script.py; s=$?     # script files are run on the open table; matplotlib figures
 python3 tools/data-ai-studio/browser/test_overview.py; t=$?   # the first look at a table: dictionary, quality, recommendations
+python3 tools/data-ai-studio/browser/test_about.py; z1=$?      # "About this file": the AI explains an opened file first
+python3 tools/data-ai-studio/browser/test_zip.py; z2=$?        # zip files: the right file inside, documents opened as documents
 python3 tools/data-ai-studio/browser/test_live.py; u=$?       # time and weather from live sources, sums and concepts with no model
 python3 tools/data-ai-studio/browser/test_deck.py; v=$?       # PowerPoint and LaTeX from a conversation
 python3 tools/data-ai-studio/browser/test_models.py; w=$?     # margins, survival, multilevel and survey models in the console
 python3 tools/data-ai-studio/browser/test_charts_more.py; x=$? # maps, Sankey flows, chart PDF, ROC curve and forest plot
 python3 tools/data-ai-studio/browser/test_eval.py; y=$?       # the evaluation suite: 200+ cases (includes the 105-question routing benchmark)
-exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u || v || w || x || y ))
+exit $(( a || b || c || d || e || f || g || h || i || j || k || l || m || n || o || q || r || s || t || u || v || w || x || y || z1 || z2 ))

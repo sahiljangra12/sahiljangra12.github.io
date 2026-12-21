@@ -13,7 +13,7 @@ QUIET = "() => document.querySelector('#cd-run') && !document.querySelector('#cd
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(); c, p, errs = make(b, public=True)
-    sent = []; p.on("request", lambda r: sent.append(r.url) if not r.url.startswith(BASE.split("/data")[0]) and not r.url.startswith(("data:", "blob:")) else None)
+    sent = []; p.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}"); p.on("request", lambda r: sent.append(r.url) if not r.url.startswith(BASE.split("/data")[0]) and not r.url.startswith(("data:", "blob:")) else None)
     p.goto(BASE); p.set_input_files("#file", PY); p.wait_for_function("() => FileChat.S.kind === 'document'", timeout=20000)
     check("with no table open, a script is read for the chat", "analysis.py" in p.inner_text("#fc-thread"))
     p.goto(BASE); p.set_input_files("#file", CSV); p.wait_for_function("() => typeof T !== 'undefined' && T && T.cols && T.cols.length", timeout=30000)

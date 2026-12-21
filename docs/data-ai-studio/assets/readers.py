@@ -1352,8 +1352,22 @@ def r_archive(path, ext, choice, notes, name):
         read = lambda m: t.extractfile(m).read(); kind = "tar archive"
     if not members:
         raise Unreadable("The archive is empty.")
-    DATA = ("csv", "tsv", "txt", "xlsx", "xls", "json", "parquet", "sav", "dta", "sqlite", "db", "geojson", "shp", "nc", "h5", "kml")
-    ordered = sorted(members, key=lambda m: (_ext(m) not in DATA, m))
+    junk = {"thumbs.db", "desktop.ini", "icon\r"}
+    members = [m for m in members if os.path.basename(m).lower() not in junk] or members
+    DATA = ("csv", "tsv", "tab", "xlsx", "xls", "xlsm", "ods", "parquet", "sav", "dta", "sas7bdat", "xpt", "rds", "feather", "arrow", "sqlite", "sqlite3", "db",
+            "json", "jsonl", "ndjson", "geojson", "gpkg", "shp", "nc", "h5", "hdf5", "h5ad", "kml", "avro", "orc")
+    DOCS = ("pdf", "docx", "doc", "pptx", "odt", "rtf", "md", "html", "htm")
+    sizes = {}
+    try:
+        if zipfile.is_zipfile(path): sizes = {i.filename: i.file_size for i in zipfile.ZipFile(path).infolist()}
+        else: sizes = {m.name: m.size for m in tarfile.open(path).getmembers()}
+    except Exception: sizes = {}
+    def rank(m):                                                          # data files first, largest first; then documents; READMEs and notes last
+        e, base = _ext(m), os.path.basename(m).lower()
+        aside = re.match(r"(readme|license|licence|changelog|notes?|manifest|metadata)\b", base) is not None
+        tier = 3 if aside else 0 if e in DATA else 1 if e in DOCS else 2
+        return (tier, -sizes.get(m, 0), m)
+    ordered = sorted(members, key=rank)
     pick = choice if choice in members else ordered[0]
     out = "/tmp/_member/" + os.path.basename(pick); os.makedirs("/tmp/_member", exist_ok=True); open(out, "wb").write(read(pick))
     return {"format": kind, "tables": ordered if len(ordered) > 1 else [], "table": pick, "member": out, "member_name": os.path.basename(pick),

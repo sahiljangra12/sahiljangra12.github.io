@@ -15,7 +15,7 @@ def ask(p, q):
     return p.locator("#fc-thread .msg.ai").last.inner_text()
 def page(b, sent):
     c, p, errs = make(b, public=True)
-    p.on("request", lambda r: sent.append(r.url) if not r.url.startswith(BASE.split("/data")[0]) and not r.url.startswith(("data:", "blob:")) else None)
+    p.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}"); p.on("request", lambda r: sent.append(r.url) if not r.url.startswith(BASE.split("/data")[0]) and not r.url.startswith(("data:", "blob:")) else None)
     return c, p, errs
 def link_from_menu(p):
     p.click("#fc-save"); p.locator("#fc-savemenu button:has(b:text-is('Link'))").click(); p.wait_for_selector(".sharedlg[open]")

@@ -36,6 +36,7 @@ def opened(p, name):
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     c, p, errs = make(b, public=True)
+    p.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}")   # local reading only; the AI overview is tested in test_about
     outside = []
     p.on("request", lambda r: outside.append(r.url) if not r.url.startswith(BASE) and not r.url.startswith(("data:", "blob:")) else None)
     p.goto(BASE)

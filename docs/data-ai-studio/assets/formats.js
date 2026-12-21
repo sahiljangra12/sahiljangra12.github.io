@@ -112,7 +112,10 @@ const Formats = (() => {
     const r = await worker(file.name, bytes, opt.sheet, status);
     if (!r.ok) throw new Error(r.error || "The file could not be read.");
     if (r.member) {                                                       // a file inside an archive: read it like any other file
-      const inner = new File([r.memberBytes], r.member_name), out = await Readers.read(inner, { status });
+      const inner = new File([r.memberBytes], r.member_name);
+      if (!opt.sheet && /\.(pdf|docx?|pptx|odt|rtf|md|markdown|html?|txt|text|png|jpe?g|gif|webp|heic|bmp|tiff?|py|ipynb|r|do|sql)$/i.test(inner.name))
+        return { memberFile: inner, name: file.name, format: r.format, notes: r.notes || [], sheets: r.tables && r.tables.length ? r.tables : undefined, sheet: r.table || undefined };   // a document or picture inside: opened as one (analyse.js)
+      const out = await Readers.read(inner, { status });
       return Object.assign(out, { name: file.name, format: `${out.format || inner.name} in ${r.format}`, notes: (r.notes || []).concat(out.notes || []), sheets: r.tables && r.tables.length ? r.tables : undefined, sheet: r.table || undefined });
     }
     return { columns: r.columns, rows: r.rows, format: r.format, notes: r.notes || [], labels: {}, sheets: r.tables && r.tables.length ? r.tables : undefined, sheet: r.table || undefined, name: file.name };

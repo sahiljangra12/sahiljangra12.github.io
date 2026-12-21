@@ -108,7 +108,9 @@ async function geoTiff(file) {
 function proseLike(raw) {
   const cells = raw.rows.slice(0, 50).flat().filter(v => typeof v === "string"), head = raw.columns.join(" ");
   const long = cells.filter(v => v.length > 40).length, words = cells.reduce((a, v) => a + (v.match(/[A-Za-z]{3,}\s+[A-Za-z]{3,}\s+[A-Za-z]{3,}/) ? 1 : 0), 0);
-  return raw.rows.length < 4 || head.length > 120 || /[.!?]\s/.test(head) || (cells.length && (long / cells.length > 0.3 || words / cells.length > 0.5));
+  const unnamed = raw.columns.filter(c => /^column \d+$/i.test(String(c))).length;                // header row with blanks: a title line, not column names
+  const labelled = raw.rows.slice(0, 50).filter(r => /^[A-Z][A-Za-z &/()-]{2,40}:\s/.test(String(r[0] || ""))).length;   // "Coverage: hospital stays, ..." lines
+  return raw.rows.length < 4 || head.length > 120 || /[.!?]\s/.test(head) || unnamed * 2 >= raw.columns.length || labelled >= 3 || (cells.length && (long / cells.length > 0.3 || words / cells.length > 0.5));
 }
 async function open(file, opt = {}) {
   const chat = typeof FileChat !== "undefined" ? FileChat : null;
@@ -132,7 +134,7 @@ async function open(file, opt = {}) {
     const t0 = performance.now();
     let raw;
     if (!opt.table && /\.(csv|tsv|tab)$/i.test(file.name || "") && file.size && file.size < 200000 && file.text) { const tx = (await file.text()).trim(); if (tx && tx.split(/\r?\n/).length < 2) throw new Error("The file has only one line (the column names?) and no rows of data."); }
-    try { raw = opt.table || await Readers.read(file, opt); } catch (e) { if (chat && (tableFirst || /\.(txt|text)$/i.test(file.name || ""))) return chat.openDocument(file); throw e; }
+    try { raw = opt.table || await Readers.read(file, opt); if (raw && raw.memberFile) { status(""); return open(raw.memberFile, { keepChat: opt.keepChat }); } } catch (e) { if (chat && (tableFirst || /\.(txt|text)$/i.test(file.name || ""))) return chat.openDocument(file); throw e; }
     if (chat && !opt.table && /\.(txt|text|md)$/i.test(file.name || "") && (raw.columns.length < 2 || proseLike(raw))) return chat.openDocument(file);   // plain prose, not a table
     status(`Working out what each of the ${raw.columns.length} columns holds.`); await pause();
     const colsOut = raw.columns.map((name, j) => { const col = new Array(raw.rows.length); for (let i = 0; i < raw.rows.length; i++) col[i] = raw.rows[i][j]; const c = typeColumn(name, col, raw.labels && raw.labels[name]); profile(c); return c; });

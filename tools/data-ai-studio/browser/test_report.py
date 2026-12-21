@@ -51,6 +51,7 @@ with sync_playwright() as pw:
     c, p, errs = make(b, vp=(1400, 950), public=True)
     outside = []
     p.on("request", lambda r: outside.append(r.url) if not r.url.startswith(BASE) and not r.url.startswith(("data:", "blob:")) else None)
+    p.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}")
     p.goto(BASE)
     p.set_input_files("#file", CSV); p.wait_for_function("() => document.querySelectorAll('#fc-thread .msg').length === 1", timeout=30000)
     # ---- a report before any question: the data section alone

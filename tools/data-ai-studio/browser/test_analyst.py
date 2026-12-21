@@ -16,6 +16,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         outside.append(r.request.url)
         r.abort()
     page.route("**/*",route)
+    page.add_init_script("try{localStorage.setItem('studio-cloud-auto','off')}catch(e){}")
     page.goto(BASE)
     page.click("#profile-skip")
     page.set_input_files('#file',dict(name='survey.csv',mimeType='text/csv',buffer=csv.encode()))

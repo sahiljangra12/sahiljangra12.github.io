@@ -634,3 +634,11 @@ mark.unchecked{background:none;color:inherit;text-decoration:underline wavy #e5a
 .ns-install.ns-main b { display:block; font-weight:600 }
 .ns-install.ns-sub span { font-weight:500 }
 .ns-install small { display:block; margin-top:3px; font:400 13px/1.45 var(--body); color:var(--ink3) }
+/* "About this file": the AI's first reading of an opened file */
+.studio .about-file{margin:14px 0 4px;padding:14px 16px;border:1px solid var(--line2);border-radius:14px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.studio .about-file .about-head{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.studio .about-file .aitext{font-size:15px;line-height:1.65}
+.studio .about-file .aitext p{margin:.35em 0}
+.studio .about-file .about-wait{color:var(--ink2);animation:about-pulse 1.4s ease-in-out infinite}
+@keyframes about-pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.studio .about-file .about-wait{animation:none}}

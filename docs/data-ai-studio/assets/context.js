@@ -287,13 +287,26 @@ const StudioContext = (() => {
     const excerpts=selected.slice(0,10).map(r=>'“'+r.line.slice(0,350)+(r.line.length>350?'…':'')+'” ('+d.label+' '+r.page+')');
     return {topic,text:'**'+topic[0].toUpperCase()+topic.slice(1)+'** — from the file\n\n'+excerpts.join('\n\n')+(selected.length>10?'\n\nShowing the first 10 matching lines.':'')};
   }
+  // A quotation in an AI answer must appear in the document; typography (curly quotes, dashes, ellipses, line breaks,
+  // hyphenation, case) is ignored, and a quotation that drops or changes a few words still counts when nearly all of it matches.
+  const flat=t=>String(t).toLowerCase().replace(/[\u2018\u2019\u201b`´]/g,"'").replace(/[\u201c\u201d\u201e]/g,'"').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\u2026/g,'...').replace(/-\s*\n\s*/g,'').replace(/[^a-z0-9%$.,'-]+/g,' ').replace(/\s+/g,' ').trim();
+  function quoteFound(source,q){
+    const pieces=flat(q).split(/\.\.\.|\[[^\]]*\]/).map(x=>x.replace(/^[\s.,;:]+|[\s.,;:]+$/g,'')).filter(Boolean);   // an ellipsis or bracket joins pieces quoted from one place
+    if(!pieces.length)return true;
+    return pieces.every(f=>{
+      if(source.includes(f))return true;
+      const w=f.split(' ');if(w.length<5)return false;
+      let hit=0;for(let i=0;i+3<=w.length;i++)if(source.includes(w.slice(i,i+3).join(' ')))hit++;
+      return hit/(w.length-2)>=0.75;                                                  // a few changed words: most three-word runs are in the document
+    });
+  }
   function documentCheck(d,text){
-    const source=d.pages.join(' ').replace(/\s+/g,' ').toLowerCase();
+    const source=flat(d.pages.join(' \n '));
     for(const match of text.matchAll(/(?:page|part|slide)\s+(\d+)\b/ig)){
-      if(+match[1]<1||+match[1]>d.pages.length)return false;
+      if(+match[1]<1||+match[1]>Math.max(d.pages.length,d.pageCount||0))return false;
     }
-    for(const match of text.matchAll(/[“"]([^"”\n]{16,500})[”"]/g)){
-      if(!source.includes(match[1].replace(/\s+/g,' ').trim().toLowerCase()))return false;
+    for(const match of text.matchAll(/[\u201c"]([^"\u201d\n]{16,500})[\u201d"]/g)){
+      if(!quoteFound(source,match[1]))return false;
     }
     return true;
   }
