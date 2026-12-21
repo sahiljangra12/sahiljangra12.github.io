@@ -2069,7 +2069,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       let insight = null;
       if (!res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !study && !auditOnly && !ownSkill) { try { insight = localInsight(question, viz); } catch (e) { console.warn("insight", e); insight = null; } }
       const openQ = !res && !sqlQ && !concept && !DATA_AI_URL && S.kind === "table" && !study && OPEN.test(question);
-      if (openQ && (cloudAuto() || cloudOK()) && navigator.onLine && Date.now() >= cloudUntil) {
+      if (!res && openQ && S.kind === "table" && T && typeof TableQuick !== "undefined" && /\bwhy\b|\bhow come\b/i.test(question)) { try { const r = TableQuick.why(T, question); if (r) { viz.replaceChildren(); Charts.bars(figure(viz, r.chart.title, ""), { xLabel: r.chart.x, label: "", rows: r.chart.rows }); res = r; how = "builtin"; } } catch (e) { console.warn("why", e); } }   // worked out here in a moment; the cloud is asked only when this cannot answer
+      if (!res && openQ && (cloudAuto() || cloudOK()) && navigator.onLine && Date.now() >= cloudUntil) {
         const was = S.forceCloud; S.forceCloud = true;
         try { const computed = (insight ? insight.text : "") + (S.lastAnswer ? "\n\nThe previous answer in this chat:\n" + S.lastAnswer.slice(0, 1200) : ""); const reply = await tableTurn(question, used, say, computed || null); if (reply) { res = { text: reply, next: insight && insight.next }; how = "hosted"; note = "To answer this, your question, the column summaries and the results computed on this device were sent to the cloud AI. Your rows were not."; } }
         catch (e) { if (e.reason === "stopped") throw e; } finally { S.forceCloud = was; }

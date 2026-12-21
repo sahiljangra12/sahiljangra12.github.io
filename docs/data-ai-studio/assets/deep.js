@@ -80,7 +80,7 @@ const Deep = (() => {
     if (rel.length) {
       sections.push(`## What moves with ${y.name}\n${rel.slice(0, 5).map(r => `- **${r.c.name}**: Spearman ρ = ${r.rho.toFixed(2)} (${pf(r.p)}, ${r.n} rows) — ${Math.abs(r.rho) >= 0.5 ? "strong" : Math.abs(r.rho) >= 0.3 ? "moderate" : Math.abs(r.rho) >= 0.1 ? "weak" : "no"} ${r.rho >= 0 ? "positive" : "negative"} link.`).join("\n")}`);
       const top = rel[0]; if (Math.abs(top.rho) >= 0.3 && top.p < 0.05) findings.push({ w: 2 + Math.abs(top.rho) * 3, t: `${y.name} goes ${top.rho > 0 ? "up" : "down"} with ${top.c.name} (ρ = ${top.rho.toFixed(2)}).` });
-      if (Math.abs(top.rho) >= 0.3) try { const pts = []; for (let i = 0; i < Math.min(N, 3000); i++) if (ok(yv[i]) && ok(top.c.v[i])) pts.push([top.c.v[i], yv[i]]); Charts.scatter(figure(box, `${y.name} against ${top.c.name}`, ""), { pts, xLabel: top.c.name, yLabel: y.name, label: `${y.name} against ${top.c.name}` }); } catch (e) { /* no chart */ }
+      if (Math.abs(top.rho) >= 0.3) try { const pts = []; for (let i = 0; i < Math.min(N, 3000); i++) if (ok(yv[i]) && ok(top.c.v[i])) pts.push({ x: top.c.v[i], y: yv[i] }); Charts.scatter(figure(box, `${y.name} against ${top.c.name}`, ""), { pts, xLabel: top.c.name, yLabel: y.name, label: `${y.name} against ${top.c.name}` }); } catch (e) { /* no chart */ }
     }
     // 6. model: what explains it, together (numeric inputs and the strongest grouping as dummies)
     try {

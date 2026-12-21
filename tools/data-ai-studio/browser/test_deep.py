@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     check("what moves with it", "What moves with revenue" in t and "Spearman" in t)
     check("a model of what explains it", "What explains revenue, together" in t and "%" in t)
     check("next steps", "What to do next" in t)
-    check("charts drawn", m.locator("svg").count() >= 3, m.locator("svg").count())
+    check("charts drawn, none empty", m.locator("svg").count() >= 3 and "No rows have both values" not in t, m.locator("svg").count())
     check("a trend over time", "Over time" in t and "Mann–Kendall" in t)
     n = p.locator("#fc-thread .msg.ai").count(); p.fill("#fc-q", "Run a full analysis"); p.click("#fc-go")
     p.wait_for_function("n => document.querySelectorAll('#fc-thread .msg.ai').length > n && document.querySelector('#fc-go').dataset.state === 'send'", arg=n, timeout=60000)
