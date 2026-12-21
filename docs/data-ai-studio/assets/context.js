@@ -183,6 +183,7 @@ const StudioContext = (() => {
   function rephrase(t,query){
     const raw=String(query??''); let q=norm(raw);
     if(!q||!t||!t.cols||/^(?:why|how come|explain|predict|forecast|what if|should|could|would|is there|are there|does|do|did|can)\b/.test(q))return {q:raw};
+    if(/^\s*(?:sql\s*:|select\b|with\b|from\b)|[=<>()*;]|`/i.test(raw))return {q:raw};        // SQL, code and comparisons go to their own readers untouched
     const valuesOf=c=>c.p.unique<=300?[...new Set(c.v.filter(v=>v!=null&&v!==''))]:(c.p.top||[]).map(x=>x[0]);
     // category values named in the plural or another case: "laptops" -> Laptop
     const cats=t.cols.filter(c=>['cat','text'].includes(c.kind)&&c.p.unique<=300);
@@ -228,11 +229,11 @@ const StudioContext = (() => {
     }
     // a measure with filters but no statistic: "revenue in march", "units sold by product in the north"
     const statWord=/\b(?:average|mean|total|sum|median|max|min|maximum|minimum|count|how many|standard deviation)\b/.test(q);
-    let out=q;
-    if(sells&&named)out=out.replace(/\b(?:were |was |we |they )?(?:sold|sells?|selling)\b/g,' ').replace(/\s+/g,' ').trim();
-    if(!statWord&&named&&(months.some(mo=>word(out,mo))||filters.length||/\b(?:by|per)\b/.test(out))&&!/^(?:show|plot|chart|graph|draw|list|which|what|who|where|when)\b/.test(out))
-      out=((named&&/^(?:revenue|sales|units?|quantity|qty|amount|profit|income|cost|spend|orders)$/.test(norm(named.name)))||sells?'total ':'average ')+out;
-    return {q:out===q&&out===norm(raw)?raw:out};
+    let out=q, changed=out!==norm(raw);                                   // plurals already mapped count as a change
+    if(sells&&named){const o=out.replace(/\b(?:were |was |we |they )?(?:sold|sells?|selling)\b/g,' ').replace(/\s+/g,' ').trim();if(o!==out){out=o;changed=true;}}
+    if(!statWord&&named&&(months.some(mo=>word(out,mo))||filters.length||/\b(?:by|per)\b/.test(out))&&!/^(?:show|plot|chart|graph|draw|list|which|what|who|where|when)\b/.test(out)){
+      out=((named&&/^(?:revenue|sales|units?|quantity|qty|amount|profit|income|cost|spend|orders)$/.test(norm(named.name)))||sells?'total ':'average ')+out;changed=true;}
+    return {q:changed?out:raw};
   }
   function execute(t,plan,statOf,rank){
     const get=k=>t.cols.find(c=>c.name===k);

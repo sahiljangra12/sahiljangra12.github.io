@@ -2425,7 +2425,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     const disclosure = () => {
       privacy.parentElement.classList.toggle("online", S.research || !!$("#cloud-help")?.checked || !!DATA_AI_URL && S.brain === "auto");
       if (!DATA_AI_URL) {
-        privacy.textContent = S.research ? "Next question goes online to Wikipedia or OpenAlex. File analysis stays local." : $("#cloud-help")?.checked ? "Cloud help on · Questions, column summaries and analysis results may go online." : cloudAuto() ? "Local first · cloud AI when a question needs it (each answer says what was sent)" : cloudNotice;
+        privacy.textContent = S.research ? "Next question goes online to Wikipedia or OpenAlex. File analysis stays local." : $("#cloud-help")?.checked ? "Cloud help on · Questions, column summaries and analysis results may go online." : cloudAuto() ? "Local first · cloud AI when a question needs it" : cloudNotice;
         return;
       }
       privacy.textContent = S.brain === "auto" ? "Cloud answers may use your data." : "Local answers · Your file and questions stay on this device."; };

@@ -30,7 +30,7 @@ function lockDown() {
   }
 }
 async function boot() {
-  note("Starting the file reader");
+  note("Setting up the file reader in your browser (about 10–20 seconds the first time; instant after that)");
   const source = await (await fetch(new URL("readers.py", import.meta.url))).text();
   py = await loadPyodide({ indexURL: BASE, stdout() {}, stderr() {} });
   await py.loadPackage(["numpy", "pandas"], { messageCallback() {}, errorCallback() {} });
@@ -41,7 +41,7 @@ const extOf = name => { const n = name.toLowerCase(), m = /\.(tar\.(gz|bz2|xz|zs
 async function load(pkgs) {
   const want = [...new Set(pkgs)].filter(p => p);
   if (!want.length) return;
-  note("Loading the reader for this file type (first time only)");
+  note("Loading the reader for this kind of file (first time only; instant after that)");
   await py.loadPackage(want, { messageCallback() {}, errorCallback() {} });
 }
 onmessage = async e => {

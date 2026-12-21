@@ -86,7 +86,7 @@ const Chats = (() => {
       const g = day(c.updated); if (g !== group) { group = g; box.append(el("h3", "ns-day", g)); }
       const row = el("div", "ns-item" + (c.id === active ? " on" : "")), go = el("button", "ns-go"), del = el("button", "ns-del");
       go.type = "button"; go.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${ICON[c.kind] || ICON.table}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      const text = el("span"); text.append(el("b", "", c.title || "Untitled chat"), el("small", "", `${c.name || "file"} · ${c.n} ${c.n === 1 ? "question" : "questions"}`)); go.append(text); go.title = c.title || "";
+      const text = el("span"); text.append(el("b", "", c.title || "Untitled chat"), el("small", "", `${c.name || "file"} · ${c.n} ${c.n === 1 ? "question" : "questions"} · ${new Date(c.updated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`)); go.append(text); go.title = c.title || "";
       if (c.id === active) go.setAttribute("aria-current", "true");
       go.onclick = () => reopen(c.id);
       del.type = "button"; del.setAttribute("aria-label", `Delete the chat "${c.title}"`); del.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';

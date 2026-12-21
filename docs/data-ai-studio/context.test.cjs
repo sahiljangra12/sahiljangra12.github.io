@@ -70,3 +70,21 @@ test('cloud plan column and filter validation',()=>{
 test('leave SQL and unrelated questions to existing handlers',()=>{
   for(const q of ['what is a bayes rule','SELECT AVG(GDP) FROM data','plot average GDP by country'])assert.equal(session()(q),null);
 });
+test('everyday sales questions are read the way people mean them',()=>{
+  const day=i=>Date.UTC(2026,i%12,1+i%28);
+  const R=['North','South','East'],P=['Laptop','Phone'];
+  const rows=[...Array(60)].map((_,i)=>({d:day(i),r:R[i%3],p:P[i%2],u:1+i%5,rev:(1+i%5)*(i%2?500:900)}));
+  const cat=(name,v)=>{const cnt={};v.forEach(x=>cnt[x]=(cnt[x]||0)+1);return {name,kind:'cat',v,p:{n:v.length,unique:Object.keys(cnt).length,top:Object.entries(cnt)}};};
+  const num=(name,v)=>({name,kind:'num',v,p:{n:v.length,unique:new Set(v).size,min:Math.min(...v),max:Math.max(...v)}});
+  const s={n:60,cols:[{name:'Order Date',kind:'date',v:rows.map(x=>x.d),p:{n:60,unique:60,min:day(0),max:day(59)}},cat('Region',rows.map(x=>x.r)),cat('Product',rows.map(x=>x.p)),num('Units',rows.map(x=>x.u)),num('Revenue',rows.map(x=>x.rev))]};
+  const run=q=>{const r=C.rephrase(s,q);return r.plan?C.execute(s,r.plan,(st,a)=>st==='count'?a.length:stats[st](a),r.rank).text:r.q;};
+  const sum=f=>rows.filter(f).reduce((a,x)=>a+x.u,0);
+  const best=R.map(r=>[r,sum(x=>x.r===r&&x.p==='Laptop')]).sort((a,b)=>b[1]-a[1])[0];
+  assert.match(run('which region sells the most laptops?'),new RegExp('Highest: '+best[0]));
+  assert.match(run('how many phones were sold?'),new RegExp(String(sum(x=>x.p==='Phone'))));
+  assert.match(run('which month had the highest revenue?'),/Highest: \w{3} 2026/);
+  assert.match(run('top product by revenue'),/Highest: Laptop/);
+  assert.equal(run('revenue in march'),'total revenue in march');
+  assert.equal(run('sql: SELECT Region FROM data GROUP BY Region'),'sql: SELECT Region FROM data GROUP BY Region');
+  assert.equal(run('why did revenue fall?'),'why did revenue fall?');
+});

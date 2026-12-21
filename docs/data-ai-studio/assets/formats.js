@@ -77,9 +77,12 @@ const Formats = (() => {
   function worker(name, bytes, choice, onStatus) {
     return new Promise((ok, no) => {
       const w = new Worker(new URL("assets/file-worker.js", document.baseURI), { type: "module" });
-      const timer = setTimeout(() => { w.terminate(); no(new Error("Reading the file took more than three minutes, so it was stopped. A smaller part of it may open.")); }, 180000);
-      w.onmessage = e => { const m = e.data; if (m.status) { if (onStatus) onStatus(m.status); return; } clearTimeout(timer); w.terminate(); m.ok ? ok(m.result) : no(new Error(m.error || "The file could not be read.")); };
-      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); clearTimeout(timer); w.terminate(); no(new Error("The file reader could not start in this browser.")); };
+      const t0 = Date.now(); let said = "";                               // a seconds counter, so a long first load never looks frozen
+      const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); if (said && s >= 3 && onStatus) onStatus(`${said} · ${s} s`); }, 1000);
+      const done = () => { clearTimeout(timer); clearInterval(tick); w.terminate(); };
+      const timer = setTimeout(() => { done(); no(new Error("Reading the file took more than three minutes, so it was stopped. A smaller part of it may open.")); }, 180000);
+      w.onmessage = e => { const m = e.data; if (m.status) { said = m.status; if (onStatus) onStatus(m.status); return; } done(); m.ok ? ok(m.result) : no(new Error(m.error || "The file could not be read.")); };
+      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); done(); no(new Error("The file reader could not start in this browser.")); };
       w.postMessage({ op: "read", name, bytes, choice: choice || null }, [bytes]);
     });
   }

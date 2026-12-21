@@ -59,3 +59,10 @@
 .sh-pvbar { display:flex; gap:6px; margin-top:8px }
 .sh-pvbar button { border:1px solid var(--line2); background:none; color:var(--ink); border-radius:8px; padding:5px 10px; font:550 12.5px var(--body); cursor:pointer }
 @media (max-width:600px) { .sh-sep, .sh-grow { display:none } .sh-grid { height:56vh } }
+/* phones: the toolbar is one row that scrolls sideways, so the grid starts near the top */
+@media (max-width:600px) {
+  .sh-bar { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:2px }
+  .sh-bar::-webkit-scrollbar { display:none }
+  .sh-bar button { flex:none; min-height:40px; padding:0 12px }
+  .sh-sep, .sh-grow { display:none }
+}

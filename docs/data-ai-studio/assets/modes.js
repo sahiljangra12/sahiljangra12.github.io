@@ -12,7 +12,7 @@
     { id: "professional", name: "Professional", line: "Fast, exact numbers, quality flags, SQL and notebooks.",
       icon: "M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14",
       note: "The reader is a data professional. Be brief and exact, flag data-quality problems, and mention the SQL or code route when it helps." },
-    { id: "business", name: "Business", line: "Plain answer first, KPIs, a forecast and what to do next.",
+    { id: "business", name: "Department", line: "For a team or department: plain answer first, KPIs, a forecast and next steps.",
       icon: "M4 20h16M7 17v-5M12 17V7M17 17v-8",
       note: "The reader runs a small business or department. Give the plain answer first, in money and KPI terms, then what to do next. No jargon." }
   ];
@@ -26,7 +26,7 @@
   });
   function paint() {
     const m = shown();
-    document.documentElement.dataset.mode = m.id;
+    document.documentElement.dataset.mode = m.id; document.documentElement.toggleAttribute("data-mode-set", !!chosen());
     $$(".modecard", cards).forEach(b => b.setAttribute("aria-checked", String(!!chosen() && b.dataset.mode === m.id)));
     chips.forEach(c => { $("span", c).textContent = m.name; c.title = "Working as " + m.name + ". Click to switch."; c.setAttribute("aria-label", "Mode: " + m.name + ". Switch mode"); });
   }
