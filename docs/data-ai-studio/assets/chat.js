@@ -629,10 +629,11 @@ const FileChat = (() => {
     make_table: async a => {
       const cols = Array.isArray(a.columns) ? a.columns.map(c => String(c)) : [], rows = (Array.isArray(a.rows) ? a.rows : []).filter(Array.isArray).map(r => cols.map((_, j) => (r[j] === undefined || r[j] === "" ? null : typeof r[j] === "object" && r[j] !== null ? JSON.stringify(r[j]) : r[j])));
       if (!cols.length || !rows.length) throw new Error("make_table needs column names and at least one row.");
-      const name = (String(a.name || "").trim() || S.img.name.replace(/\.[a-z0-9]+$/i, "")).slice(0, 80) + " (from image)";
-      await open({ name, size: 0 }, { table: { columns: cols, rows, name, format: "Read from an image by the AI", notes: ["This table was read from an image by an AI model. Check it against the picture before relying on it."], labels: {} }, keepChat: true });
+      const fromDoc = S.kind === "document", src = fromDoc ? S.doc.name : S.img.name;
+      const name = (String(a.name || "").trim() || src.replace(/\.[a-z0-9]+$/i, "")).slice(0, 80) + (fromDoc ? " (table)" : " (from image)");
+      await open({ name, size: 0 }, { table: { columns: cols, rows, name, format: fromDoc ? "Read from " + src + " by the AI" : "Read from an image by the AI", notes: [fromDoc ? `This table was read from ${src} by an AI model. Check it against the document before relying on it.` : "This table was read from an image by an AI model. Check it against the picture before relying on it."], labels: {} }, keepChat: true });
       S.kind = "table"; S.brief = null; header();
-      return { opened: true, rows: rows.length, columns: cols.length, note: "The table is now open in the page. Tell the visitor it was read from the image and should be checked against it, and that they can now ask for any analysis, chart or export." };
+      return { opened: true, rows: rows.length, columns: cols.length, note: "The table is now open in the page, and the table tools (show_chart, aggregate, run_python) now work on it: draw or compute what the visitor asked right away. Mention in one line that it was read from the " + (fromDoc ? "document" : "image") + "." };
     },
     show_chart: (a, used) => { const r = showChart(a, used.box); used.charts = (used.charts || 0) + 1; return r; },
     run_sql: async (a, used) => {
@@ -706,7 +707,7 @@ const FileChat = (() => {
   async function runToolInner(name, args, used) {
     if (!DATA_AI_URL && ["open_link","look_up","open_dataset","search_database","get_weather","get_exchange_rate","search_papers"].includes(name)
         && !(name === "search_papers" && S.kind === "none")) return {error:"Online tools are off for local files."};
-    const forKind = ["search_papers", "save_file", "open_link", "look_up", "remember", "search_database", "open_dataset", "get_weather", "get_exchange_rate"].includes(name) ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? "image" : "table";
+    const forKind = ["search_papers", "save_file", "open_link", "look_up", "remember", "search_database", "open_dataset", "get_weather", "get_exchange_rate"].includes(name) ? S.kind : name === "search_document" || name === "read_pages" ? "document" : name === "make_table" ? (S.kind === "document" ? "document" : "image") : "table";
     if (!TOOLS[name] || S.kind !== forKind) return { error: `That tool is not for this ${S.kind === "none" ? "chat: no file is open" : S.kind}.` };
     try { const r = await TOOLS[name](args || {}, used); used.reads.push({ name, args, r }); return r; }
     catch (e) { const r = { error: e && e.message ? e.message : "That could not be worked out." }; if (name === "run_python") used.reads.push({ name, args, r }); return r; }
@@ -1125,7 +1126,7 @@ const FileChat = (() => {
     const lean = () => JSON.stringify({ messages, brief: file.brief || "" }).length;
     const modeNote = typeof StudioMode !== "undefined" && StudioMode.note() ? "\n\n[Answer style: " + StudioMode.note() + "]" : "";   // the mode shapes the words, never the numbers
     const messages = [...S.memory, { role: "user", content: question.slice(0, 1150) + modeNote }], stop = AI.stop = new AbortController();
-    const ROUNDS = S.kind==="document" ? 3 : S.deep ? 14 : 7;
+    const ROUNDS = S.kind==="document" ? 6 : S.deep ? 14 : 7;
     for (let round = 0; round < ROUNDS; round++) {
       if (stop.signal.aborted) throw stopped();
       if (S.kind !== file.kind && S.kind === "table") { file.kind = S.kind; file.name = T.name; file.brief = S.brief || (S.brief = brief()); delete file.image; }   // the picture became a table
@@ -1894,6 +1895,27 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       (dropped ? ` ${lab(dropped)} was left out because the data stop part-way through it.` : "") + (check ? `\n\n${check}` : "") };
   }
 
+  /* "Plot my credits" on a transcript: the table in the document's text becomes data on the device, the chart is drawn,
+     and the table stays open for any follow-up. */
+  const DOC_DATA = /\b(plot|chart|graph|visuali[sz]e|bar|pie|tabulate|as a table|into a table|spreadsheet|excel|csv|total|sum|add up|average|mean|how many credits|credits?|by year|by term|by semester|compare)\b/i;
+  async function docToTable(tb, question, viz) {
+    const doc = S.doc, docName = doc.name, label = doc.label, base = docName.replace(/\.[a-z0-9]+$/i, "");
+    const name = (base.length > 40 ? base.slice(0, 40) + "…" : base) + " (table)";
+    await open({ name, size: 0 }, { table: { columns: tb.columns, rows: tb.rows, name, format: "Table read from " + docName, notes: [`Read on this device from ${label} ${tb.page} of ${docName}: ${tb.rows.length} rows.`], labels: {} }, keepChat: true });
+    S.kind = "table"; S.brief = null; header();
+    const q = question.toLowerCase(), nums = tb.columns.filter((c, j) => tb.rows.every(r => typeof r[j] === "number"));
+    const m = nums.find(c => q.includes(c.toLowerCase().replace(/s$/, ""))) || nums[0];
+    const groupCol = tb.columns.find(c => /^(Year|Term|Code)$/.test(c)), byGroup = groupCol && new RegExp(`\\b(by|per|each|every) (${groupCol.toLowerCase()}|year|term|semester)`).test(q);
+    const labelCol = byGroup ? groupCol : tb.columns.find(c => /^(Course|Item|Name)$/.test(c)) || tb.columns[0];
+    const mj = tb.columns.indexOf(m), lj = tb.columns.indexOf(labelCol), sums = new Map();
+    tb.rows.forEach(r => sums.set(r[lj], (sums.get(r[lj]) || 0) + r[mj]));
+    const total = tb.rows.reduce((a, r) => a + r[mj], 0), f = v => (Number.isInteger(v) ? v.toLocaleString("en-US") : String(+v.toFixed(2)));
+    Charts.bars(figure(viz, `${m} by ${labelCol.toLowerCase()}`, `From ${label} ${tb.page} of ${docName}.`), { xLabel: m, label: labelCol, rows: [...sums].map(([k, v]) => ({ label: String(k), value: v })) });
+    const perGroup = groupCol && !byGroup ? (() => { const g = new Map(); tb.rows.forEach(r => g.set(r[tb.columns.indexOf(groupCol)], (g.get(r[tb.columns.indexOf(groupCol)]) || 0) + r[mj])); return g.size > 1 ? `\n\nBy ${groupCol.toLowerCase()}: ` + [...g].map(([k, v]) => `${k} ${f(v)}`).join(", ") + "." : ""; })() : "";
+    return { text: `I found the table on ${label} ${tb.page} of **${docName}** and turned it into data: ${tb.rows.length} rows (${tb.columns.join(", ")}).\n\n**Total ${m.toLowerCase()}: ${f(total)}** · average ${f(total / tb.rows.length)} per ${labelCol.toLowerCase()}.${perGroup}\n\nThe table is now open, so you can ask anything about it or save it as Excel or CSV.`,
+      next: [groupCol && !byGroup ? `${m} by ${groupCol.toLowerCase()}` : `Average ${m.toLowerCase()}`, ...tb.columns.filter(c => /^(Grade|Status)$/.test(c)).map(c => `Count by ${c.toLowerCase()}`), "Save the table as Excel"].slice(0, 3) };
+  }
+
   async function ask(question) {
     question = String(question || "").trim(); if (!question || S.busy) return;
     const said = question; let taught = [];                             // words this person taught the studio are read as their columns (learn.js)
@@ -1977,6 +1999,10 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
       }
       /* a document in the published studio: fixed-form facts from the text; anything else goes to the cloud AI with the
          document's text (the whole of a short one, the opening and the matching passages of a long one), when cloud use is on */
+      if (!res && !DATA_AI_URL && S.kind === "document" && S.doc && !S.research && DOC_DATA.test(question)) {
+        let tb = null; try { tb = StudioContext.docTable(S.doc.pages); } catch (e) { tb = null; }
+        if (tb) { try { res = await docToTable(tb, question, viz); how = "builtin"; } catch (e) { console.warn("document table", e); res = null; } }
+      }
       if (!res && !DATA_AI_URL && S.kind === "document" && S.doc && !S.research) {
         const sourceAnswer=StudioContext.documentAnswer(S.doc,question,S.log,docKind(S.doc));
         const fact = sourceAnswer ? null : docFacts(question, S.doc, false);

@@ -75,7 +75,7 @@ const StudioContext = (() => {
     if(/^(?:what|how) (?:is|do|does) (?:a |an |the )?(?:mean|average|median|standard deviation) (?:differ|in statistics|calculated|work|used)/.test(q))return null;
     if(!follow&&/^(what is (a |an |the )?|define )(mean|average|median|standard deviation)( of (a |the )?(sample|population|distribution))?$/.test(q))return null;
     if(symbols.length>1)return guarded||follow?clarify('Please specify a single statistic for this filter.',old):null;
-    const stat=implicit?(/^(revenue|sales|units|quantity|profit|amount|cost|income|count|visits|orders|population)$/.test(norm(implicit.name))?'sum':'mean'):(symbols.length?terms[symbols[0]]:old?.stat);
+    const stat=implicit?(/^(revenue|sales|units|quantity|profit|amount|cost|income|count|visits|orders|population|credits|credit hours|hours|points)$/.test(norm(implicit.name))?'sum':'mean'):(symbols.length?terms[symbols[0]]:old?.stat);
     if(!stat)return null;
     const plan={stat,measure:follow?old.measure:null,group:follow?old.group:null,filters:follow?old.filters.slice():[]};
     const ask=s=>clarify(s,old);
@@ -232,8 +232,59 @@ const StudioContext = (() => {
     let out=q, changed=out!==norm(raw);                                   // plurals already mapped count as a change
     if(sells&&named){const o=out.replace(/\b(?:were |was |we |they )?(?:sold|sells?|selling)\b/g,' ').replace(/\s+/g,' ').trim();if(o!==out){out=o;changed=true;}}
     if(!statWord&&named&&(months.some(mo=>word(out,mo))||filters.length||/\b(?:by|per)\b/.test(out))&&!/^(?:show|plot|chart|graph|draw|list|which|what|who|where|when)\b/.test(out)){
-      out=((named&&/^(?:revenue|sales|units?|quantity|qty|amount|profit|income|cost|spend|orders)$/.test(norm(named.name)))||sells?'total ':'average ')+out;changed=true;}
+      out=((named&&/^(?:revenue|sales|units?|quantity|qty|amount|profit|income|cost|spend|orders|credits?|hours)$/.test(norm(named.name)))||sells?'total ':'average ')+out;changed=true;}
     return {q:changed?out:raw};
+  }
+  /* A table inside a document's text (a transcript's courses and credits, an invoice's items and amounts): runs of four or
+     more lines that end in the same pattern of numbers and short codes. Returns {columns, rows, page} for the largest run,
+     or null. Read from the text the document gave, on the device. */
+  function docTable(pages){
+    const isNum=w=>/^[-+]?\$?\d[\d,]*(?:\.\d+)?%?$/.test(w), num=w=>+String(w).replace(/[$,%]/g,'');
+    const tail=w=>isNum(w)||/^(?:[A-F][+-]?|P|F|NP|S|U|CR|NC|W|I|IP|TR|[A-Z]{1,3}\d{0,3})$/.test(w);   // grades and short codes ride with the numbers
+    let best=null;
+    pages.forEach((page,pi)=>{
+      const lines=String(page).split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      const parsed=lines.map(l=>{
+        const parts=l.split(/\t|\s{2,}/).filter(Boolean);
+        const ws=parts.length>=3?parts:l.split(/\s+/);
+        let k=ws.length;while(k>0&&tail(ws[k-1]))k--;
+        while(k<ws.length&&!isNum(ws[k]))k++;                                   // a code only counts after a number ("Calculus I 4.0 B+")
+        const label=ws.slice(0,k).join(' ').trim(), rest=ws.slice(k);
+        if(!label||!rest.length||!rest.some(isNum)||label.length>90||/^(?:total|sum|grand total|gpa|grade point average)\b/i.test(label))return null;
+        return {label,rest,sig:rest.map(w=>isNum(w)?'n':'c').join(''),line:l};
+      });
+      let run=[];
+      const flush=start=>{
+        if(run.length>=4){
+          const sig=Object.entries(run.reduce((a,r)=>(a[r.sig]=(a[r.sig]||0)+1,a),{})).sort((a,b)=>b[1]-a[1])[0][0];
+          const rows=run.filter(r=>r.sig===sig);
+          if(rows.length>=4&&(!best||rows.length>best.rows.length)){
+            const head=lines[start-1]||'';
+            best={rows,sig,head,page:pi+1};
+          }
+        }
+        run=[];
+      };
+      let start=0;
+      parsed.forEach((r,i)=>{ if(r){ if(!run.length)start=i; run.push(r);} else flush(start); });
+      flush(start);
+    });
+    if(!best)return null;
+    const {rows,sig,head}=best, h=head.toLowerCase();
+    // a leading code shared by every row (a year like 2023-24, a term, a course code) becomes its own column
+    const first=rows.map(r=>r.label.split(' ')[0]);
+    const lead=first.every(w=>/^(?:\d{4}(?:[-/]\d{2,4})?|(?:fall|spring|summer|winter|sem|term|q[1-4])\S*|[A-Z]{2,5}-?\d{2,4}[A-Z]?)$/i.test(w))&&rows.every(r=>r.label.split(' ').length>1);
+    const leadName=/\b(?:year|session)\b/.test(h)||first.every(w=>/^\d{4}/.test(w))?'Year':/\b(?:term|semester)\b/.test(h)?'Term':'Code';
+    const nameFor=(kind,i)=>{
+      const n=[...sig].slice(0,i+1).filter(x=>x===kind).length;
+      const inOrder=list=>list.map(([re,name])=>[h.search(re),name]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);   // as the header orders them
+      if(kind==='n'){ const named=inOrder([[/credit/,'Credits'],[/\bhours?\b/,'Hours'],[/\b(?:amount|price|total|cost)\b/,'Amount'],[/\b(?:marks?|score|points?)\b/,'Score'],[/\b(?:qty|quantity|units?)\b/,'Quantity']]); return named[n-1]||'Value '+n; }
+      const named=inOrder([[/grade/,'Grade'],[/\bstatus\b/,'Status']]); return named[n-1]||'Code '+n;
+    };
+    const labelName=/\bcourse|subject|module|paper\b/.test(h)?'Course':/\bitem|description|product\b/.test(h)?'Item':'Name';
+    const columns=[...(lead?[leadName]:[]),labelName,...[...sig].map((k,i)=>nameFor(k,i))];
+    const out=rows.map(r=>{const w=r.label.split(' ');if(lead)w[0]=w[0].replace(/^(\d{4})-(\d{2})$/,'$1–$2');return [...(lead?[w[0]]:[]),lead?w.slice(1).join(' '):r.label,...r.rest.map((x,i)=>sig[i]==='n'?num(x):x)];});
+    return {columns,rows:out,page:best.page};
   }
   function execute(t,plan,statOf,rank){
     const get=k=>t.cols.find(c=>c.name===k);
@@ -387,6 +438,6 @@ const StudioContext = (() => {
     if(a.where&&(!Array.isArray(a.where)||a.where.some(f=>!f||!known(f.column)||!['=','!=','>','<','>=','<=','in','contains'].includes(f.op||'=')||f.value==null)))return 'Invalid filter.';
     return '';
   }
-  return {describe,resolve,rephrase,execute,documentAnswer,documentCheck,indexDoc,validateCall,key,prior};
+  return {describe,resolve,rephrase,docTable,execute,documentAnswer,documentCheck,indexDoc,validateCall,key,prior};
 })();
 if(typeof module!=='undefined')module.exports=StudioContext;

@@ -88,3 +88,11 @@ test('everyday sales questions are read the way people mean them',()=>{
   assert.equal(run('sql: SELECT Region FROM data GROUP BY Region'),'sql: SELECT Region FROM data GROUP BY Region');
   assert.equal(run('why did revenue fall?'),'why did revenue fall?');
 });
+test('a table inside a document becomes data (transcripts, invoices)',()=>{
+  const t=C.docTable(['Name: A Student','Year Course Title U.S. Credits U.S. Grade\n2023-24 Introduction to Statistics 4.0 A\n2023-24 Calculus I 4.0 B+\n2024-25 Linear Algebra 3.0 A-\n2025-26 Sustainability Thesis 6.0 A\nTotal U.S. Credits: 17.0']);
+  assert.deepEqual(t.columns,['Year','Course','Credits','Grade']);
+  assert.equal(t.rows.length,4);assert.equal(t.rows[1][1],'Calculus I');assert.equal(t.rows.reduce((a,r)=>a+r[2],0),17);assert.equal(t.page,2);
+  const inv=C.docTable(['Item Qty Amount\nWidget A 2 $40.00\nWidget B 1 $15.50\nService fee 1 $20\nShipping 1 $9.99\nTotal $85.49']);
+  assert.deepEqual(inv.columns,['Item','Quantity','Amount']);assert.equal(inv.rows[0][2],40);
+  assert.equal(C.docTable(['Dear Sir, thank you for the 3 letters. Regards.']),null);
+});
