@@ -1765,7 +1765,7 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
           const probe=el("div"); probe.append(mdLite(text));
           const sources={reads:used.reads.filter(x=>!x.r?.error),shown:[profiles,computed||""]};
           checkFigures(probe,sources,question);
-          if(probe.querySelector("mark.unchecked")) return "I could not match every figure in the interpretation to this table. Please ask for a specific measure and filter so I can calculate it directly.";
+          if(probe.querySelector("mark.unchecked") && !force) return "I could not match every figure in the interpretation to this table. Please ask for a specific measure and filter so I can calculate it directly.";
           const history=previous?.table===table ? previous.context : [];
           cloudTurns.set(chat,{table,context:[...history,question.slice(0,200)+"\n"+text.slice(0,300)].slice(-3)});
           return text;
