@@ -2221,6 +2221,8 @@ ${(S.brief || (S.brief = brief())).slice(0, 2600)}`;
     if (!box.isConnected || chat !== S.chat) return;
     if (!answer || !answer.trim()) { box.remove(); return; }
     text.replaceChildren(mdLite(answer.replace(NEXT, "").trim()));
+    if (kind === "document" && S.doc && !S.doc.picture && !/^(Code file|Jupyter)/.test(S.doc.format))   // the overview says what the document is: drop the on-device guess ("looks like an invoice")
+      after.replaceChildren(mdLite(`I have read **${fileName()}** (${plural(S.doc.pages.length, S.doc.label)}, ${S.doc.words.toLocaleString("en-US")} words). Ask me anything about it.`));
     S.about = { chat: chat.id, text: answer.slice(0, 1500) };
     if (S.turns === 0) S.memory = [{ role: "user", content: "What is this file?" }, { role: "assistant", content: answer.slice(0, 1500) }];   // so the first question already knows what the file is
   }
