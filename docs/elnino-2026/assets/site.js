@@ -297,13 +297,14 @@
         var dirO = Math.abs(dOni) < 0.005 ? 'unchanged from' : dOni > 0 ? 'up ' + Math.abs(dOni).toFixed(2) + ' °C from' : 'down ' + Math.abs(dOni).toFixed(2) + ' °C from';
         el.innerHTML = '<li>The weekly Niño-3.4 reading (' + sgn(wk.nino34) + ' °C, week of ' + fmtDate(wk.d) + ') ' + dirW + ' four weeks earlier.</li>' +
           '<li>The three-month ONI for ' + seasLabel(L.oni) + ' is ' + sgn(L.oni.a, 2) + ' °C, ' + dirO + ' the previous season (' + seasLabel(L.oniPrev) + ').</li>' +
-          '<li>Status by NOAA\'s thresholds: <b>' + (L.oni.a >= 2 ? 'very strong El Niño' : L.oni.a >= 1.5 ? 'strong El Niño' : L.oni.a >= 1 ? 'moderate El Niño' : L.oni.a >= 0.5 ? 'weak El Niño' : L.oni.a <= -0.5 ? 'La Niña' : 'neutral') + '</b> (ONI of ' + sgn(L.oni.a, 2) + ' °C).</li>';
+          (function () { var X = L.roni || L.oni, nm = L.roni ? 'RONI, NOAA\'s official index' : 'ONI'; return '<li>Status by NOAA\'s thresholds: <b>' + (X.a >= 2 ? 'very strong El Niño' : X.a >= 1.5 ? 'strong El Niño' : X.a >= 1 ? 'moderate El Niño' : X.a >= 0.5 ? 'weak El Niño' : X.a <= -0.5 ? 'La Niña' : 'neutral') + '</b> (' + nm + ', ' + sgn(X.a, 2) + ' °C for ' + seasLabel(X) + ').</li>'; })();
       }
       var st = $('#feed');
       if (st && d.status) {
         var names = { oni: 'ONI (three-month, ERSSTv5)', roni: 'Relative ONI', weekly: 'Weekly indices (OISST)', monthly_psl: 'Monthly Niño-3.4 (HadISST1, NOAA PSL)', monthly: 'Monthly indices (ERSSTv5)' };
         st.innerHTML = Object.keys(names).map(function (k) { var s = d.status[k]; if (!s) return ''; var last = s.last || {}; var when = last.d ? fmtDate(last.d) : last.s ? seasLabel(last) : last.m ? MON[last.m - 1] + ' ' + last.y : '–';
-          return '<tr><td>' + names[k] + '</td><td>' + (s.ok ? 'Read' : 'Not read today, last good copy kept') + '</td><td>' + when + '</td><td><a href="' + d.sources[k] + '" rel="noopener">NOAA file</a></td></tr>'; }).join('');
+          var stale = last.y && last.m && !last.d && !last.s && ((new Date().getFullYear() - last.y) * 12 + (new Date().getMonth() + 1 - last.m) > 3);
+          return '<tr><td>' + names[k] + '</td><td>' + (!s.ok ? 'Not read today, last good copy kept' : stale ? 'Read, but NOAA has not updated this file since then (not used on this site)' : 'Read') + '</td><td>' + when + '</td><td><a href="' + d.sources[k] + '" rel="noopener">NOAA file</a></td></tr>'; }).join('');
       }
     },
     numbers: function (d) {
