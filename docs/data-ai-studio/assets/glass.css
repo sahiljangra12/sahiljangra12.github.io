@@ -37,6 +37,9 @@
   --shadow:var(--glass-hi),var(--glass-drop);
   --pop:var(--glass-hi),0 24px 60px rgba(40,56,110,.22);
   --grain-op:.05;
+  /* light mode: darker text, lines and icons, so everything reads clearly on the pale glass */
+  --ink:#07080c;--ink2:#2b2e38;--ink3:#3f434e;--accent-text:#07080c;--link:#0f48ad;
+  --line:rgba(20,28,50,.13);--line2:rgba(20,28,50,.24);--glass-line:rgba(20,28,50,.15);--grid:rgba(13,13,15,.12);
 }
 :root[data-theme=dark]{
   --frost-base:#06070a;
@@ -62,6 +65,9 @@
   --line:rgba(255,255,255,.08);
   --line2:rgba(255,255,255,.15);
   --grain-op:.07;
+  /* dark mode: brighter text, lines and icons, so everything reads clearly on the dark glass */
+  --ink:#f6f6f8;--ink2:#d2d4dc;--ink3:#b8bac5;--accent-text:#f6f6f8;--link:#a9c8ff;
+  --line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);--glass-line:rgba(255,255,255,.13);--grid:rgba(255,255,255,.11);
 }
 
 /* ---------- the field of light behind everything ---------- */
@@ -196,3 +202,9 @@ dialog::backdrop{background:rgba(8,10,18,.32);-webkit-backdrop-filter:blur(8px) 
 /* the light drifts only on the home screen: once a chat or a file is open it holds still, so the glass above it is
    not re-blurred on every frame and typing, scrolling and charts stay smooth */
 html:has(.studio.has-file) body::before{animation:none}
+/* light mode: placeholders and small notes keep enough contrast too */
+:root:not([data-theme=dark]) .studio .composer textarea::placeholder,:root:not([data-theme=dark]) .ns-search input::placeholder,:root:not([data-theme=dark]) input::placeholder{color:#4a4e5a;opacity:1}
+:root:not([data-theme=dark]) .modecard small,:root:not([data-theme=dark]) .pk small{color:#2b2e38}
+:root:not([data-theme=dark]) .aitext,:root:not([data-theme=dark]) .welcome .sub{font-weight:450}
+:root[data-theme=dark] .studio .composer textarea::placeholder,:root[data-theme=dark] .ns-search input::placeholder,:root[data-theme=dark] input::placeholder{color:#b0b2be;opacity:1}
+:root[data-theme=dark] .modecard small,:root[data-theme=dark] .pk small{color:#d2d4dc}
