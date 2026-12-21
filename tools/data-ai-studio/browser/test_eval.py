@@ -156,7 +156,7 @@ with sync_playwright() as pw:
     MODE["m"] = "down"; t, s_, _ = ask(p, "Who painted the Mona Lisa?")
     case("cloud failure", "service down: says it cannot answer, invents nothing", ("unavailable" in t.lower() or "can't answer" in t.lower() or "couldn" in t.lower()) and "Leonardo" not in t, t[:140])
     opn(p, PAPER, "document"); t, s_, _ = ask(p, "What does this paper conclude?")
-    case("cloud failure", "document question with the service down: read from the document, and says so", ("could not answer just now" in t or "unavailable just now" in t) and ("canopy" in t or "Conclusion" in t or "Street trees" in t), t[:160])
+    case("cloud failure", "document question with the service down: read from the document, with no note", "could not answer just now" not in t and ("canopy" in t or "Conclusion" in t or "Street trees" in t), t[:160])
     MODE["m"] = "budget"; p.evaluate("() => FileChat.reset()"); p.wait_for_timeout(300); t, s_, _ = ask(p, "What is the history of the Ottoman Empire?")
     case("cloud failure", "allowance used up: says so plainly", "allowance" in t.lower() or "unavailable" in t.lower(), t[:140])
     MODE["m"] = "ok"

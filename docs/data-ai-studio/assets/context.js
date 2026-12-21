@@ -16,8 +16,15 @@ const StudioContext = (() => {
     const domain=/\b(gdp|gni|population|life expectancy|poverty|literacy|infant mortality)\b/.test(fields)&&entity?'development indicators':
       /\b(revenue|sales|unit price|order id|profit)\b/.test(fields)?'sales or transactions':
       /\b(temperature|rainfall|precipitation|humidity|pm25)\b/.test(fields)?'environmental measurements':
-      /\b(patient|diagnosis|admission|clinical)\b/.test(fields)?'health records':'tabular observations';
-    const lines=['Likely subject: '+domain+'.'];
+      /\b(patient|diagnosis|admission|clinical)\b/.test(fields)?'health records':
+      /\b(order|customer|items?|cart|purchase)\b/.test(fields)?'orders or purchases':
+      /\b(student|course|grade|credits?|marks?|score)\b/.test(fields)?'students or courses':
+      /\b(rating|survey|respondent|satisfaction|response)\b/.test(fields)?'survey responses':
+      /\b(employee|intern|department|salary|hours|manager|staff)\b/.test(fields)?'people and their work (staff records)':
+      /\b(household|village|income|female)\b/.test(fields)?'household survey records':
+      /\b(store|branch|outlet)\b/.test(fields)?'store performance':'tabular observations';
+    const unit=t.cols.find(c=>c.p&&c.p.unique===t.n&&t.n>3&&(c.kind==='cat'||c.kind==='text'||c.p.idLike||/\b(id|name|code|no|number)\b/.test(norm(c.name))));
+    const lines=['Likely subject: '+domain+'.'+(unit?' One row per '+unit.name+'.':'')];
     const units=t.cols.map(c=>[c.name,String(c.name+' '+(c.desc||'')+' '+(c.label||'')).match(/(?:\b(?:usd|eur|inr|kg|km|mg|percent|pct|celsius|fahrenheit)\b|%)/i)?.[0]]).filter(x=>x[1]);
     if(units.length)lines.push('Unit clues: '+units.slice(0,6).map(([n,u])=>n+' ('+u+')').join(', ')+'.');
     if(entity)lines.push(entity.name+' has '+entity.p.unique+' distinct values.');
@@ -91,9 +98,10 @@ const StudioContext = (() => {
     if(take('overall')||take('no grouping'))plan.group=null;
     const by=/\b(?:by|per|for each|grouped by) (.+)/.exec(rest);
     const sorted=t.cols.slice().sort((a,b)=>b.name.length-a.name.length);
-    const aliases=c=>[norm(c.name),norm(c.desc),norm(c.label)].filter(x=>x && x.length<100);
+    const aliases=c=>[norm(c.name),norm(String(c.name).split('.').pop()),norm(c.desc),norm(c.label)].filter(x=>x && x.length<100);
     if(by){
-      const gs=sorted.filter(c=>aliases(c).some(n=>by[1].startsWith(n+' ')));
+      let gs=sorted.filter(c=>aliases(c).some(n=>by[1].startsWith(n+' ')));
+      if(gs.length>1&&gs.filter(c=>by[1].startsWith(norm(c.name)+' ')).length===1)gs=gs.filter(c=>by[1].startsWith(norm(c.name)+' '));   // the full name wins over a shorter alias
       if(!gs.length&&/^(day|month|year|quarter|week) /.test(by[1])&&!follow&&!guarded)return null;
       if(gs.length!==1)return ask('Which column should I group by? Options include '+names(t.cols)+'.');
       plan.group=gs[0].name;
@@ -195,15 +203,15 @@ const StudioContext = (() => {
     const unitsC=nums.find(c=>UNITS.test(norm(c.name))), moneyC=nums.find(c=>MONEY.test(norm(c.name))&&!/\b(?:price|rate|per|cost)\b/.test(norm(c.name)));
     const named=nums.slice().sort((a,b)=>b.name.length-a.name.length).find(c=>word(q,norm(c.name)));
     const sells=/\b(?:sells?|sold|selling|sale)\b/.test(q), money=/\b(?:earns?|earned|made|makes|make|generates?|generated|brings? in|brought in|money|revenue)\b/.test(q);
-    const measure=named||(money?moneyC:sells?(unitsC||moneyC):null);
     const stat=/\b(?:average|mean|typical)\b/.test(q)?'mean':/\bmedian\b/.test(q)?'median':'sum';
     const filters=[];
     for(const c of cats)for(const v of valuesOf(c)){const k=norm(v);if(k&&k.length>1&&word(q,k)&&!/^(?:the|in|for|a|and|by|of|to|all|total)$/.test(k)&&!filters.some(f=>norm(f.value)===k))filters.push({column:c.name,op:'=',value:v});}
+    const measure=named||(money?moneyC:sells?(filters.length?(unitsC||moneyC):(moneyC||unitsC)):null);   // "sells the most laptops": units; "sells the most": money
     const groupOf=phrase=>{
       phrase=phrase.replace(/^(?:the|a|an|which|what)\s+/,'').replace(/\s+(?:is|was|has|had|did|does|of the year)$/,'').trim();
       const b=BUCKET[phrase];
       if(b){const d=t.cols.find(c=>c.kind==='date');if(d)return {group:d.name,bucket:b};const y=t.cols.find(c=>year(c));if(b==='year'&&y)return {group:y.name};const m=t.cols.find(c=>norm(c.name)===phrase);return m?{group:m.name}:null;}
-      const g=t.cols.slice().sort((a,b)=>b.name.length-a.name.length).find(c=>['cat','text','num'].includes(c.kind)&&(norm(c.name)===phrase||norm(c.name)===phrase.replace(/s$/,'')||norm(c.name).replace(/s$/,'')===phrase));
+      const g=t.cols.slice().sort((a,b)=>b.name.length-a.name.length).find(c=>['cat','text','num'].includes(c.kind)&&(norm(c.name)===phrase||norm(String(c.name).split('.').pop())===phrase||norm(c.name)===phrase.replace(/s$/,'')||norm(c.name).replace(/s$/,'')===phrase));
       return g&&!numeric(g)||g&&year(g)?{group:g.name}:null;
     };
     const plan=(group,rank)=>{
@@ -235,56 +243,78 @@ const StudioContext = (() => {
       out=((named&&/^(?:revenue|sales|units?|quantity|qty|amount|profit|income|cost|spend|orders|credits?|hours)$/.test(norm(named.name)))||sells?'total ':'average ')+out;changed=true;}
     return {q:changed?out:raw};
   }
-  /* A table inside a document's text (a transcript's courses and credits, an invoice's items and amounts): runs of four or
-     more lines that end in the same pattern of numbers and short codes. Returns {columns, rows, page} for the largest run,
-     or null. Read from the text the document gave, on the device. */
+  /* A table inside a document's text (a transcript, an invoice, a budget) as rows and columns. Handles rows whose first
+     cell wraps onto extra lines (a long course title), a year or term written on its own line, cells split by "|" (Word
+     tables) and totals, subtotals and tax lines (left out, kept as `stated` to check the sum against). */
   function docTable(pages){
-    const isNum=w=>/^[-+]?\$?\d[\d,]*(?:\.\d+)?%?$/.test(w), num=w=>+String(w).replace(/[$,%]/g,'');
-    const tail=w=>isNum(w)||/^(?:[A-F][+-]?|P|F|NP|S|U|CR|NC|W|I|IP|TR|[A-Z]{1,3}\d{0,3})$/.test(w);   // grades and short codes ride with the numbers
+    const isNum=w=>/^[-+(]?[$€£₹]?\d[\d,]*(?:\.\d+)?%?\)?$/.test(w), num=w=>{const n=+String(w).replace(/[$€£₹,%()]/g,'');return /^\(.*\)$/.test(w)?-n:n;};
+    const code=w=>/^(?:[A-F][+-]?|P|F|NP|S|U|CR|NC|W|I|IP|TR|AU|EX)$/.test(w);
+    const tail=w=>isNum(w)||code(w);
+    const LEAD=/^(?:\d{4}(?:[-–/]\d{2,4})?|(?:fall|spring|summer|winter|autumn)(?:\s?\d{2,4})?|(?:sem|term)\s?\d+|q[1-4](?:\s?\d{4})?|[A-Z]{2,5}[- ]?\d{2,4}[A-Z]?)$/i;
+    const TOTAL=/^(?:(?:grand |sub-?)?total\b|sum\b|tax\b|vat\b|gst\b|discount\b|shipping\b|balance\b|amount due\b|gpa\b|grade point average\b|cumulative\b|overall\b)/i;
+    const HEAD=/\b(?:credits?|grades?|course|title|subject|module|year|term|semester|item|description|product|qty|quantity|units?|price|rate|amount|total|cost|hours?|marks?|score|points|budget|headcount|team|department|name|value|count|quarter|region|sales|revenue|month|category|expenses?|income|population)\b/gi;
     let best=null;
     pages.forEach((page,pi)=>{
-      const lines=String(page).split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-      const parsed=lines.map(l=>{
-        const parts=l.split(/\t|\s{2,}/).filter(Boolean);
-        const ws=parts.length>=3?parts:l.split(/\s+/);
-        let k=ws.length;while(k>0&&tail(ws[k-1]))k--;
+      const lines=String(page).split(/\r?\n/).map(l=>l.trim().replace(/\bQ[lI|](?=\s|$)/g,'Q1')).filter(Boolean);   // text read from a picture often has Ql for Q1
+      const cellsOf=l=>/\|/.test(l)?l.split('|').map(x=>x.trim()).filter(Boolean):null;
+      const parse=l=>{
+        const cells=cellsOf(l);
+        if(cells&&cells.length>=2){ const k=cells.findIndex((c,i)=>i>0&&cells.slice(i).every(x=>tail(x.replace(/\s/g,''))));
+          if(k<1)return null; return {label:cells.slice(0,k).join(' '),rest:cells.slice(k).map(x=>x.replace(/\s/g,''))}; }
+        const ws=l.split(/\s+/); let k=ws.length; while(k>0&&tail(ws[k-1]))k--;
         while(k<ws.length&&!isNum(ws[k]))k++;                                   // a code only counts after a number ("Calculus I 4.0 B+")
-        const label=ws.slice(0,k).join(' ').trim(), rest=ws.slice(k);
-        if(!label||!rest.length||!rest.some(isNum)||label.length>90||/^(?:total|sum|grand total|gpa|grade point average)\b/i.test(label))return null;
-        return {label,rest,sig:rest.map(w=>isNum(w)?'n':'c').join(''),line:l};
-      });
-      let run=[];
-      const flush=start=>{
-        if(run.length>=4){
-          const sig=Object.entries(run.reduce((a,r)=>(a[r.sig]=(a[r.sig]||0)+1,a),{})).sort((a,b)=>b[1]-a[1])[0][0];
-          const rows=run.filter(r=>r.sig===sig);
-          if(rows.length>=4&&(!best||rows.length>best.rows.length)){
-            const head=lines[start-1]||'';
-            best={rows,sig,head,page:pi+1};
-          }
-        }
-        run=[];
+        const rest=ws.slice(k); if(!k||!rest.length||!rest.some(isNum))return null;
+        return {label:ws.slice(0,k).join(' '),rest};
       };
-      let start=0;
-      parsed.forEach((r,i)=>{ if(r){ if(!run.length)start=i; run.push(r);} else flush(start); });
-      flush(start);
+      let run=[],pend=[],headAt=-1,stated=null,head='';
+      const flush=()=>{
+        if(run.length>=3){
+          const sigs=run.map(r=>r.sig), sig=Object.entries(sigs.reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{})).sort((a,b)=>b[1]-a[1])[0][0];
+          const rows=run.filter(r=>r.sig===sig);
+          if(rows.length>=3&&(!best||rows.length>best.rows.length))best={rows,sig,head,page:pi+1,stated};
+        }
+        run=[];pend=[];stated=null;
+      };
+      lines.forEach((l,i)=>{
+        const hm=(l.match(HEAD)||[]).length;
+        if(hm>=2&&!parse(l)&&l.length<140){ flush(); head=l; headAt=i; return; }
+        const r=parse(l);
+        if(r&&TOTAL.test(r.label)){ if(run.length){ stated=stated||{label:r.label,value:num(r.rest.find(isNum))}; } if(run.length>=3)flush(); return; }
+        if(r&&r.label.length<=140){
+          if(pend.length){ const p=pend.join(' '), lw=p.split(' ')[0]; r.label=LEAD.test(lw)&&!LEAD.test(r.label.split(' ')[0])?p+' '+r.label:LEAD.test(r.label.split(' ')[0])?r.label.split(' ')[0]+' '+p+' '+r.label.split(' ').slice(1).join(' '):p+' '+r.label; pend=[]; }
+          r.sig=r.rest.map(w=>isNum(w)?'n':'c').join(''); run.push(r); return;
+        }
+        // text with no numbers: a wrapped first cell (or a year on its own line) belongs with the next row
+        if(run.length||headAt>=0&&i-headAt<=2){
+          if(l.length<=90&&pend.length<3){ const prev=run[run.length-1];
+            if(prev&&!pend.length&&/^[a-z(]/.test(l)&&!/\b(?:for|and|of|to|in|the|with|on|&|:|-|,)$/i.test(l)){ prev.label+=' '+l; return; }   // a lower-case continuation of the row above
+            pend.push(l); return; }
+          if(run.length>=3)flush(); else {run=[];pend=[];}
+        }
+      });
+      flush();
     });
     if(!best)return null;
     const {rows,sig,head}=best, h=head.toLowerCase();
-    // a leading code shared by every row (a year like 2023-24, a term, a course code) becomes its own column
     const first=rows.map(r=>r.label.split(' ')[0]);
-    const lead=first.every(w=>/^(?:\d{4}(?:[-/]\d{2,4})?|(?:fall|spring|summer|winter|sem|term|q[1-4])\S*|[A-Z]{2,5}-?\d{2,4}[A-Z]?)$/i.test(w))&&rows.every(r=>r.label.split(' ').length>1);
-    const leadName=/\b(?:year|session)\b/.test(h)||first.every(w=>/^\d{4}/.test(w))?'Year':/\b(?:term|semester)\b/.test(h)?'Term':'Code';
-    const nameFor=(kind,i)=>{
-      const n=[...sig].slice(0,i+1).filter(x=>x===kind).length;
-      const inOrder=list=>list.map(([re,name])=>[h.search(re),name]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);   // as the header orders them
-      if(kind==='n'){ const named=inOrder([[/credit/,'Credits'],[/\bhours?\b/,'Hours'],[/\b(?:amount|price|total|cost)\b/,'Amount'],[/\b(?:marks?|score|points?)\b/,'Score'],[/\b(?:qty|quantity|units?)\b/,'Quantity']]); return named[n-1]||'Value '+n; }
-      const named=inOrder([[/grade/,'Grade'],[/\bstatus\b/,'Status']]); return named[n-1]||'Code '+n;
-    };
-    const labelName=/\bcourse|subject|module|paper\b/.test(h)?'Course':/\bitem|description|product\b/.test(h)?'Item':'Name';
-    const columns=[...(lead?[leadName]:[]),labelName,...[...sig].map((k,i)=>nameFor(k,i))];
-    const out=rows.map(r=>{const w=r.label.split(' ');if(lead)w[0]=w[0].replace(/^(\d{4})-(\d{2})$/,'$1–$2');return [...(lead?[w[0]]:[]),lead?w.slice(1).join(' '):r.label,...r.rest.map((x,i)=>sig[i]==='n'?num(x):x)];});
-    return {columns,rows:out,page:best.page};
+    const lead=first.filter(w=>LEAD.test(w)).length>=rows.length*0.8&&rows.every(r=>r.label.split(' ').length>1);
+    rows.forEach(r=>{ if(lead&&!LEAD.test(r.label.split(' ')[0])){ const prevLead=rows[rows.indexOf(r)-1]; if(prevLead) r.label=prevLead.label.split(' ')[0]+' '+r.label; } });
+    // the header's names, in its order: a multi-word name is taken before the single words inside it
+    const NAMES=[[/unit\s*price|price\s*per|rate\b/,'Unit price','n'],[/\b(?:line\s*)?(?:amount|total|subtotal|cost)\b/,'Amount','n'],[/\bprice\b/,'Price','n'],[/\b(?:qty|quantity|units?)\b/,'Quantity','n'],
+      [/credits?/,'Credits','n'],[/\bhours?\b/,'Hours','n'],[/\bbudget\b/,'Budget','n'],[/\bheadcount|staff|fte\b/,'Headcount','n'],[/\b(?:marks?|score|points?)\b/,'Score','n'],[/\bcount\b/,'Count','n'],[/\bsales\b/,'Sales','n'],[/\brevenue\b/,'Revenue','n'],[/\bexpenses?\b/,'Expenses','n'],[/\bincome\b/,'Income','n'],[/\bpopulation\b/,'Population','n'],[/\bvalue\b/,'Value','n'],
+      [/\bgrades?\b/,'Grade','c'],[/\bstatus\b/,'Status','c']];
+    let hh=h; const found=[];
+    for(const [re,name,k] of NAMES){ const m=re.exec(hh); if(m){ found.push({at:m.index,name,k}); hh=hh.slice(0,m.index)+' '.repeat(m[0].length)+hh.slice(m.index+m[0].length); } }
+    found.sort((a,b)=>a.at-b.at);
+    const nNames=found.filter(f=>f.k==='n').map(f=>f.name), cNames=found.filter(f=>f.k==='c').map(f=>f.name);
+    const nCount=[...sig].filter(x=>x==='n').length;
+    const restNames=[...sig].map((k,i)=>{ const j=[...sig].slice(0,i+1).filter(x=>x===k).length-1, list=k==='n'?(nNames.length>=nCount?nNames.slice(nNames.length-nCount):nNames):cNames;
+      return list[j]||(k==='n'?'Value '+(j+1):'Code '+(j+1)); });
+    const leadName=/\bquarter\b/.test(h)?'Quarter':/\b(?:year|session)\b/.test(h)||first.every(w=>/^\d{4}/.test(w))?'Year':/\b(?:term|semester)\b/.test(h)?'Term':'Code';
+    const labelName=/\b(?:course|subject|module|paper|title)\b/.test(h)?'Course':/\b(?:item|description|product)\b/.test(h)?'Item':/\bteam\b/.test(h)?'Team':/\bdepartment\b/.test(h)?'Department':/\bregion\b/.test(h)?'Region':/\bcategory\b/.test(h)?'Category':'Name';
+    const columns=[...(lead?[leadName]:[]),labelName,...restNames];
+    const out=rows.map(r=>{const w=r.label.split(' ');if(lead)w[0]=w[0].replace(/^(\d{4})[-/](\d{2})$/,'$1–$2');return [...(lead?[w[0]]:[]),lead?w.slice(1).join(' '):r.label,...r.rest.map((x,i)=>sig[i]==='n'?num(x):x)];});
+    return {columns,rows:out,page:best.page,stated:best.stated};
   }
   function execute(t,plan,statOf,rank){
     const get=k=>t.cols.find(c=>c.name===k);
@@ -318,7 +348,7 @@ const StudioContext = (() => {
       if(!groups.has(k))groups.set(k,[]);
       groups.get(k).push(x);used++;
     }
-    const label=stats[plan.stat]+' '+(m?.name||'rows')+(g?' by '+(plan.bucket&&g.kind==='date'?plan.bucket:g.name):'')+filters.map(f=>' · '+f.column+' '+(f.op==='month'?months[f.value-1]:f.op+' '+f.value)).join('');
+    const label=(plan.stat==='sum'&&/^total\b/i.test(m?.name||'')?'':stats[plan.stat]+' ')+(m?.name||'rows')+(g?' by '+(plan.bucket&&g.kind==='date'?plan.bucket:g.name):'')+filters.map(f=>' · '+f.column+' '+(f.op==='month'?months[f.value-1]:f.op+' '+f.value)).join('');
     const result=[...groups].map(([k,v])=>[g?.kind==='date'&&!plan.bucket?new Date(k).toISOString().slice(0,10):k,plan.stat==='sd'&&v.length<2?null:statOf(plan.stat,v),v.length]);
     result.sort((a,b)=>a[1]===null?1:b[1]===null?-1:(rank==='low'?1:-1)*(a[1]-b[1]));
     if(rank&&result.length&&Number.isFinite(result[0][1])){

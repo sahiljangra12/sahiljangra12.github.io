@@ -35,6 +35,10 @@ const Readers = (() => {
     const texty = c => has(c) && !numy(c) && !(c instanceof Date);
     let h = 0;
     if (typed) for (let i = 0; i < Math.min(12, grid.length - 1); i++) if (filled(grid[i]) >= Math.max(2, width * 0.6) && grid[i].filter(texty).length >= filled(grid[i]) * 0.8) { h = i; break; }
+    if (!typed && width >= 3) for (let i = 1; i < Math.min(12, grid.length - 1); i++) {      // a report's title lines above the column names (also in CSV exports)
+      if (filled(grid[i]) >= Math.max(3, width * 0.6) && grid[i].filter(texty).length >= filled(grid[i]) * 0.8 && grid.slice(0, i).every(r => filled(r) <= Math.max(2, width * 0.4))) { h = i; break; }
+      if (filled(grid[i]) > Math.max(2, width * 0.4)) break;
+    }
     const head = grid[h], below = grid.slice(h + 1, h + 201);
     const nums = head.map((c, j) => (numy(c) ? j : -1)).filter(j => j >= 0), vals = nums.map(j => Number(String(head[j]).replace(/,/g, "")));
     const steps = vals.length >= 3 && vals.every(Number.isInteger) && vals.every((v, i) => !i || v - vals[i - 1] === vals[1] - vals[0]) && vals[1] !== vals[0];        // 2019, 2020, 2021: years used as names
@@ -44,7 +48,10 @@ const Readers = (() => {
     if (h) notes.push(`Skipped ${h} line${h > 1 ? "s" : ""} above the header row.`);
     if (!isHeader) notes.push("The first row reads as data, not as names, so the columns were numbered.");
     const columns = unique(Array.from({ length: width }, (_, i) => (isHeader && has(head[i]) ? head[i] : `column ${i + 1}`)));
-    const rows = grid.slice(isHeader ? h + 1 : h).map(r => { const o = new Array(width).fill(null); for (let i = 0; i < Math.min(width, r.length); i++) o[i] = has(r[i]) ? r[i] : null; return o; });
+    let rows = grid.slice(isHeader ? h + 1 : h).map(r => { const o = new Array(width).fill(null); for (let i = 0; i < Math.min(width, r.length); i++) o[i] = has(r[i]) ? r[i] : null; return o; });
+    const totalRow = r => { const f = r.find(has); return typeof f === "string" && /^(grand )?totals?\b|^sum\b|^all (rows|stores|regions)\b/i.test(f.trim()) && r.filter(has).length < width; };
+    let cut = 0; while (rows.length > 2 && totalRow(rows[rows.length - 1])) { rows.pop(); cut++; }
+    if (cut) notes.push(`Left out the totals line at the bottom (${cut === 1 ? "it is" : "they are"} a sum of the rows above, not a row of data).`);
     const keep = columns.map((_, j) => rows.some(r => r[j] !== null) || (isHeader && has(head[j])));
     if (keep.some(k => !k)) return { columns: columns.filter((_, j) => keep[j]), rows: rows.map(r => r.filter((_, j) => keep[j])) };
     return { columns, rows };
