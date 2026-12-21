@@ -10,9 +10,10 @@
    Needs core.js, analyse.js (T, open, saveRows), pyengine.js (Py) and charts.js. Sets Code. */
 const Code = (() => {
   const MODES = {
-    stata: { label: "Stata", ext: "do", hint: "Stata commands or a do-file. Ctrl/⌘+Enter runs the selection, or everything." },
-    r: { label: "R", ext: "R", hint: "R code. The table is the data frame data. Ctrl/⌘+Enter runs the selection, or everything." },
-    python: { label: "Python", ext: "py", hint: "Python with pandas. The table is df. Ctrl/⌘+Enter runs the selection, or everything." },
+    stata: { label: "Stata", ext: "do", hint: "A Stata command, a do-file, or plain English (\"regress income on female_head controlling for village\"). Ctrl/⌘+Enter runs it." },
+    spss: { label: "SPSS", ext: "sps", hint: "SPSS syntax (DESCRIPTIVES, FREQUENCIES, CROSSTABS, REGRESSION, T-TEST…) or plain English. Ctrl/⌘+Enter runs it." },
+    r: { label: "R", ext: "R", hint: "R code (the table is the data frame data) or plain English. Ctrl/⌘+Enter runs it." },
+    python: { label: "Python", ext: "py", hint: "Python with pandas (the table is df) or plain English. Ctrl/⌘+Enter runs it." },
   };
   let mode = "stata", busy = false, built = false, scriptName = "";
   const scripts = { stata: "", r: "", python: "" }, history = [];
@@ -32,6 +33,9 @@ const Code = (() => {
       ["describe", "describe"], ["summarize", "summarize"], y && ["detail", `summarize ${y}, detail`], g && ["tabulate", `tabulate ${g}`],
       y && x && ["regress", `regress ${y} ${x}${g ? ` i.${g}` : ""}, robust`], y && g && ["by group", `tabstat ${y}, by(${g}) stat(mean sd n)`],
       y && ["histogram", `histogram ${y}`], y && x && ["scatter + fit", `twoway (scatter ${y} ${x}) (lfit ${y} ${x})`], ["help", "help"]].filter(Boolean);
+    if (mode === "spss") return [
+      ["descriptives", "DESCRIPTIVES VARIABLES=ALL."], g && ["frequencies", `FREQUENCIES VARIABLES=${g}.`], y && x && ["regression", `REGRESSION\n  /DEPENDENT ${y}\n  /METHOD=ENTER ${x}${g ? " " + g : ""}.`],
+      y && g && ["means", `MEANS TABLES=${y} BY ${g}.`], y && x && ["correlations", `CORRELATIONS /VARIABLES=${y} ${x}.`], y && ["histogram", `GRAPH /HISTOGRAM=${y}.`]].filter(Boolean);
     if (mode === "r") return [
       ["str", "str(data)"], ["summary", "summary(data)"], ry && rx && ["lm", `fit <- lm(${rq(ry)} ~ ${rq(rx)}${rg ? ` + ${rq(rg)}` : ""}, data = data)\nsummary(fit)`],
       ry && rg && ["aggregate", `aggregate(${rq(ry)} ~ ${rq(rg)}, data = data, FUN = mean)`], ry && ["hist", `hist(data$${rq(ry)}, main = "${ry}", col = "steelblue")`],
@@ -95,6 +99,44 @@ const Code = (() => {
     text(into, r.out.replace(/\n+$/, ""), r.error ? "err-tail" : "");
     (r.graphs || []).forEach(g => chart(into, g));
     await adopt(into, r);
+  }
+  /* ---------- SPSS: syntax translated to the Stata engine ---------- */
+  async function runSpss(code, into) {
+    if (into && !into.querySelector(".cd-cmd")) { const p = el("pre", "cd-cmd"); p.textContent = code.trim(); into.prepend(p); }
+    const r = CodeAssist.spssToStata(T, code);
+    if (r.skipped.length) text(into, `Not run (not available in the studio's SPSS yet): ${r.skipped.map(x => x.split(" ")[0].toUpperCase()).join(", ")}. Ask in plain English instead.`, "err soft");
+    if (!r.stata) return;
+    const how = el("details", "cd-how"); how.append(el("summary", "", "Run as"), Object.assign(el("pre", "cd-out quiet"), { textContent: r.stata })); into.append(how);
+    await runStata(r.stata, into);
+  }
+  /* ---------- plain English: code written for the open table, run, explained, with next steps ---------- */
+  let lastReq = null;
+  async function assisted(said) {
+    const into = entry(null); into.dataset.mode = mode;
+    const q = el("p", "cd-ask"); q.textContent = said; into.append(q);
+    let r = null, m;
+    if (lastReq && /^same model\b.*\brobust/i.test(said)) r = { ...lastReq, robust: true, cluster: null };
+    else if (lastReq && (m = /^cluster(?: the errors)? by (.+)$/i.exec(said)) && CodeAssist.col(T, m[1])) r = { ...lastReq, cluster: CodeAssist.col(T, m[1]), robust: false };
+    else if (lastReq && (m = /^add (.+?) as (?:a )?control$/i.exec(said)) && CodeAssist.col(T, m[1])) r = { ...lastReq, controls: [...lastReq.controls, CodeAssist.col(T, m[1])] };
+    else if ((m = /^summarize (\S+) in detail$/i.exec(said))) r = CodeAssist.parse(T, `summarize ${m[1]} detail`);
+    else if ((m = /^compare (\S+) across (\S+)$/i.exec(said))) r = CodeAssist.parse(T, `compare ${m[1]} by ${m[2]}`);
+    else if ((m = /^graph of mean (\S+) by (\S+)$/i.exec(said))) r = CodeAssist.parse(T, `bar chart of ${m[1]} by ${m[2]}`);
+    else r = CodeAssist.parse(T, said);
+    if (r && r.kind === "unclear") { text(into, `I could not tell ${r.need} from that. Name the column as it is in the table, for example: regress ${(T.cols.find(c => c.kind === "num") || T.cols[0]).name} on ${(T.cols.filter(c => c.kind === "num")[1] || T.cols[1] || T.cols[0]).name}.`, "err soft"); return; }
+    let code = r ? CodeAssist.write(r, mode) : null;
+    if (!code) {
+      note.textContent = "Writing the code with the AI…";
+      try { code = await CodeAssist.cloud(said, mode, T, new AbortController().signal); }
+      catch (e) { text(into, `I could not turn that into ${MODES[mode].label} code here: ${e.message} Try naming the command (regress, tabulate, summarize, ttest…) or the columns.`, "err soft"); return; }
+    }
+    if (r && r.kind === "reg") lastReq = r;
+    const lab = el("p", "cd-label", `${MODES[mode].label} code for this, using your columns:`); const pre = el("pre", "cd-cmd cd-gen"); pre.textContent = code; into.append(lab, pre); into._code = code;
+    if (mode === "stata") await runStata(code, into); else if (mode === "spss") { const t = CodeAssist.spssToStata(T, code); if (t.stata) await runStata(t.stata, into); else text(into, "That SPSS code has no command the studio runs yet.", "err soft"); } else if (mode === "r") await runR(code, into); else await runPython(code, into);
+    box.value = code;                                                   // the code stays in the editor, to change and run again
+    if (into.querySelector(".cd-out.err:not(.soft)")) return;
+    const ex = CodeAssist.explain(r, [...into.querySelectorAll("pre.cd-out")].map(p => p.textContent).join("\n"), mode, T);
+    if (ex.text) { const d = el("div", "cd-explain"); d.append(typeof Markdown !== "undefined" ? Markdown.render(ex.text) : document.createTextNode(ex.text)); into.append(d); }
+    if (ex.next.length) { const row = el("div", "cd-next"); ex.next.forEach(tip => { const b = el("button", "cd-chip", tip); b.type = "button"; b.onclick = () => { box.value = tip; run(tip); }; row.append(b); }); into.append(row); }
   }
   /* ---------- Python ---------- */
   async function runPython(code, into) {
@@ -219,9 +261,10 @@ rm(.f)
     history.push(s); if (history.length > 50) history.shift();
     const t0 = performance.now(); let into = null;
     try {
+      if (typeof CodeAssist !== "undefined" && (CodeAssist.isEnglish(s, mode) || /^\s*(same model|cluster the errors|add \S+ as a control|histogram of|graph of mean|compare \S+ across|regress \S+ on|scatter \S+ against|summarize \S+ in detail)\b/i.test(s))) { await assisted(s.trim()); note.textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; return; }
       for (const part of cellsOf(s, mode)) {
         into = entry(mode === "stata" ? null : part.trim()); into.dataset.mode = mode; into._code = part.trim();
-        if (mode === "stata") await runStata(part, into); else if (mode === "r") await runR(part, into); else await runPython(part, into);
+        if (mode === "stata") await runStata(part, into); else if (mode === "spss") await runSpss(part, into); else if (mode === "r") await runR(part, into); else await runPython(part, into);
         if (into.querySelector(".cd-out.err:not(.soft)")) break;                    // a cell that failed stops the run, as a notebook does
       }
       note.textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
@@ -234,7 +277,7 @@ rm(.f)
     box.placeholder = MODES[m].hint; $("#cd-lead").textContent = lead(); drawChips(); box.focus();
     if (m === "r" && !rReady) note.textContent = "R starts the first time you run something (about 25 MB, then kept by the browser).";
   }
-  const lead = () => mode === "stata" ? "Stata commands run on the open table in this browser by the studio's own Stata-compatible interpreter, not StataCorp's Stata: summarize, tabulate, regress, logit, ttest, generate, egen, collapse, graphs and more (type help). For published work, confirm key models in licensed Stata; Save script gives you the .do file." : mode === "r" ? "Real R, running in this browser (webR). The open table is the data frame data. Plots appear below." : "Python with pandas, statsmodels and scikit-learn. The open table is df; change df to change the table.";
+  const lead = () => mode === "spss" ? "SPSS syntax and plain-English requests run on the open table in this browser: DESCRIPTIVES, FREQUENCIES, CROSSTABS, CORRELATIONS, REGRESSION, LOGISTIC REGRESSION, T-TEST, ONEWAY, MEANS, EXAMINE, COMPUTE, SELECT IF and GRAPH are translated to the studio's Stata-compatible engine (shown under Run as). Confirm key models in licensed SPSS for published work." : mode === "stata" ? "Stata commands run on the open table in this browser by the studio's own Stata-compatible interpreter, not StataCorp's Stata: summarize, tabulate, regress, logit, ttest, generate, egen, collapse, graphs and more (type help). For published work, confirm key models in licensed Stata; Save script gives you the .do file." : mode === "r" ? "Real R, running in this browser (webR). The open table is the data frame data. Plots appear below." : "Python with pandas, statsmodels and scikit-learn. The open table is df; change df to change the table.";
   /* "# %%" (the cell marker VS Code, Spyder and Jupytext use) splits Python and R code into cells */
   const CELL = /^[ \t]*#[ \t]*%%.*$/m;
   const cellsOf = (code, m) => (m === "stata" || !CELL.test(code) ? [code] : code.split(new RegExp(CELL.source, "gm")).map(c => c.replace(/^\n+|\s+$/g, "")).filter(c => c.trim()));
@@ -244,7 +287,7 @@ rm(.f)
     const src = t => { const l = t.split("\n"); return l.map((x, i) => (i < l.length - 1 ? x + "\n" : x)); };
     const entries = [...log.querySelectorAll(".cd-entry")].filter(e => e.dataset.mode === m && e._code);
     const data = `${base()}.csv`, hasRead = entries.some(e => /read[._](csv|table|excel|dta|delim)|read_parquet|import\s+delimited|\buse\s+"/.test(e._code));
-    const load = { python: `import pandas as pd\n\ndf = pd.read_csv(${JSON.stringify(data)})`, r: `data <- read.csv(${JSON.stringify(data)})`, stata: `import delimited ${JSON.stringify(data)}, clear` }[m];
+    const load = { python: `import pandas as pd\n\ndf = pd.read_csv(${JSON.stringify(data)})`, r: `data <- read.csv(${JSON.stringify(data)})`, stata: `import delimited ${JSON.stringify(data)}, clear`, spss: `GET DATA /TYPE=TXT /FILE=${JSON.stringify(data)} /DELIMITERS="," /FIRSTCASE=2.` }[m];
     const cells = [{ cell_type: "markdown", metadata: {}, source: src(`# Analysis of ${T ? T.name : "a table"}\n\nMade in Data AI Studio. To run it elsewhere, save the table as CSV from the studio (Save, then CSV) and put \`${data}\` beside this notebook.${hasRead ? "" : " In the studio the open table is already loaded; the first cell loads it for you everywhere else."}`) }];
     let n = 0; const code = (text, outputs) => cells.push({ cell_type: "code", execution_count: outputs ? ++n : null, metadata: {}, outputs: outputs || [], source: src(text) });
     if (!hasRead) code(load, null);
@@ -262,7 +305,8 @@ rm(.f)
     }
     const kernel = { python: { kernelspec: { display_name: "Python 3", language: "python", name: "python3" }, language_info: { name: "python", file_extension: ".py", mimetype: "text/x-python" } },
       r: { kernelspec: { display_name: "R", language: "R", name: "ir" }, language_info: { name: "R", file_extension: ".r", mimetype: "text/x-r-source" } },
-      stata: { kernelspec: { display_name: "Stata", language: "stata", name: "stata" }, language_info: { name: "stata", file_extension: ".do", mimetype: "text/x-stata" } } }[m];
+      stata: { kernelspec: { display_name: "Stata", language: "stata", name: "stata" }, language_info: { name: "stata", file_extension: ".do", mimetype: "text/x-stata" } },
+      spss: { kernelspec: { display_name: "SPSS", language: "spss", name: "spss" }, language_info: { name: "spss", file_extension: ".sps", mimetype: "text/x-spss" } } }[m];
     return { cells, metadata: kernel, nbformat: 4, nbformat_minor: 5 };
   }
   function saveNotebook() {
@@ -284,13 +328,13 @@ rm(.f)
 <div class="cd-log" id="cd-log" aria-live="polite" tabindex="0" role="log" aria-label="Output"></div>
 <div class="cd-chips" id="cd-chips" aria-label="Examples"></div>
 <div class="cd-editor"><textarea id="cd-box" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Code"></textarea>
-<div class="cd-bar"><span id="cd-note" role="status"></span><label class="cd-open" title="Open a .do, .R or .py file into the editor">Open script<input type="file" accept=".do,.ado,.r,.R,.py,.txt,.ipynb" hidden id="cd-file"></label><button type="button" id="cd-savescript" title="The code in the editor, as a .py, .R or .do file">Save script</button><button type="button" id="cd-savenb" title="Every run of this session as a Jupyter notebook, with its output">Save notebook</button><button type="button" id="cd-savelog">Save log</button><button type="button" id="cd-clear">Clear</button><kbd>⌘/Ctrl + Enter</kbd><button type="button" id="cd-run" class="primary">Run</button></div></div>`;
+<div class="cd-bar"><span id="cd-note" role="status"></span><label class="cd-open" title="Open a .do, .sps, .R or .py file into the editor">Open script<input type="file" accept=".do,.ado,.sps,.r,.R,.py,.txt,.ipynb" hidden id="cd-file"></label><button type="button" id="cd-savescript" title="The code in the editor, as a .py, .R or .do file">Save script</button><button type="button" id="cd-savenb" title="Every run of this session as a Jupyter notebook, with its output">Save notebook</button><button type="button" id="cd-savelog">Save log</button><button type="button" id="cd-clear">Clear</button><kbd>⌘/Ctrl + Enter</kbd><button type="button" id="cd-run" class="primary">Run</button></div></div>`;
     log = $("#cd-log"); box = $("#cd-box"); runBtn = $("#cd-run"); note = $("#cd-note"); chips = $("#cd-chips");
     $$("#cd-modes button").forEach(b => { b.onclick = () => setMode(b.dataset.m); });
     runBtn.onclick = () => run(box.value);
     $("#cd-clear").onclick = () => log.replaceChildren(); $("#cd-savelog").onclick = saveLog; $("#cd-savescript").onclick = saveScript; $("#cd-savenb").onclick = saveNotebook;
-    $("#cd-file").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; let t = await f.text(); if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : c.source)).filter(c => c.trim()).join("\n\n# %%\n"); } catch (x) { /* as text */ } } const m = /\.(do|ado)$/i.test(f.name) ? "stata" : /\.r$/i.test(f.name) ? "r" : /\.(py|ipynb)$/i.test(f.name) ? "python" : mode; scriptName = f.name.replace(/\.[^.]+$/, ""); setMode(m); box.value = t; note.textContent = `Opened ${f.name}. Run it with Run.`; };
-    $("#cd-file").setAttribute("accept", ".do,.ado,.r,.R,.py,.txt,.ipynb,text/x-python,text/x-python-script,text/plain,application/x-ipynb+json,application/json,application/octet-stream");
+    $("#cd-file").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; let t = await f.text(); if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : c.source)).filter(c => c.trim()).join("\n\n# %%\n"); } catch (x) { /* as text */ } } const m = /\.(do|ado)$/i.test(f.name) ? "stata" : /\.sps$/i.test(f.name) ? "spss" : /\.r$/i.test(f.name) ? "r" : /\.(py|ipynb)$/i.test(f.name) ? "python" : mode; scriptName = f.name.replace(/\.[^.]+$/, ""); setMode(m); box.value = t; note.textContent = `Opened ${f.name}. Run it with Run.`; };
+    $("#cd-file").setAttribute("accept", ".do,.ado,.sps,.r,.R,.py,.txt,.ipynb,text/x-python,text/x-python-script,text/plain,application/x-ipynb+json,application/json,application/octet-stream");
     let hi = -1;
     box.addEventListener("keydown", e => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); run(); return; }
@@ -307,7 +351,7 @@ rm(.f)
     build(); let t = await f.text();
     if (/\.ipynb$/i.test(f.name)) { try { t = JSON.parse(t).cells.filter(c => c.cell_type === "code").map(c => (Array.isArray(c.source) ? c.source.join("") : String(c.source || ""))).map(c => c.split("\n").filter(l => !/^\s*[%!]/.test(l)).join("\n")).filter(c => c.trim()).join("\n\n# %%\n"); } catch (x) { /* shown as text */ } }
     scriptName = (f.name || "").replace(/\.[^.]+$/, "");
-    setMode(/\.(do|ado)$/i.test(f.name) ? "stata" : /\.(r|rmd)$/i.test(f.name) ? "r" : "python"); box.value = t;
+    setMode(/\.(do|ado)$/i.test(f.name) ? "stata" : /\.sps$/i.test(f.name) ? "spss" : /\.(r|rmd)$/i.test(f.name) ? "r" : "python"); box.value = t;
     /* an uploaded script is never run by itself: it waits in the editor until the person presses Run */
     note.textContent = `${f.name} is loaded and has not run. Read it, then press Run to run it on ${T.name} in this browser's sandbox (no internet, no files on your computer).`;
     runBtn.classList.add("cd-attention"); runBtn.focus({ preventScroll: true }); runBtn.addEventListener("click", () => runBtn.classList.remove("cd-attention"), { once: true });

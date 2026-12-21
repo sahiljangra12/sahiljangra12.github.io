@@ -49,3 +49,14 @@
 
 /* a loaded script waits for the person to press Run */
 #cd-run.cd-attention { box-shadow: 0 0 0 3px color-mix(in srgb, var(--s1) 45%, transparent); }
+
+/* plain-English requests: the request, the code written for it, what the output says, what to run next */
+.cd-ask { margin: 0 0 6px; font-weight: 600; color: var(--ink); }
+.cd-ask::before { content: "› "; color: var(--ink3); }
+.cd-label { margin: 6px 0 2px; font-size: .82rem; color: var(--ink3); }
+.cd-gen { border-left: 3px solid var(--s1, #5b8cff); padding-left: 10px; }
+.cd-explain { margin: 8px 0 2px; line-height: 1.5; font-size: .93rem; }
+.cd-explain p { margin: 0 0 6px; }
+.cd-next { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.cd-how { margin: 4px 0; font-size: .82rem; color: var(--ink3); }
+.cd-how summary { cursor: pointer; }

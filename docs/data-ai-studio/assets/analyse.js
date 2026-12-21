@@ -124,7 +124,8 @@ async function open(file, opt = {}) {
   }
   const tableFirst = typeof Formats !== "undefined" && Formats.tableFirst(file.name || "");             // HTML, SQL, YAML: a table if one is in it, else read as a document
   /* a script (.py, .ipynb, .R, .do) while a table is open: run it on that table in the code console, instead of only reading it */
-  if (!opt.table && !opt.sheet && T && T.cols && /\.(py|ipynb|r|do|ado)$/i.test(file.name || "") && typeof Code !== "undefined" && Code.openFile && file.text) {
+  if (!opt.table && !opt.sheet && !T && /\.(py|ipynb|r|do|ado|sps)$/i.test(file.name || "") && file.text) window.__pendingScript = file;   // kept: it loads into the console when the data is opened
+  if (!opt.table && !opt.sheet && T && T.cols && /\.(py|ipynb|r|do|ado|sps)$/i.test(file.name || "") && typeof Code !== "undefined" && Code.openFile && file.text) {
     const tabBtn = document.querySelector('#ptabs button[data-t="pane-code"]');
     if (tabBtn) { if (chat && chat.view) chat.view("explore"); tabBtn.click(); try { await Code.openFile(file); } finally { status(""); } return; }
   }
@@ -141,12 +142,29 @@ async function open(file, opt = {}) {
     T = { name: raw.name || file.name || "pasted table", format: raw.format || "", bytes: file.size || 0, n: raw.rows.length, cols: colsOut, notes: raw.notes || [], sheets: raw.sheets, sheet: raw.sheet, file, ms: performance.now() - t0, edited: !!opt.edited };
     const seen = new Set(); let dup = 0; if (T.n <= 300000) { for (let i = 0; i < T.n; i++) { let k = ""; for (const c of T.cols) k += shown(c, i) + "\u0001"; if (seen.has(k)) dup++; else seen.add(k); } T.dup = dup; }
     status(""); render(!!opt.keepChat);
+    if (!opt.keepChat && !opt.table) setTimeout(() => workspaceFor(file), 0);
   } catch (e) {
     if (opt.keepChat) throw e;                                          // a table made inside the chat: the chat reports it
     const ours = e && e.message && /\.$/.test(e.message) && !/^(Unexpected|Cannot read|undefined|null)/.test(e.message);     // the readers end their own messages with a full stop
     if (!ours) console.error(e);
     T = null; $("#work").hidden = true; if (typeof FileChat !== "undefined") FileChat.reset(); status(ours ? e.message : "That file could not be read. If it is a spreadsheet or statistics file, try saving it again from its program, or export it as CSV.", true);
   }
+}
+
+/* A Stata, SPSS or R data file (or a script opened before its data) opens its own console beside the chat: type a command
+   in that language or ask in plain English. On a phone the console is one tap away (Explore), so the chat stays in front. */
+async function workspaceFor(file) {
+  if (typeof Code === "undefined" || !T) return;
+  const pending = window.__pendingScript; window.__pendingScript = null;
+  const name = (pending && pending.name) || (file && file.name) || "";
+  const mode = /\.(dta|do|ado)$/i.test(name) ? "stata" : /\.(sav|zsav|por|sps)$/i.test(name) ? "spss" : /\.(rds|rdata|rda|r)$/i.test(name) ? "r" : /\.(py|ipynb)$/i.test(name) ? "python" : null;
+  if (!mode) return;
+  const tabBtn = document.querySelector('#ptabs button[data-t="pane-code"]'); if (!tabBtn) return;
+  const wide = innerWidth >= 1000;
+  if (wide && !document.documentElement.classList.contains("paired")) document.querySelector("#split-view")?.click();
+  if (wide || pending) { if (!wide && typeof FileChat !== "undefined" && FileChat.view) FileChat.view("explore"); tabBtn.click(); }
+  Code.setMode(mode);
+  if (pending) await Code.openFile(pending);
 }
 
 /* ---------- the picture ---------- */
