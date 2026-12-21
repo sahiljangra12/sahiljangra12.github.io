@@ -5,3 +5,4 @@
 - Links inside portfolio.html keep the app's `#hash` form (`#research`, `#s-grid`); the builder turns them into real page addresses.
 - `docs/assets/lab/lab-bar.js` is the shared Sahil Lab header and footer loaded by every project site.
 - Commits: author `Sahil <sfnu1@jh.edu>`, no AI attribution trailers.
+- Data AI Studio is not in this repo. It lives in `sahiljangra12/data-ai-studio` (app in its `docs/`, served at `/data-ai-studio/`); make Studio changes there, never recreate `docs/data-ai-studio/` here.

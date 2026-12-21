@@ -1,8 +1,0 @@
-las.min.mjs bundles:
-
-- @loaders.gl/las and @loaders.gl/core 4.5.5, MIT License, Copyright (c) vis.gl contributors.
-  https://github.com/visgl/loaders.gl
-- laz-perf 0.0.6, Apache License 2.0, Copyright (c) Hobu, Inc. and contributors.
-  https://github.com/hobuinc/laz-perf
-
-The packages ship no separate licence files; their licences are stated in their package.json files and repositories.

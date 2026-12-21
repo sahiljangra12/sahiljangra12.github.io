@@ -1,2 +1,0 @@
-chr1	src	gene	11	100	.	+	.	gene_id "g1"; gene_name "ALPHA";
-chr1	src	exon	11	50	.	+	.	gene_id "g1"; exon_number "1";
