@@ -128,6 +128,75 @@ DEAD_HTML = ''
 LINKS_TO = {}  # full-screen page id -> the routes whose content links to it
 
 
+NF_LOGO = '/assets/lab/sahil-lab-logo-tight.png'
+
+
+def not_found(records, paths, home_html):
+    """Stand-alone 404: logo, the address that missed, the closest pages, and a way back.
+    Old #hash links that land here still go straight to their page."""
+    import html as H
+    known = [{'p': r['path'], 't': r['title'].split(' · ')[0].split(' | ')[0]} for r in records
+             if not r.get('noindex') and r['path'] != '/']
+    hs = BeautifulSoup(home_html, 'html.parser')
+    sites = sorted({a['href'] for a in hs.select('a.pi-open[href^="https://sahiljangra12.github.io/"]')})
+    for u in sites:
+        a = hs.select_one('a.pi-open[href="%s"]' % u)
+        name = (a.get('aria-label') or '').replace('Open ', '', 1).replace(' (opens in a new tab)', '')
+        known.append({'p': u.replace('https://sahiljangra12.github.io', ''), 't': name or u, 'x': 1})
+    data = json.dumps({'k': known, 'P': paths}, ensure_ascii=False, separators=(',', ':'))
+    return """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page not found · Sahil Lab</title><meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0d12">
+<script>(function(){var d=%s,h=decodeURIComponent(location.hash.slice(1));if(h&&d.P[h]){location.replace(d.P[h]);return}window.__NF=d;var t;try{t=localStorage.getItem('theme')}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<style>
+@font-face{font-family:'Titillium Web';font-weight:400;font-display:swap;src:url(/assets/fonts/titillium-web-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Titillium Web';font-weight:700;font-display:swap;src:url(/assets/fonts/titillium-web-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Titillium Web';font-weight:900;font-display:swap;src:url(/assets/fonts/titillium-web-latin-900-normal.woff2) format('woff2')}
+:root{--bg:#f6f7f9;--ink:#0b0d12;--mute:#525a68;--line:#dfe3ea;--card:#fff;--acc:#e10600;--logo:invert(1)}
+[data-theme=dark]{--bg:#0b0d12;--ink:#f2f4f7;--mute:#a3abb8;--line:#262b35;--card:#12151c;--logo:none}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%%}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.6 'Titillium Web',system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;min-height:100vh;min-height:100dvh;align-items:center;justify-content:center;padding:40px 22px;-webkit-font-smoothing:antialiased}
+main{width:100%%;max-width:620px}
+.logo{display:inline-block;margin:0 0 42px}.logo img{display:block;width:200px;height:auto;filter:var(--logo)}
+.code{font-weight:900;font-size:13px;letter-spacing:.2em;color:var(--acc);text-transform:uppercase;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.code:before{content:"";width:22px;height:3px;background:var(--acc);border-radius:2px;transform:skewX(-20deg)}
+h1{font-weight:900;font-size:clamp(34px,6.4vw,54px);line-height:1.04;letter-spacing:-.01em;margin:0 0 16px;font-style:italic}
+p{margin:0 0 12px;color:var(--mute)}
+code{font:600 .92em ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 7px;word-break:break-all}
+.sug{margin:26px 0 6px;padding:0;list-style:none;display:grid;gap:10px}
+.sug a{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;transition:border-color .2s,transform .2s}
+.sug a small{font-weight:400;color:var(--mute);font-size:13.5px;white-space:nowrap}
+.sug a:hover,.sug a:focus-visible{border-color:var(--acc);transform:translateY(-2px)}
+.sug-h{margin:30px 0 0;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btns a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--card)}
+.btns a.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btns a:hover,.btns a:focus-visible{border-color:var(--acc)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.sug a{transition:none}.sug a:hover{transform:none}}
+</style></head>
+<body><main>
+<a class="logo" href="/" aria-label="Sahil Lab home"><img src="%s" alt="Sahil Lab" width="200" height="48"></a>
+<p class="code">404 · Page not found</p>
+<h1>This page isn't here.</h1>
+<p>Nothing on this site lives at <code id="addr">this address</code>. It may have moved when the site was rebuilt, or the link has a typo.</p>
+<p class="sug-h" id="sug-h" hidden>Were you looking for</p>
+<ul class="sug" id="sug"></ul>
+<nav class="btns" aria-label="Where to go"><a class="pri" href="/">Home</a><a href="/research/">All projects</a><a href="/contact/">Contact</a></nav>
+</main>
+<script>(function(){var d=window.__NF;if(!d)return;var path=decodeURIComponent(location.pathname);document.getElementById('addr').textContent=path;
+function n(x){return x.toLowerCase().replace(/index\\.html$/,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function lev(a,b){var m=a.length,k=b.length,r=[],i,j;for(j=0;j<=k;j++)r[j]=j;for(i=1;i<=m;i++){var p=r[0];r[0]=i;for(j=1;j<=k;j++){var t=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return r[k]}
+function score(q,c){var a=n(c.p),b=n(c.t),qs=q.split(' ').filter(function(w){return w.length>2}),hit=0;qs.forEach(function(w){if(a.indexOf(w)>-1||b.indexOf(w)>-1)hit++});var last=a.split(' ').slice(-3).join(' ');var d=lev(q,last)/Math.max(q.length,last.length,1);return hit*2+(1-d)*3}
+var q=n(path);if(!q)return;var segs=path.split('/').filter(Boolean);var tail=n(segs.slice(-2).join(' '));
+var r=d.k.map(function(c){return{c:c,s:Math.max(score(q,c),score(tail,c))}}).sort(function(a,b){return b.s-a.s}).filter(function(x,i,a){return x.s>=2.2&&x.s>=a[0].s-0.9}).slice(0,3);
+if(!r.length)return;var ul=document.getElementById('sug');r.forEach(function(x){var li=document.createElement('li'),a=document.createElement('a');a.href=x.c.p;a.textContent=x.c.t;var s=document.createElement('small');s.textContent=x.c.x?'Live site \u2197':'Project page';a.appendChild(s);li.appendChild(a);ul.appendChild(li)});document.getElementById('sug-h').hidden=false})()</script>
+</body></html>
+""" % (data, NF_LOGO)
+
+
 def page_owners(soup, h):
     return {h}
 
@@ -255,12 +324,8 @@ def build(records):
         d = os.path.join(ROOT, path.strip('/'))
         os.makedirs(d, exist_ok=True)
         open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(doc)
-    # unknown addresses: the home page, not indexed; old #links on it still find their page
-    s404 = BeautifulSoup(pages['/'], 'html.parser')
-    for c in s404.find_all('link', rel='canonical'):
-        c.decompose()
-    s404.head.find('script').insert_after(BeautifulSoup('<meta name="robots" content="noindex">', 'html.parser'))
-    open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write('<!doctype html>\n' + str(s404).replace('<!doctype html>', '', 1).lstrip())
+    # unknown addresses: a real "page not found" page that suggests the closest page
+    open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(not_found(records, paths, pages['/']))
     import build_pages as bp
     urls = sorted(pages)
     open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
