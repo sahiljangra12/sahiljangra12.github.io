@@ -46,7 +46,7 @@ DESCRIPTIONS = {
 }
 TITLES = {'top': 'Sahil — Data Science & Research', 'education': 'Education', 'research': 'Research & Projects',
           'sustainability-explorer': 'Global Sustainability Explorer', 'commentary': 'Commentary', 'about': 'About me',
-          'contact': 'Contact', 'collaborate': 'Collaborate on a project', 'videos': 'Videos', 'writing': 'Writing', 'tree-cooling': 'Do New Street Trees Cool Baltimore?'}
+          'contact': 'Contact', 'collaborate': 'Collaborate on a project', 'videos': 'Videos', 'writing': 'Writing', 'tree-cooling': 'Do New Street Trees Cool Baltimore? Working paper'}
 
 
 def clean(node, hash_to_path):
@@ -279,8 +279,10 @@ def main():
         os.makedirs(d, exist_ok=True)
         open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(doc)
     # unknown addresses: show the home page, do not index
+    n_rec = len(RECORDS)  # the 404 template must not become a record for '/'
     open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(
         page('/', 'top', 'Page not found', 'This address does not exist. Here is the home page.', '<p>That page does not exist. <a href="/">Go to the home page</a>.</p>', nav, noindex=True))
+    del RECORDS[n_rec:]
     urls = sorted(out)
     open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
