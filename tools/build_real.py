@@ -193,7 +193,7 @@ function score(q,c){var a=n(c.p),b=n(c.t),qs=q.split(' ').filter(function(w){ret
 var q=n(path);if(!q)return;var segs=path.split('/').filter(Boolean);var tail=n(segs.slice(-2).join(' '));
 var r=d.k.map(function(c){return{c:c,s:Math.max(score(q,c),score(tail,c))}}).sort(function(a,b){return b.s-a.s}).filter(function(x,i,a){return x.s>=2.2&&x.s>=a[0].s-0.9}).slice(0,3);
 if(!r.length)return;var ul=document.getElementById('sug');r.forEach(function(x){var li=document.createElement('li'),a=document.createElement('a');a.href=x.c.p;a.textContent=x.c.t;var s=document.createElement('small');s.textContent=x.c.x?'Live site \u2197':'Project page';a.appendChild(s);li.appendChild(a);ul.appendChild(li)});document.getElementById('sug-h').hidden=false})()</script>
-</body></html>
+<script src="/assets/lab/visits.js" defer></script></body></html>
 """ % (data, NF_LOGO)
 
 
@@ -319,6 +319,8 @@ def build(records):
         anchor = sc
         for el in list(frag.contents):
             anchor.insert_after(el); anchor = el
+        counter = soup.new_tag('script', src='/assets/lab/visits.js', defer='')   # visit counting
+        soup.body.append(counter)
         pages[path] = '<!doctype html>\n' + str(soup).replace('<!DOCTYPE html>', '', 1).lstrip()
     for path, doc in pages.items():
         d = os.path.join(ROOT, path.strip('/'))

@@ -54,6 +54,10 @@ if os.path.exists(routes_path):
 else:
     problems.append('docs/assets/routes.json is missing; run tools/build_pages.py')
 
+for page in ('index.html', 'research/index.html', 'about/index.html', '404.html'):
+    if '/assets/lab/visits.js' not in open(os.path.join(ROOT, page), encoding='utf-8').read():
+        problems.append('%s does not load the visit counter (assets/lab/visits.js)' % page)
+
 for n in notes:
     print('ok   ', n)
 for p in problems:

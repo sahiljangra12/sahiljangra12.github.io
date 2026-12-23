@@ -4,6 +4,7 @@
    The header scrolls away with the page; a site's own fixed header slides up to take its place. */
 (function () {
   if (window.top !== window.self) return;                      // not inside embeds
+  if (!document.querySelector("script[src*='/lab/visits.js']")) { var vc = document.createElement("script"); vc.src = "https://sahiljangra12.github.io/assets/lab/visits.js"; document.head.appendChild(vc); }  // visit counting
   if (document.getElementById("sl-bar")) return;
   var HOME = "https://sahiljangra12.github.io";
   var LOGO = HOME + "/__l5e/assets-v1/df5f9724-793f-4e03-97f3-1cb83b47769d/sahil-lab-logo.png";
