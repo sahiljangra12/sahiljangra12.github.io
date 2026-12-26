@@ -22,7 +22,7 @@ PROJECTS = [  # id in the app, address slug
     ('s-policyaudit', 'policy-audit'), ('s-basket', 'basket-compare'), ('s-claimback', 'claimback'),
     ('s-trees', 'street-trees'), ('s-heat', 'baltimore-heat-atlas'), ('s-climate', 'social-shortfall-climate-overshoot'),
     ('s-thesis', 'planetary-boundaries'), ('s-energy', 'energy-transition'), ('s-sdg', 'sdg-explorer-india'),
-    ('s-bluejay', 'blue-jay-buddy'), ('s-aisearch', 'search-adversarial-agent'), ('s-academic', 'academic-projects'),
+    ('s-greenjays', 'green-jays'), ('s-aisearch', 'search-adversarial-agent'), ('s-academic', 'academic-projects'),
 ]
 # app hash -> address
 PATHS = {'top': '/', 'education': '/education/', 'research': '/research/', 'sustainability-explorer': '/explorer/',
