@@ -6,22 +6,22 @@
   function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
-  var links=home?[].slice.call(home.querySelectorAll('.home-posters > li > a')):[];
+  var links=home?[].slice.call(home.querySelectorAll('.home-posters a')):[];
   var items=links.map(function(a,i){var sm=a.querySelector('small'),t=a.querySelector('.pi-title'),tag=sm?sm.textContent.trim():'';
-    return {key:a.dataset.project||a.getAttribute('href'),href:a.getAttribute('href'),name:(t?t.textContent:a.getAttribute('aria-label')||'').trim(),isNew:/^New\b/i.test(tag),
+    return {href:a.getAttribute('href'),name:(t?t.textContent:a.getAttribute('aria-label')||'').trim(),isNew:/^New\b/i.test(tag),
       tag:tag.replace(/^New\s*·\s*/i,''),c:(a.getAttribute('style')||'').replace(/.*--c:\s*([^;"]+).*/,'$1')||'#1d4ed8'}});
 
   // Fields: every project belongs to one of four areas of work
   var FIELDS={ds:{n:'Data science',c:'var(--ds)'},su:{n:'Sustainability',c:'var(--su)'},he:{n:'Health',c:'var(--he)'},so:{n:'Social',c:'var(--so)'}};
-  var BY={'#s-rootline':'su','#s-elnino':'su','#s-medbio':'he','#s-replicaudit':'ds','#s-email':'so','#s-academic':'ds','#s-studio':'ds','#s-flu':'he','#s-air':'he','#s-claimback':'he','#s-opendata':'ds','#s-asda':'ds','#s-neural':'ds','#s-aisearch':'ds',
+  var BY={'#s-rootline':'su','#s-elnino':'su','#s-medbio':'he','#s-replicaudit':'ds','#s-email':'ds','#s-academic':'ds','#s-studio':'ds','#s-flu':'he','#s-air':'he','#s-claimback':'he','#s-opendata':'ds','#s-asda':'ds','#s-neural':'ds','#s-aisearch':'ds',
     '#s-grid':'su','#s-charm':'su','#s-trees':'su','#s-heat':'su','#s-climate':'su','#sustainability-explorer':'su','#s-thesis':'su','#s-energy':'su','#s-krishi':'su','#s-sdg':'su',
     '#s-billback':'so','#s-policyaudit':'so','#s-basket':'so','#s-greenjays':'su'};
   function fieldOf(href){return FIELDS[BY[href]||'ds']}
-  items.forEach(function(it){it.f=fieldOf(it.key)});
+  items.forEach(function(it){it.f=fieldOf(it.href)});
 
   // Index numbers and field colour on every project card
   [].slice.call(document.querySelectorAll('.poster-index')).forEach(function(ol){
-    [].slice.call(ol.querySelectorAll(':scope>li>a')).forEach(function(a,i){var m=a.querySelector('.pi-meta');a.style.setProperty('--fc',fieldOf(a.dataset.project||a.getAttribute('href')).c);if(m)m.setAttribute('data-no',(i+1<10?'0':'')+(i+1))})});
+    [].slice.call(ol.querySelectorAll(':scope>li>a')).forEach(function(a,i){var m=a.querySelector('.pi-meta');a.style.setProperty('--fc',fieldOf(a.getAttribute('href')).c);if(m)m.setAttribute('data-no',(i+1<10?'0':'')+(i+1))})});
 
   // 1. Data streams on the logo intro (logo itself untouched)
   var intro=document.querySelector('.logo-intro'),cols=['var(--ds)','var(--su)','var(--he)','var(--so)'];
@@ -47,18 +47,24 @@
     top.insertBefore(tr,top.firstChild)})();
 
   // 3. Research index: the newest projects with their field
-  var tw=el('aside');tw.id='f1-tower';tw.setAttribute('aria-label','Selected studies');
-  var rows=items.slice(0,6).map(function(it,i){
+  var tw=el('aside');tw.id='f1-tower';tw.setAttribute('aria-label','Latest projects');
+  var rows=items.slice(0,10).map(function(it,i){
     return '<li><a href="'+esc(it.href)+'" style="--fc:'+it.f.c+';transition-delay:'+(0.05*i).toFixed(2)+'s"><span class="p">'+(i+1<10?'0':'')+(i+1)+'</span><span class="bar"></span><span class="n">'+esc(it.name)+'</span><span class="t">'+esc(it.f.n)+'</span></a></li>'}).join('');
   var legend=Object.keys(FIELDS).map(function(k){return '<span style="--fc:'+FIELDS[k].c+'"><i></i>'+FIELDS[k].n+'</span>'}).join('');
-  tw.innerHTML='<header>Research index<span>Selected studies</span></header><div class="legend">'+legend+'</div><div class="sub"><span>No.</span><span>Project</span><span>Field</span></div><ol>'+rows+'</ol><footer><span>'+items.length+' projects</span><a href="#research">See all →</a></footer>';
+  tw.innerHTML='<header>Research index<span>Newest first</span></header><div class="legend">'+legend+'</div><div class="sub"><span>No.</span><span>Project</span><span>Field</span></div><ol>'+rows+'</ol><footer><span>'+items.length+' projects</span><a href="#research">See all →</a></footer>';
   top.appendChild(tw);
+
+  // 4. Ticker of every project, dotted by field
+  var tk=el('div');tk.id='f1-ticker';tk.setAttribute('aria-label','All projects');
+  var run=items.map(function(it){return '<a href="'+esc(it.href)+'" style="--fc:'+it.f.c+'">'+esc(it.name)+'<small>'+esc(it.tag)+'</small></a>'}).join('');
+  tk.innerHTML='<b>Now working on</b><div class="run">'+run+'<span aria-hidden="true" style="display:contents">'+run.replace(/<a /g,'<a tabindex="-1" ')+'</span></div>';
+  top.parentNode.insertBefore(tk,top.nextSibling);
 
   // 5. Stats panel under the intro
   var copy=home.querySelector('.home-copy');
   if(copy){var live=items.filter(function(it){return /live/i.test(it.tag)}).length;
     var sp=el('div');sp.id='f1-stats';
-    sp.innerHTML='<div><b>'+items.length+'</b><small>Projects</small></div>'+(live?'<div><b>'+live+'</b><small>Live projects</small></div>':'')+'<div><b>4</b><small>Fields</small></div><div><b>2026–28</b><small>JHU MSE</small></div>';
+    sp.innerHTML='<div><b>'+items.length+'</b><small>Projects</small></div>'+(live?'<div><b>'+live+'</b><small>Live tools</small></div>':'')+'<div><b>4</b><small>Fields</small></div><div><b>2026–28</b><small>JHU MSE</small></div>';
     var act=copy.querySelector('.hero-actions');copy.insertBefore(sp,act||null)}
 
   // 8. Statistics formulas rising through the hero and the logo intro, plus a live formula readout
@@ -66,17 +72,14 @@
     var holder=el('div');holder.innerHTML=FM.defs;document.body.appendChild(holder.firstChild);
     var items=FM.items,phone=matchMedia('(max-width:600px)').matches;
     // readout: one formula at a time slides up into place
-    if(body){var ro=el('a');ro.id='f1-readout';
+    if(body){var ro=el('div');ro.id='f1-readout';ro.setAttribute('aria-hidden','true');
       ro.innerHTML='<span class="k">Toolkit</span><span class="win"></span>';
       var sub=body.querySelector('.cine-sub');body.insertBefore(ro,sub?sub.nextSibling:null);
       var win=ro.querySelector('.win'),ri=0;
       function next(){var f=items[ri%items.length],c=el('span','fx','<span class="eq">'+f.s+'</span><small>'+esc(f.l)+'</small>');
-        var project=/forecast|ensemble/i.test(f.l)?'#s-flu':/causal|difference-in/i.test(f.l)?'#s-trees':'#s-email';
-        var example=links.find(function(a){return (a.dataset.project||a.getAttribute('href'))===project});
-        if(example){ro.href=example.href;ro.title='Related study: '+example.querySelector('.pi-title').textContent;ro.setAttribute('aria-label',f.l+' · '+ro.title)}
         var old=win.querySelector('.fx.in');win.appendChild(c);void c.offsetWidth;c.style.setProperty('--fc',cols[ri++%4]);c.classList.add('in');
         if(old){old.classList.remove('in');old.classList.add('out');setTimeout(function(){old.remove()},700)}}
-      next();if(!reduce)setInterval(function(){if(!document.hidden&&!ro.matches(':hover,:focus'))next()},3200)}
+      next();if(!reduce)setInterval(function(){if(!document.hidden)next()},3200)}
     if(reduce)return;
     // rising field
     // A formula only rises where it will not cross text, the logo or the index: free horizontal gaps are measured each time

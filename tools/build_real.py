@@ -112,9 +112,6 @@ def rewrite_links(soup, route, paths, ids_here):
         if not href.startswith('#') or len(href) < 2:
             continue
         h = href[1:]
-        if h.startswith('s-') or h == 'sustainability-explorer':
-            if a.find(class_='pi-title'):
-                a['data-project'] = href
         if h == route:
             continue
         if h in paths:
