@@ -2,7 +2,7 @@
 (function(){
   var R=document.documentElement; if(!R.classList.contains('look-cine')) return;
   var home=document.getElementById('home-intro'), top=document.getElementById('top'); if(!home||!top) return;
-  var links=[].slice.call(home.querySelectorAll('.home-posters a')); if(!links.length) return;
+  var links=[].slice.call(home.querySelectorAll('.home-posters > li > a')); if(!links.length) return;
   var items=links.map(function(a){var img=a.querySelector('img'),sm=a.querySelector('small'),t=a.querySelector('.pi-title');
     return {href:a.getAttribute('href'),thumb:img?img.getAttribute('src'):'',name:(t?t.textContent:a.getAttribute('aria-label')||'').trim(),tag:sm?sm.textContent.trim().replace(/^New\s*·\s*/,''):'',c:(a.getAttribute('style')||'').replace(/.*--c:\s*([^;"]+).*/,'$1')||'#7aa2ff'}});
   function full(t){return t.replace('/thumbs/','/').replace('-thumb','')}

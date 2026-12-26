@@ -39,12 +39,12 @@ DESCRIPTIONS = {
     'commentary': "Commentary by Sahil on prediction, lived experience and whose goals a model serves.",
     'about': "About Sahil: research assistant at Johns Hopkins University, research intern at Good Business Lab, fieldwork in Maharashtra and Varanasi, skills and projects.",
     'contact': "Contact Sahil: email, LinkedIn, GitHub and Instagram. Baltimore, Maryland.",
-    'videos': "Videos: a 90-second explainer with voiceover for every Sahil Lab project, covering the question, data, method and results.",
+    'videos': "Videos: 90-second explainers for selected projects, covering the question, data, method and results.",
     'collaborate': "Collaborate with Sahil Lab: research projects and open tools on climate, cities, health and development that are open to collaborators.",
     'writing': "Papers, reports and commentary by Sahil in one place.",
     'tree-cooling': "Do new street trees cool Baltimore? A working paper with within-neighborhood evidence from Baltimore's street-tree program, 2006-2025.",
 }
-TITLES = {'top': 'Sahil — Data Science & Research', 'education': 'Education', 'research': 'Research & Projects',
+TITLES = {'top': 'Sahil — Data Scientist & Applied Researcher', 'education': 'Education', 'research': 'Research & Projects',
           'sustainability-explorer': 'Global Sustainability Explorer', 'commentary': 'Commentary', 'about': 'About me',
           'contact': 'Contact', 'collaborate': 'Collaborate on a project', 'videos': 'Videos', 'writing': 'Writing', 'tree-cooling': 'Do New Street Trees Cool Baltimore? Working paper'}
 
