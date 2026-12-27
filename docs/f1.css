@@ -411,3 +411,6 @@ html.look-f1[data-theme] body #collaborate .section-head p{margin-top:20px!impor
 html.look-f1 #f1-tower li.sep{padding:9px 14px 5px;font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--f1-line);background:transparent}
 html.look-f1 #f1-tower li.sep:not(:first-child){border-top:1px solid var(--f1-line);margin-top:-1px}
 html.look-f1 #f1-tower li.flag .p{color:var(--ink)!important;font-weight:900}
+/* ticker label: the slanted end sits behind the text, so the last letter is never covered */
+html.look-f1 #f1-ticker b::after{z-index:-1}
+html.look-f1 #f1-ticker b{isolation:isolate;padding-right:22px}
