@@ -6,3 +6,7 @@
 - `docs/assets/lab/lab-bar.js` is the shared Sahil Lab header and footer loaded by every project site.
 - Commits: author `Sahil <sfnu1@jh.edu>`, no AI attribution trailers.
 - Data AI Studio is not in this repo. It lives in `sahiljangra12/data-ai-studio` (app in its `docs/`, served at `/data-ai-studio/`); make Studio changes there, never recreate `docs/data-ai-studio/` here.
+
+## GitHub Pages domain
+
+Keep `docs/CNAME` tracked at this exact path with only `sahillab.com` (no scheme, slash, whitespace or final newline). Preserve it during rebuilds, cleanup and deployments. Keep `.github/workflows/protect-cname.yml` intact. Before committing or pushing, verify the staged file with `test "$(git rev-parse :docs/CNAME)" = "$(printf %s sahillab.com | git hash-object --stdin)"`. If it differs, resolve the discrepancy before publishing. For an explicitly requested domain migration, update the workflow, both instruction files and the domain together.

@@ -1,0 +1,77 @@
+name: Protect Pages domain
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 8 * * *'
+
+permissions: {}
+env:
+  DOMAIN_FILE: docs/CNAME
+  DOMAIN: sahillab.com
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      repair: ${{ steps.verify.outputs.repair }}
+    steps:
+      - id: verify
+        name: Check the published CNAME
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref=main
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then ref="$GITHUB_SHA"; fi
+          expected=$(printf %s "$DOMAIN" | git hash-object --stdin)
+          url="repos/$GITHUB_REPOSITORY/contents/$DOMAIN_FILE?ref=$ref"
+          if ! actual=$(gh api "$url" --jq '.sha' 2>err); then
+            grep -q 'HTTP 404' err || { cat err; exit 1; }
+            actual=missing
+          fi
+          if [[ "$actual" == "$expected" ]]; then
+            echo "$DOMAIN_FILE matches $DOMAIN"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            echo "::error file=$DOMAIN_FILE::Restore $DOMAIN_FILE from main before merging. Expected $DOMAIN."
+            exit 1
+          else
+            echo "repair=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  restore:
+    needs: check
+    if: needs.check.outputs.repair == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: restore-pages-domain
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - name: Restore only CNAME and request a Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base="repos/$GITHUB_REPOSITORY"
+          url="$base/contents/$DOMAIN_FILE"
+          expected=$(printf %s "$DOMAIN" | git hash-object --stdin)
+          args=()
+          if sha=$(gh api "$url?ref=main" --jq '.sha' 2>err); then
+            [[ "$sha" != "$expected" ]] || exit 0
+            args=(-f "sha=$sha")
+          else
+            grep -q 'HTTP 404' err || { cat err; exit 1; }
+          fi
+          gh api -X PUT "$url" -f branch=main -f "message=Restore $DOMAIN_FILE for $DOMAIN" \
+            -f "content=$(printf %s "$DOMAIN" | base64 -w0)" "${args[@]}" --silent
+          test "$(gh api "$url?ref=main" --jq '.sha')" = "$expected"
+          gh api -X POST "$base/pages/builds" --silent
+          echo "::warning::$DOMAIN_FILE restored. Check Pages domain and HTTPS settings for $DOMAIN."
