@@ -936,7 +936,7 @@ html[data-theme] #research .clean-project-preview{grid-column:2;grid-row:1;margi
 html[data-theme] #research .research-preview:has(.clean-project-preview)>.rp-findings{grid-column:1/-1}
 html[data-theme] #research .study-tag{border-top:1px solid var(--editorial-rule)!important;padding-top:20px!important}
 @media(max-width:760px){html[data-theme] #research .research-preview:has(.clean-project-preview){display:flex!important;flex-direction:column!important;padding-bottom:28px!important;gap:28px}html[data-theme] #research .clean-project-preview{order:1;width:100%}}
-</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap"><link rel="stylesheet" href="/portfolio-hud.css?v=89675e93"><link rel="stylesheet" href="/cine-home.css?v=2"><link rel="stylesheet" href="/f1.css?v=7"><style id="intro-film-css">
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap"><link rel="stylesheet" href="/portfolio-hud.css?v=89675e93"><link rel="stylesheet" href="/cine-home.css?v=2"><link rel="stylesheet" href="/f1.css?v=7c"><style id="intro-film-css">
 html.has-film[data-theme] body .logo-intro{height:100svh!important;max-height:none!important;min-height:520px!important;background:#020203!important;overflow:hidden!important;position:relative!important}
 html.has-film[data-view="home"][data-theme].intro-on body #nav{background:transparent!important;box-shadow:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.has-film[data-view="home"][data-theme].intro-on body #nav .nav-links{opacity:1!important;pointer-events:auto!important}
@@ -1085,6 +1085,35 @@ html[data-theme] body #research :is(#s-datawise,#s-nasa,#s-labai) span{font-size
 #research #s-datawise{--lk:url("/assets/logos/datawise-lockup.webp")}
 #research #s-nasa{--lk:url("/assets/logos/nasa-atlas-lockup.webp")}
 #research #s-labai{--lk:url("/assets/logos/sahil-lab-data-ai-lockup.webp")}
+</style><style id="flagship-feature-css">
+/* Flagship work: one lead card, three beneath it */
+html[data-theme] body .flagships{margin:10px 0 48px}
+html[data-theme] body .flagships .poster-group.flag-head{margin:0 0 8px!important}
+html[data-theme] body .flagships .flag-sub{margin:0 0 22px!important;max-width:64ch}
+html[data-theme] body .flag-grid{gap:20px}
+html[data-theme] body .flag-grid>li:first-child .fl-art{min-height:300px}
+html[data-theme] body .flag-grid>li:first-child .fl-body{padding:26px 30px 26px;gap:12px}
+html[data-theme] body .flag-grid>li:first-child .fl-body small{font-size:11.5px}
+html[data-theme] body .flag-grid>li:first-child .fl-body b{font-size:clamp(24px,2.4vw,32px);line-height:1.12}
+html[data-theme] body .flag-grid>li:first-child .fl-body>span{font-size:16px;line-height:1.55}
+html[data-theme] body .flag-grid>li:first-child .pi-go{right:30px;bottom:27px}
+html[data-theme] body .flag-grid>li:first-child .fl-body::before{content:"Lead project";align-self:flex-start;font:700 10.5px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;padding:6px 9px;border-radius:6px;color:var(--c);background:color-mix(in oklab,var(--c) 13%,transparent);border:1px solid color-mix(in oklab,var(--c) 40%,transparent)}
+@media(min-width:1101px){
+ html[data-theme] body .flag-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-theme] body .flag-grid>li:first-child{grid-column:1/-1}
+ html[data-theme] body .flag-grid>li:first-child>a{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+ html[data-theme] body .flag-grid>li:first-child .fl-art{min-height:360px}
+ html[data-theme] body .flag-grid>li:not(:first-child)>a{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ html[data-theme] body .flag-grid>li:not(:first-child) .fl-art{aspect-ratio:16/9;min-height:0}
+ html[data-theme] body .flag-grid>li:not(:first-child) .fl-art img{object-position:center}
+ html[data-theme] body .flag-grid>li:not(:first-child) .fl-body{border-left:0;border-top:3px solid var(--c)}
+}
+@media(max-width:1100px){html[data-theme] body .flag-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+ html[data-theme] body .flag-grid>li:first-child .fl-art{min-height:0}
+ html[data-theme] body .flag-grid>li:first-child .fl-body{padding:20px 18px 18px}
+ html[data-theme] body .flag-grid>li:first-child .pi-go{right:18px;bottom:19px}
+}
 </style></head><body><div class="hud-grain" aria-hidden="true"></div><div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b></div><a class="skip-link" href="#main-content">Skip to content</a><nav id="nav" aria-label="Main navigation"><div class="wrap nav-in"><a class="brand" href="#top" aria-label="Sahil, back to top"><span class="brand-logo silver-logo" aria-hidden="true"></span></a><ul id="navlinks" class="nav-links"><li><a href="#top">Home</a></li><li><a href="#writing">Writing</a></li><li><a href="#education">Education</a></li><li><a href="#research">Research</a></li><li><a href="#sustainability-explorer">Explorer</a></li><li><a href="#commentary">Commentary</a></li><li><a href="#about">About me</a></li><li><a href="#videos">Videos</a></li><li><a href="#contact">Contact</a></li><li><a href="#resume">Résumé <span aria-hidden="true">↗</span></a></li><li class="nav-apply-li"><a class="nav-apply" href="#collaborate"><span class="cfab-dot" aria-hidden="true"></span>Collaborate</a></li></ul><div class="nav-tools"><a class="nav-apply nav-apply-m" href="#collaborate" aria-label="Collaborate on a project"><span class="cfab-dot" aria-hidden="true"></span>Collaborate</a><button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Light / dark"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg></button><button class="icon-button burger" id="burger" aria-controls="navlinks" aria-label="Open menu" aria-expanded="false"><span aria-hidden="true">☰</span></button></div></div></nav><a class="back-top" href="#top" aria-label="Back to top" title="Back to top" hidden><span aria-hidden="true">↑</span></a>
 <section class="logo-intro" aria-label="Sahil Lab"><div class="intro-film" aria-hidden="true"><div class="if-stage"><div class="if-inner"><video class="if-video" muted playsinline webkit-playsinline preload="none" disablepictureinpicture disableremoteplayback></video><i class="if-shine"><b></b></i><i class="if-star"></i></div><i class="if-edge"></i></div><canvas class="if-dust"></canvas><i class="if-grain"></i><i class="if-shade"></i></div><div class="open-field" aria-hidden="true"><span class="of-grid"></span><span class="of-glow"></span></div><canvas class="intro-canvas" aria-hidden="true"></canvas><span class="intro-cue" aria-hidden="true">Scroll ↓</span><button class="if-sound" type="button" hidden aria-label="Play the Sahil Lab intro with sound"><span class="if-ic" aria-hidden="true"></span><span class="if-t">Sound on</span></button></section><script id="intro-film-js">(function(){var R=document.documentElement,band=document.querySelector('.logo-intro');if(!band)return;var v=band.querySelector('.if-video'),btn=band.querySelector('.if-sound'),t=btn.querySelector('.if-t'),cv=band.querySelector('.if-dust');
 R.classList.add('has-film');function lift(){band.style.marginTop='0px';var y=band.getBoundingClientRect().top+scrollY;band.style.marginTop=(y>0?-y:0)+'px'}lift();addEventListener('resize',lift);addEventListener('load',lift);
@@ -1772,10 +1801,10 @@ if(!reduce&&matchMedia('(hover:hover) and (pointer:fine)').matches){
  document.addEventListener('pointermove',function(e){var c=e.target.closest&&e.target.closest(TILT);if(!c||c.classList.contains('rv'))return;var r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.transform='perspective(900px) rotateX('+(-py*3.2).toFixed(2)+'deg) rotateY('+(px*3.2).toFixed(2)+'deg) translateY(-4px)'},{passive:true});
  document.addEventListener('pointerout',function(e){var c=e.target.closest&&e.target.closest(TILT);if(c&&!c.contains(e.relatedTarget))c.style.transform=''});
 }
-})();</script><script src="/cine-home.js?v=3" defer></script><script src="/f1-formulas.js?v=1" defer></script><script src="/f1.js?v=12" defer></script><script src="/poster-live.js?v=flu20261201" defer></script><script>/* the social icons also close each full-page view */(function(){var f=document.querySelector("footer.wrap .foot-social");if(!f)return;document.querySelectorAll(".page").forEach(function(p){if(p.id==="letter")return;p.appendChild(f.cloneNode(true))})})();</script>
+})();</script><script src="/cine-home.js?v=3" defer></script><script src="/f1-formulas.js?v=1" defer></script><script src="/f1.js?v=14" defer></script><script src="/poster-live.js?v=flu20261201" defer></script><script>/* the social icons also close each full-page view */(function(){var f=document.querySelector("footer.wrap .foot-social");if(!f)return;document.querySelectorAll(".page").forEach(function(p){if(p.id==="letter")return;p.appendChild(f.cloneNode(true))})})();</script>
 <script defer src="https://sahillab.com/ask/ask.js" data-site="Sahil Lab" data-frame="1" data-mark="da"></script>
 <script id="kind-js">document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.kind-filter button');if(!b)return;var f=b.parentNode,box=f.parentNode,k=b.getAttribute('data-k');
 [].forEach.call(f.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
 [].forEach.call(box.querySelectorAll('[data-kind]'),function(el){var show=k==='all'||el.getAttribute('data-kind')===k;el.hidden=!show;if(show&&el.tagName==='OL'){el.classList.remove('kind-in');void el.offsetWidth;el.classList.add('kind-in')}});
 var r=f.getBoundingClientRect();if(r.top<0)f.scrollIntoView({block:'start',behavior:'smooth'})});</script></body></html>
-<link rel="stylesheet" href="/portfolio-hud.css?v=89675e93"><link rel="stylesheet" href="/cine-home.css?v=2"><link rel="stylesheet" href="/f1.css?v=7">
+<link rel="stylesheet" href="/portfolio-hud.css?v=89675e93"><link rel="stylesheet" href="/cine-home.css?v=2"><link rel="stylesheet" href="/f1.css?v=7c">

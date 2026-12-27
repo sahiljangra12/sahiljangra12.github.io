@@ -173,7 +173,7 @@ html.look-f1[data-theme] body .sl{border-radius:2px!important}
 /* ---------- Phones ---------- */
 @media(max-width:900px){
   html.look-f1[data-view="home"] #top{grid-template-columns:1fr;gap:30px;padding-top:56px!important}
-  html.look-f1 #f1-tower li:nth-child(n+7){display:none}
+  html.look-f1 #f1-tower li:nth-child(n+10){display:none}
   html.look-f1 #f1-streaks i:nth-child(n+6){display:none}
   html.look-f1 #f1-stats{width:auto}
   html.look-f1 #f1-stats div{padding:9px 14px}
@@ -406,3 +406,8 @@ html.look-f1[data-theme] body #collaborate .section-head .eyebrow{color:rgba(255
 html.look-f1[data-theme] body #collaborate .section-head{background:#05070b url(/assets/collaborate/hero.webp) center 60%/cover no-repeat!important;padding:clamp(70px,11vw,150px) 24px clamp(48px,7vw,90px)!important}
 html.look-f1[data-theme] body #collaborate .section-head p{max-width:56ch;color:rgba(255,255,255,.9)!important;-webkit-text-fill-color:rgba(255,255,255,.9)!important}
 html.look-f1[data-theme] body #collaborate .section-head p{margin-top:20px!important}
+
+/* research index: labelled groups (flagships first, then newest) */
+html.look-f1 #f1-tower li.sep{padding:9px 14px 5px;font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--f1-line);background:transparent}
+html.look-f1 #f1-tower li.sep:not(:first-child){border-top:1px solid var(--f1-line);margin-top:-1px}
+html.look-f1 #f1-tower li.flag .p{color:var(--ink)!important;font-weight:900}

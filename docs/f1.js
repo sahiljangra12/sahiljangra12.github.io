@@ -48,8 +48,15 @@
 
   // 3. Research index: the newest projects with their field
   var tw=el('aside');tw.id='f1-tower';tw.setAttribute('aria-label','Selected projects');
-  var rows=items.slice(0,10).map(function(it,i){
-    return '<li><a href="'+esc(it.href)+'" style="--fc:'+it.f.c+';transition-delay:'+(0.05*i).toFixed(2)+'s"><span class="p">'+(i+1<10?'0':'')+(i+1)+'</span><span class="bar"></span><span class="n">'+esc(it.name)+'</span><span class="t">'+esc(it.f.n)+'</span></a></li>'}).join('');
+  // flagships first (in the order of the Flagship work cards), then the newest, then the rest
+  var flagKeys=[].slice.call(document.querySelectorAll('.flag-grid > li > a')).map(function(a){return a.dataset.project||a.getAttribute('href')});
+  var flagItems=flagKeys.map(function(k){return items.filter(function(it){return it.key===k||it.href===k})[0]}).filter(Boolean);
+  var others=items.filter(function(it){return flagItems.indexOf(it)<0});
+  others=others.filter(function(it){return it.isNew}).concat(others.filter(function(it){return !it.isNew}));
+  var nNew=others.filter(function(it){return it.isNew}).length;var pick=flagItems.concat(nNew&&flagItems.length?others.slice(0,nNew):others).slice(0,10);
+  var rows=pick.map(function(it,i){
+    var sep=(i===0&&flagItems.length)?'<li class="sep">Flagship work</li>':(i===flagItems.length&&flagItems.length)?'<li class="sep">'+(nNew?'Newest':'More work')+'</li>':'';
+    return sep+'<li'+(i<flagItems.length?' class="flag"':'')+'><a href="'+esc(it.href)+'" style="--fc:'+it.f.c+';transition-delay:'+(0.05*i).toFixed(2)+'s"><span class="p">'+(i+1<10?'0':'')+(i+1)+'</span><span class="bar"></span><span class="n">'+esc(it.name)+'</span><span class="t">'+esc(it.f.n)+'</span></a></li>'}).join('');
   var legend=Object.keys(FIELDS).map(function(k){return '<span style="--fc:'+FIELDS[k].c+'"><i></i>'+FIELDS[k].n+'</span>'}).join('');
   tw.innerHTML='<header>Research index<span>Selected work</span></header><div class="legend">'+legend+'</div><div class="sub"><span>No.</span><span>Project</span><span>Field</span></div><ol>'+rows+'</ol><footer><span>'+items.length+' projects</span><a href="#research">See all →</a></footer>';
   top.appendChild(tw);
