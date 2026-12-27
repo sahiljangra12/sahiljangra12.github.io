@@ -12,7 +12,7 @@ import html, json, os, re, sys
 from bs4 import BeautifulSoup, NavigableString
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs')
-SITE = 'https://sahiljangra12.github.io'
+SITE = 'https://sahillab.com'
 OG_IMAGE = SITE + '/assets/social/sahil-preview-4.png'
 NAME = 'Sahil'
 
@@ -22,7 +22,7 @@ PROJECTS = [  # id in the app, address slug
     ('s-policyaudit', 'policy-audit'), ('s-basket', 'basket-compare'), ('s-claimback', 'claimback'),
     ('s-trees', 'street-trees'), ('s-heat', 'baltimore-heat-atlas'), ('s-climate', 'social-shortfall-climate-overshoot'),
     ('s-thesis', 'planetary-boundaries'), ('s-energy', 'energy-transition'), ('s-sdg', 'sdg-explorer-india'),
-    ('s-greenjays', 'green-jays'), ('s-aisearch', 'search-adversarial-agent'), ('s-academic', 'academic-projects'),
+    ('s-greenjays', 'green-jays'), ('s-datawise', 'datawise'), ('s-nasa', 'nasa-open-data-atlas'), ('s-labai', 'sahil-lab-data-ai'), ('s-aisearch', 'search-adversarial-agent'), ('s-academic', 'academic-projects'),
 ]
 # app hash -> address
 PATHS = {'top': '/', 'education': '/education/', 'research': '/research/', 'sustainability-explorer': '/explorer/',

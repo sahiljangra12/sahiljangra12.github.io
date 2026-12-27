@@ -141,11 +141,11 @@ def not_found(records, paths, home_html):
     known = [{'p': r['path'], 't': r['title'].split(' · ')[0].split(' | ')[0]} for r in records
              if not r.get('noindex') and r['path'] != '/']
     hs = BeautifulSoup(home_html, 'html.parser')
-    sites = sorted({a['href'] for a in hs.select('a.pi-open[href^="https://sahiljangra12.github.io/"]')})
+    sites = sorted({a['href'] for a in hs.select('a.pi-open[href^="https://sahillab.com/"]')})
     for u in sites:
         a = hs.select_one('a.pi-open[href="%s"]' % u)
         name = (a.get('aria-label') or '').replace('Open ', '', 1).replace(' (opens in a new tab)', '')
-        known.append({'p': u.replace('https://sahiljangra12.github.io', ''), 't': name or u, 'x': 1})
+        known.append({'p': u.replace('https://sahillab.com', ''), 't': name or u, 'x': 1})
     data = json.dumps({'k': known, 'P': paths}, ensure_ascii=False, separators=(',', ':'))
     return """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
