@@ -1,5 +1,5 @@
-/* Sahil Lab — "Mission" design (preview). Builds the space hero, the mission briefing and small touches.
-   Runs only when html.nx is set by the preview gate in the page head. */
+/* Sahil Lab — "Mission" design: the mission briefing, project index and small touches.
+   Runs when html.nx is set by the gate in the page head. */
 (function () {
   var R = document.documentElement;
   if (!R.classList.contains('nx')) return;
@@ -7,16 +7,13 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // remember the theme chosen while previewing
+  // remember the chosen theme
   new MutationObserver(function () { try { localStorage.setItem('nx-theme', R.dataset.theme); } catch (e) {} })
     .observe(R, { attributes: true, attributeFilter: ['data-theme'] });
 
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
-  // new project posters (preview only)
-  function posters(root) { [].forEach.call((root || document).querySelectorAll('img[src*="/assets/posters/"]'), function (im) { im.src = im.getAttribute('src').replace('/assets/posters/', '/nx/posters/'); }); }
   ready(function () {
-    posters();
     var nav = document.getElementById('nav');
     function navH() { var h = nav ? nav.getBoundingClientRect().height : 64; R.style.setProperty('--nav-h', Math.round(h) + 'px'); return h; }
     navH(); addEventListener('resize', navH);
@@ -98,9 +95,5 @@
       });
     }
 
-    /* ---------- preview badge ---------- */
-    var bd = el('div', 'nx-badge', '<i aria-hidden="true"></i><span>Preview · new design</span><a href="?preview=off">Exit</a>');
-    document.body.appendChild(bd);
-    bd.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); try { sessionStorage.removeItem('nx'); } catch (x) {} location.href = location.pathname; });
   });
 })();
