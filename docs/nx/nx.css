@@ -320,3 +320,4 @@ html.nx .nx-url{flex-basis:100%;text-align:center;font-family:var(--nx-mono);fon
 @media (max-width:560px){html.nx[data-theme] body .nx-flist .poster-index{grid-template-columns:1fr!important;gap:14px!important}html.nx[data-theme] body .nx-flist .poster-index .pi-title{font-size:17px!important}}
 @media (min-width:601px){html.nx .nx-stage{max-width:min(1100px,calc((100vh - 540px) * 1.7778));max-width:min(1100px,calc((100svh - 540px) * 1.7778));min-width:min(100%,560px)}}
 html.nx.nx.nx body:not(#nxa):not(#nxb):not(#nxc) .nx-gone,html.nx.nx.nx body:not(#nxa):not(#nxb):not(#nxc) .nx-gone.nx-gone{display:none!important}
+@media (min-width:601px) and (max-height:820px){html.nx .nx-stage{min-width:min(100%,420px);margin-top:10px}html.nx .nx-visit{margin-top:14px}html.nx .nx-stage .project-video figcaption{margin-top:6px}}
