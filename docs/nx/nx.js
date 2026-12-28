@@ -13,52 +13,21 @@
 
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
+  // new project posters (preview only)
+  function posters(root) { [].forEach.call((root || document).querySelectorAll('img[src*="/assets/posters/"]'), function (im) { im.src = im.getAttribute('src').replace('/assets/posters/', '/nx/posters/'); }); }
   ready(function () {
+    posters();
     var nav = document.getElementById('nav');
     function navH() { var h = nav ? nav.getBoundingClientRect().height : 64; R.style.setProperty('--nav-h', Math.round(h) + 'px'); return h; }
     navH(); addEventListener('resize', navH);
     var home = (R.dataset.view || 'home') === 'home' && document.getElementById('home-intro');
 
-    /* ---------- hero ---------- */
+    /* ---------- original logo film stays; the top bar reads light-on-dark over it ---------- */
     if (home) {
       var intro = document.querySelector('.logo-intro'), top = document.getElementById('top');
-      var hero = el('section', '', '');
-      hero.id = 'nx-hero'; hero.setAttribute('aria-label', 'Sahil Lab — data, statistics and AI');
-      hero.innerHTML =
-        '<img class="nx-poster" alt="" src="/nx/hero-still.webp" decoding="async">' +
-        '<canvas class="nx-gl" aria-hidden="true"></canvas><canvas class="nx-fx" aria-hidden="true"></canvas>' +
-        '<i class="nx-shade" aria-hidden="true"></i>' +
-        '<p class="nx-tag">Data <span aria-hidden="true">·</span> Statistics <span aria-hidden="true">·</span> AI<small>New evidence, simply explained</small></p>' +
-        '<div class="nx-hud">' +
-          '<span class="nx-tl" aria-hidden="true">Sahil Lab<b>/</b>Research in data, statistics &amp; AI</span>' +
-          '<span class="nx-tr"><i aria-hidden="true"></i><span>UTC <time class="nx-utc">--:--:--</time></span></span>' +
-          '<span class="nx-bl" aria-hidden="true">39.33° N<b>·</b>76.62° W<b>/</b>Baltimore, Maryland</span>' +
-          '<span class="nx-br" aria-hidden="true">Earth · NASA Blue Marble</span>' +
-          '<a class="nx-cue" href="#top">Scroll</a>' +
-        '</div>' +
-        '<button class="nx-skip" type="button">Skip intro</button>';
-      (intro || top).parentNode.insertBefore(hero, intro || top);
-      function lift() { hero.style.marginTop = '0px'; var y = hero.getBoundingClientRect().top + scrollY; hero.style.marginTop = (y > 0 ? -y : 0) + 'px'; }
-      lift(); addEventListener('resize', lift); addEventListener('load', lift);
-      hero.querySelector('.nx-skip').addEventListener('click', function () {
-        try { sessionStorage.setItem('nx-film', '1'); } catch (e) {} location.reload();
-      });
-      hero.querySelector('.nx-cue').addEventListener('click', function (e) {
-        e.preventDefault(); var t = document.getElementById('top'); if (t) scrollTo({ top: t.getBoundingClientRect().top + scrollY - navH() + 1, behavior: reduce ? 'auto' : 'smooth' });
-      });
-      // UTC clock
-      var utc = hero.querySelector('.nx-utc');
-      (function tick() { var d = new Date(); utc.textContent = d.toISOString().slice(11, 19); setTimeout(tick, 1000 - d.getMilliseconds()); })();
-      // the 3D scene
-      var gl = !!(function () { try { var c = document.createElement('canvas'); return c.getContext('webgl2') || c.getContext('webgl'); } catch (e) { return null; } })();
-      if (gl) { var m = document.createElement('script'); m.type = 'module'; m.src = '/nx/nx-hero.js?v=1'; document.body.appendChild(m); }
-      else { hero.classList.add('nx-nogl', 'nx-live', 'nx-done'); }
-      // top bar reads light-on-dark while it sits over the hero
-      if ('IntersectionObserver' in window) {
-        var io = new IntersectionObserver(function (e) { R.classList.toggle('nx-onhero', e[0].isIntersecting); }, { rootMargin: '-' + Math.round(navH()) + 'px 0px 0px 0px', threshold: 0 });
-        io.observe(hero);
+      if (intro && 'IntersectionObserver' in window) {
+        new IntersectionObserver(function (e) { R.classList.toggle('nx-onhero', e[0].isIntersecting); }, { rootMargin: '-' + Math.round(navH()) + 'px 0px 0px 0px', threshold: 0 }).observe(intro);
       }
-
       /* ---------- mission briefing ---------- */
       if (top) {
         var body = top.querySelector('.cine-body'), link = top.querySelector('.cine-link');

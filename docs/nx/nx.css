@@ -3,7 +3,7 @@
    tokens first, then type, then components. Square-ish geometry, hairlines, mono telemetry labels. */
 
 /* ---------- tokens ---------- */
-html.nx{--nx-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--nx-disp:"Archivo","Inter",system-ui,sans-serif;--nx-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;--nx-r:6px;--nx-ease:cubic-bezier(.2,.7,.2,1)}
+html.nx{--nx-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--nx-disp:"Archivo","Inter",system-ui,sans-serif;--nx-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;--nx-r:12px;--nx-ease:cubic-bezier(.2,.7,.2,1)}
 html.nx[data-theme=dark],html.nx[data-theme=dark][data-theme]{color-scheme:dark;--background:#05070b;--surface:#0b0f15;--surface-2:#0f141c;--ink:#eef1f5;--muted:#9099a8;--line:rgba(168,188,220,.13);--line-2:rgba(168,188,220,.28);--accent:#86b6ff;--accent-soft:rgba(134,182,255,.10);--dark:#05070b;--on-dark:#eef1f5;--nx-live:#5fe0a5;--nx-warn:#ffbf5a;--nx-hi:#ffffff;--nx-shadow:0 1px 0 rgba(255,255,255,.04) inset;--education-tint:var(--background);--research-tint:var(--background);--fieldwork-tint:var(--background);--panel-tint:var(--surface)}
 html.nx[data-theme=light],html.nx[data-theme=light][data-theme]{color-scheme:light;--background:#f3f4f6;--surface:#ffffff;--surface-2:#f8f9fa;--ink:#0a0e15;--muted:#535d6c;--line:rgba(10,20,40,.11);--line-2:rgba(10,20,40,.26);--accent:#1b5bd0;--accent-soft:rgba(27,91,208,.07);--dark:#05070b;--on-dark:#eef1f5;--nx-live:#0f9d63;--nx-warn:#b86e00;--nx-hi:#0a0e15;--nx-shadow:0 1px 2px rgba(10,20,40,.04);--education-tint:var(--background);--research-tint:var(--background);--fieldwork-tint:var(--background);--panel-tint:var(--surface)}
 
@@ -43,7 +43,7 @@ html.nx.nx-onhero[data-theme=light] body #nav .brand-logo.silver-logo,html.nx.nx
 html.nx.nx-onhero[data-theme=light] body #nav .brand-logo.silver-logo{background-image:none!important;background-color:#f4f5f7!important}
 
 /* ---------- buttons ---------- */
-html.nx[data-theme] body:not(#nx0) :is(.button,.cine-link,.vd-open,.cp-view,.nx-btn){font-family:var(--nx-font)!important;font-style:normal!important;font-weight:600!important;font-size:12.5px!important;letter-spacing:.1em!important;text-transform:uppercase!important;border-radius:3px!important;border:1px solid var(--line-2)!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;transform:none!important;clip-path:none!important;min-height:44px;padding:0 20px!important;display:inline-flex!important;align-items:center;gap:10px;text-decoration:none!important;transition:background .2s,color .2s,border-color .2s}
+html.nx[data-theme] body:not(#nx0) :is(.button,.cine-link,.vd-open,.cp-view,.nx-btn){font-family:var(--nx-font)!important;font-style:normal!important;font-weight:600!important;font-size:12.5px!important;letter-spacing:.1em!important;text-transform:uppercase!important;border-radius:999px!important;border:1px solid var(--line-2)!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;transform:none!important;clip-path:none!important;min-height:44px;padding:0 22px!important;display:inline-flex!important;align-items:center;gap:10px;text-decoration:none!important;transition:background .2s,color .2s,border-color .2s}
 html.nx[data-theme] body:not(#nx0) :is(.button,.cine-link,.vd-open,.cp-view,.nx-btn)>*{transform:none!important}
 html.nx[data-theme] body:not(#nx0) :is(.button,.cine-link,.vd-open,.cp-view,.nx-btn)::before,html.nx[data-theme] body:not(#nx0) :is(.button,.cine-link,.vd-open,.cp-view,.nx-btn)::after{display:none!important}
 html.nx[data-theme] body:not(#nx0) :is(.button,.vd-open,.cp-view,.nx-btn):hover{border-color:var(--ink)!important;background:color-mix(in oklab,var(--ink) 6%,transparent)!important}
@@ -101,7 +101,6 @@ html.nx[data-theme] body .flag-grid .fl-body em{font-style:normal!important;font
 html.nx[data-theme] body .flag-grid li:first-child .fl-body::before{font-family:var(--nx-mono)!important;font-style:normal!important;letter-spacing:.14em!important;background:transparent!important;color:var(--nx-live)!important;border:1px solid color-mix(in oklab,var(--nx-live) 45%,transparent)!important;border-radius:2px!important}
 
 /* ---------- home: hero (film) ---------- */
-html.nx[data-view=home] .logo-intro,html.nx .float-logo{display:none!important}
 #nx-hero{position:relative;height:100vh;height:100svh;min-height:560px;background:#000;overflow:hidden;color:#eef1f5;isolation:isolate}
 #nx-hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #nx-hero .nx-fx{pointer-events:none}
@@ -230,3 +229,18 @@ html.nx[data-theme] #nav #navlinks{gap:2px!important;column-gap:2px!important}ht
 html.nx[data-view=home] #top::before,html.nx[data-view=home] #top::after,html.nx[data-view=home] #home-intro::before,html.nx[data-view=home] #home-intro::after,html.nx[data-view=home] .home-intro::before,html.nx[data-view=home] main::before{display:none!important;content:none!important}
 html.nx[data-view=home] #top,html.nx[data-view=home] #home-intro,html.nx[data-view=home] main{background-image:none!important;border-top:0!important;box-shadow:none!important}
 #nx-hero .nx-br{display:none!important}#nx-hero .nx-skip{bottom:96px}
+
+/* rounded controls */
+html.nx[data-theme] body #nav .nav-apply{border-radius:999px!important;padding:7px 14px!important}
+html.nx[data-theme] #nav .icon-button{border-radius:50%!important}
+html.nx[data-theme] body .kind-filter{border-radius:999px!important}
+html.nx[data-theme] body .kind-filter button{border-radius:999px!important}
+html.nx[data-theme] body .page-links a{border-radius:999px!important}
+html.nx[data-theme] body .pi-go .pi-open{border-radius:999px!important;padding:5px 11px!important}
+html.nx[data-theme] body .new-badge,html.nx[data-theme] body .flag-grid li:first-child .fl-body::before{border-radius:999px!important;padding:2px 9px!important}
+html.nx[data-theme] body .poster-group .kind-n{border-radius:999px!important}
+html.nx[data-theme] body :is(.back-link,.page-back),html.nx[data-theme] body .study-links a,html.nx[data-theme] body .rp-links a{border-radius:999px!important}
+html.nx[data-theme] body .home-photo{border-radius:14px!important}
+html.nx[data-theme] body:not(#nx0) .home-link{border-radius:999px!important}
+.nx-badge{border-radius:999px!important;padding:8px 14px!important}
+@media (max-width:600px){html.nx[data-theme] body .kind-filter{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%!important}html.nx[data-theme] body .kind-filter::-webkit-scrollbar{display:none}html.nx[data-theme] body .kind-filter button{flex:0 0 auto!important;white-space:nowrap!important}}
