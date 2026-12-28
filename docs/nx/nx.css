@@ -318,5 +318,5 @@ html.nx .nx-visit .nx-btn.primary{min-height:50px!important;padding:0 28px!impor
 html.nx .nx-url{flex-basis:100%;text-align:center;font-family:var(--nx-mono);font-size:11.5px;letter-spacing:.06em;color:var(--muted);word-break:break-all}
 @media (max-width:600px){html.nx .nx-visit .nx-btn{width:100%;justify-content:center}html.nx .nx-stage .project-video video{border-radius:12px}}
 @media (max-width:560px){html.nx[data-theme] body .nx-flist .poster-index{grid-template-columns:1fr!important;gap:14px!important}html.nx[data-theme] body .nx-flist .poster-index .pi-title{font-size:17px!important}}
-@media (min-width:601px){html.nx .nx-stage{max-width:min(1100px,calc((100vh - 500px) * 1.7778));max-width:min(1100px,calc((100svh - 500px) * 1.7778));min-width:min(100%,560px)}}
+@media (min-width:601px){html.nx .nx-stage{max-width:min(1100px,calc((100vh - 540px) * 1.7778));max-width:min(1100px,calc((100svh - 540px) * 1.7778));min-width:min(100%,560px)}}
 html.nx.nx.nx body:not(#nxa):not(#nxb):not(#nxc) .nx-gone,html.nx.nx.nx body:not(#nxa):not(#nxb):not(#nxc) .nx-gone.nx-gone{display:none!important}
