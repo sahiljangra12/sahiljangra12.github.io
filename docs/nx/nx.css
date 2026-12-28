@@ -3,7 +3,7 @@
    tokens first, then type, then components. Square-ish geometry, hairlines, mono telemetry labels. */
 
 /* ---------- tokens ---------- */
-html.nx{--nx-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--nx-disp:"Archivo","Inter",system-ui,sans-serif;--nx-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;--nx-r:12px;--nx-ease:cubic-bezier(.2,.7,.2,1)}
+html.nx{--nx-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;--nx-disp:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;--nx-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Monaco,Consolas,monospace;--nx-r:12px;--nx-ease:cubic-bezier(.2,.7,.2,1)}
 html.nx[data-theme=dark],html.nx[data-theme=dark][data-theme]{color-scheme:dark;--background:#05070b;--surface:#0b0f15;--surface-2:#0f141c;--ink:#eef1f5;--muted:#9099a8;--line:rgba(168,188,220,.13);--line-2:rgba(168,188,220,.28);--accent:#86b6ff;--accent-soft:rgba(134,182,255,.10);--dark:#05070b;--on-dark:#eef1f5;--nx-live:#5fe0a5;--nx-warn:#ffbf5a;--nx-hi:#ffffff;--nx-shadow:0 1px 0 rgba(255,255,255,.04) inset;--education-tint:var(--background);--research-tint:var(--background);--fieldwork-tint:var(--background);--panel-tint:var(--surface)}
 html.nx[data-theme=light],html.nx[data-theme=light][data-theme]{color-scheme:light;--background:#f3f4f6;--surface:#ffffff;--surface-2:#f8f9fa;--ink:#0a0e15;--muted:#535d6c;--line:rgba(10,20,40,.11);--line-2:rgba(10,20,40,.26);--accent:#1b5bd0;--accent-soft:rgba(27,91,208,.07);--dark:#05070b;--on-dark:#eef1f5;--nx-live:#0f9d63;--nx-warn:#b86e00;--nx-hi:#0a0e15;--nx-shadow:0 1px 2px rgba(10,20,40,.04);--education-tint:var(--background);--research-tint:var(--background);--fieldwork-tint:var(--background);--panel-tint:var(--surface)}
 
@@ -53,7 +53,7 @@ html.nx[data-theme] body:not(#nx0) :is(.button.primary,.cine-link,.nx-btn.primar
 /* ---------- section heads ---------- */
 html.nx[data-theme] body .section-head{border:0!important;background:none!important;box-shadow:none!important;padding-bottom:22px!important;margin-bottom:34px!important;position:relative;border-bottom:1px solid var(--line)!important}
 html.nx[data-theme] body .section-head::before,html.nx[data-theme] body .section-head::after{display:none!important}
-html.nx[data-theme] body .section-head h2,html.nx[data-theme] body .page-title,html.nx[data-theme] body .page-head h1{font-family:var(--nx-disp)!important;font-weight:600!important;font-style:normal!important;font-variation-settings:"wdth" 108;letter-spacing:-.02em!important;font-size:clamp(34px,4.6vw,60px)!important;line-height:1.02!important}
+html.nx[data-theme] body .section-head h2,html.nx[data-theme] body .page-title,html.nx[data-theme] body .page-head h1{font-family:var(--nx-disp)!important;font-weight:600!important;font-style:normal!important;letter-spacing:-.02em!important;font-size:clamp(34px,4.6vw,60px)!important;line-height:1.02!important}
 html.nx[data-theme] body .section-head h2 *{font-style:normal!important}
 html.nx[data-theme] body .section-head p{color:var(--muted)!important;font-size:15px!important;max-width:62ch}
 
@@ -80,7 +80,7 @@ html.nx[data-theme] body .pi-go .pi-open{font-family:var(--nx-mono)!important;fo
 html.nx[data-theme] body .pi-go .pi-open:hover{background:#fff!important;color:#05070b!important}
 
 /* group heads and filter */
-html.nx[data-theme] body .poster-group{font-family:var(--nx-disp)!important;font-style:normal!important;font-weight:600!important;font-variation-settings:"wdth" 108;letter-spacing:-.01em!important;border:0!important;background:none!important;padding:0!important}
+html.nx[data-theme] body .poster-group{font-family:var(--nx-disp)!important;font-style:normal!important;font-weight:600!important;letter-spacing:-.01em!important;border:0!important;background:none!important;padding:0!important}
 html.nx[data-theme] body .poster-group::before,html.nx[data-theme] body .poster-group::after{display:none!important}
 html.nx[data-theme] body .poster-group .kind-n{font-family:var(--nx-mono)!important;font-size:12px!important;color:var(--muted)!important;font-weight:500!important;letter-spacing:.1em;vertical-align:middle;margin-left:10px;background:none!important;border:1px solid var(--line)!important;padding:3px 7px!important;border-radius:2px!important}
 html.nx[data-theme] body .kind-sub{color:var(--muted)!important}
@@ -184,7 +184,7 @@ html.nx[data-theme] body .home-now{border-top:1px solid var(--line)!important;bo
 html.nx[data-theme] body .home-now dt{font-family:var(--nx-mono)!important;font-size:10.5px!important;letter-spacing:.16em!important;text-transform:uppercase!important;color:var(--nx-live)!important}
 html.nx[data-theme] body .home-now dd b{font-family:var(--nx-font)!important;font-weight:600!important}
 html.nx[data-theme] body .home-now dd span{color:var(--muted)!important}
-html.nx[data-theme] body .home-work-head h2{font-family:var(--nx-disp)!important;font-weight:600!important;font-variation-settings:"wdth" 108;letter-spacing:-.02em!important;font-size:clamp(34px,4.6vw,60px)!important;font-style:normal!important}
+html.nx[data-theme] body .home-work-head h2{font-family:var(--nx-disp)!important;font-weight:600!important;letter-spacing:-.02em!important;font-size:clamp(34px,4.6vw,60px)!important;font-style:normal!important}
 html.nx[data-theme] body:not(#nx0) .home-link{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:4px!important;box-shadow:none!important;transform:none!important;clip-path:none!important}
 html.nx[data-theme] body:not(#nx0) .home-link strong{font-family:var(--nx-font)!important;font-style:normal!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.08em;font-size:12.5px!important}
 html.nx[data-theme] body:not(#nx0) .home-link:hover{border-color:var(--line-2)!important;background:var(--surface-2)!important}
@@ -244,3 +244,13 @@ html.nx[data-theme] body .home-photo{border-radius:14px!important}
 html.nx[data-theme] body:not(#nx0) .home-link{border-radius:999px!important}
 .nx-badge{border-radius:999px!important;padding:8px 14px!important}
 @media (max-width:600px){html.nx[data-theme] body .kind-filter{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%!important}html.nx[data-theme] body .kind-filter::-webkit-scrollbar{display:none}html.nx[data-theme] body .kind-filter button{flex:0 0 auto!important;white-space:nowrap!important}}
+
+/* Apple system font everywhere (SF Pro on Apple devices) */
+html.nx body,html.nx body :is(h1,h2,h3,h4,h5,h6,p,a,li,dd,dt,td,th,button,input,select,textarea,label,span,small,b,strong,em,figcaption,blockquote,summary){font-family:var(--nx-font)}
+html.nx[data-theme] body :is(h1,h2,h3,h4,h5,h6),html.nx[data-theme] body :is(.cine-title,.pi-title,.fl-body b,.poster-group,.home-copy h2,.section-head h2,.page-title){font-family:var(--nx-disp)!important}
+html.nx body :is(code,pre,kbd,samp){font-family:var(--nx-mono)!important}
+html.nx.nx.nx body:not(#nx1):not(#nx2) *:not(svg):not(svg :not(text,tspan)):not(code):not(pre):not(kbd):not(samp):not(i[class*="icon"]){font-family:var(--nx-font)!important}
+html.nx.nx.nx body:not(#nx1):not(#nx2) :is(h1,h2,h3,h4,h5,h6,.cine-title,.pi-title,.fl-body b,.poster-group,.page-title){font-family:var(--nx-disp)!important}
+html.nx.nx.nx.nx body:not(#nx1):not(#nx2) :is(code,pre,kbd,samp,.eyebrow,.nx-label,.cine-kicker,.pi-meta small,.fl-body small,.kind-n,.nx-index header,.nx-index header *,.nx-index footer,.nx-index footer *,.nx-index .n,.nx-index .f,.nx-index li.sep,.nx-stats small,.nx-coord,.pi-open,.nx-badge,.nx-badge *,.home-now dt,.page-links>span,footer.wrap>span,.new-badge,.study-tag,.flag-grid li:first-child .fl-body){font-family:var(--nx-mono)!important}
+html.nx.nx.nx.nx body:not(#nx1):not(#nx2) .flag-grid li:first-child .fl-body>*:not(small){font-family:var(--nx-font)!important}
+html.nx.nx.nx.nx body:not(#nx1):not(#nx2) .flag-grid li:first-child .fl-body>b{font-family:var(--nx-disp)!important}
