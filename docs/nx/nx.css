@@ -321,3 +321,15 @@ html.nx .nx-url{flex-basis:100%;text-align:center;font-family:var(--nx-mono);fon
 @media (min-width:601px){html.nx .nx-stage{max-width:min(1100px,calc((100vh - 540px) * 1.7778));max-width:min(1100px,calc((100svh - 540px) * 1.7778));min-width:min(100%,560px)}}
 html.nx.nx.nx body:not(#nxa):not(#nxb):not(#nxc) .nx-gone,html.nx.nx.nx body:not(#nxa):not(#nxb):not(#nxc) .nx-gone.nx-gone{display:none!important}
 @media (min-width:601px) and (max-height:820px){html.nx .nx-stage{min-width:min(100%,420px);margin-top:10px}html.nx .nx-visit{margin-top:14px}html.nx .nx-stage .project-video figcaption{margin-top:6px}}
+
+/* ---------- touch feel ---------- */
+html.nx{-webkit-tap-highlight-color:transparent}
+html.nx .nx-rlayer{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:0}
+html.nx .nx-ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);animation:nxRipple .5s cubic-bezier(.2,.7,.2,1) forwards;transition:opacity .4s ease}
+html.nx .nx-ripple.out{opacity:0}
+@keyframes nxRipple{to{transform:scale(1)}}
+html.nx.nx body:not(#nxp1):not(#nxp2) .nx-press{transform:scale(.965)!important;transition:transform .12s cubic-bezier(.2,.7,.2,1)!important}
+html.nx.nx body:not(#nxp1):not(#nxp2) :is(.poster-index > li > a,.flag-grid > li > a,.nx-folder,.cs-item,.teaser-card).nx-press{transform:scale(.982)!important}
+html.nx.nx body:not(#nxp1):not(#nxp2) :is(.nx-index li a,.nx-stats a,#navlinks a).nx-press{transform:scale(.985)!important;background:color-mix(in oklab,var(--ink) 6%,transparent)!important}
+html.nx.nx body:not(#nxp1):not(#nxp2) :is(.button,.nx-btn,.cine-link,.nav-apply,.page-links a,.home-link,.pi-open,.kind-filter button,.nx-fpills button,.icon-button).nx-press{filter:brightness(1.12)}
+@media (prefers-reduced-motion:reduce){html.nx.nx body:not(#nxp1):not(#nxp2) .nx-press{transform:none!important;opacity:.82;transition:opacity .1s!important}}

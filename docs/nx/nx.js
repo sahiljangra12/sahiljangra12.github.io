@@ -176,6 +176,47 @@
       }
     })();
 
+    /* ---------- touch feel: press-in, ripple from the touch point, light haptic on phones ---------- */
+    (function () {
+      var SEL = 'button, .button, .nx-btn, .cine-link, .nav-apply, .icon-button, .pi-open, .poster-index > li > a, .flag-grid > li > a, .nx-folder, .nx-index li a, .nx-stats a, .page-links a, .home-link, .kind-filter button, .nx-fpills button, .cs-item, .cl, .vd-open, .cp-view, .study-links a, .back-link, #navlinks a, .edu-card a, .teaser-card';
+      var still = matchMedia('(prefers-reduced-motion: reduce)');
+      function press(t, x, y) {
+        t.classList.add('nx-press');
+        t._nxAt = performance.now();
+        if (still.matches) return;
+        var cs = getComputedStyle(t);
+        if (cs.position === 'static') t.style.position = 'relative';
+        var layer = t.querySelector(':scope > .nx-rlayer');
+        if (!layer) { layer = document.createElement('span'); layer.className = 'nx-rlayer'; layer.setAttribute('aria-hidden', 'true'); t.appendChild(layer); }
+        var r = t.getBoundingClientRect();
+        var px = x == null ? r.width / 2 : x - r.left, py = y == null ? r.height / 2 : y - r.top;
+        var d = 2 * Math.max(Math.hypot(px, py), Math.hypot(r.width - px, py), Math.hypot(px, r.height - py), Math.hypot(r.width - px, r.height - py));
+        var rp = document.createElement('i'); rp.className = 'nx-ripple';
+        rp.style.width = rp.style.height = d + 'px'; rp.style.left = (px - d / 2) + 'px'; rp.style.top = (py - d / 2) + 'px';
+        layer.appendChild(rp);
+        setTimeout(function () { rp.classList.add('out'); setTimeout(function () { rp.remove(); }, 420); }, 260);
+      }
+      function release(t) {
+        if (!t) return;
+        var left = 130 - (performance.now() - (t._nxAt || 0));
+        setTimeout(function () { t.classList.remove('nx-press'); }, Math.max(0, left));
+      }
+      var cur = null;
+      document.addEventListener('pointerdown', function (e) {
+        if (e.button > 0) return;
+        var t = e.target.closest && e.target.closest(SEL); if (!t || t.disabled) return;
+        cur = t; press(t, e.clientX, e.clientY);
+        if (e.pointerType === 'touch' && navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} }
+      }, { passive: true });
+      ['pointerup', 'pointercancel', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, function () { release(cur); cur = null; }, { passive: true }); });
+      document.addEventListener('pointerleave', function () { release(cur); cur = null; }, true);
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var t = document.activeElement && document.activeElement.closest && document.activeElement.closest(SEL); if (!t) return;
+        press(t, null, null); setTimeout(function () { release(t); }, 140);
+      });
+    })();
+
     /* ---------- footer coordinates ---------- */
     [].forEach.call(document.querySelectorAll('footer.wrap'), function (f) {
       if (f.querySelector('.nx-coord')) return;
