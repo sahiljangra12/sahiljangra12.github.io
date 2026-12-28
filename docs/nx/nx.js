@@ -72,13 +72,109 @@
         [].forEach.call(document.querySelectorAll('.kind-filter button[data-k]'), function (b) {
           var k = b.dataset.k, v = (b.querySelector('b') || {}).textContent || '';
           var a = el('a', '', '<b>' + esc(v) + '</b><small>' + esc(labels[k] || b.textContent) + '</small>'); a.href = '#nx-all';
-          a.addEventListener('click', function (e) { e.preventDefault(); b.click(); var f = document.querySelector('.kind-filter'); if (f) scrollTo({ top: f.getBoundingClientRect().top + scrollY - navH() - 24, behavior: reduce ? 'auto' : 'smooth' }); });
+          a.addEventListener('click', function (e) { e.preventDefault(); if (window.nxFolder) window.nxFolder(k === 'all' ? null : k, true); });
           stats.appendChild(a);
         });
         if (stats.children.length) top.appendChild(stats);
-        panel.querySelector('footer a').addEventListener('click', function (e) { e.preventDefault(); var f = document.querySelector('.kind-filter'); if (f) scrollTo({ top: f.getBoundingClientRect().top + scrollY - navH() - 24, behavior: reduce ? 'auto' : 'smooth' }); });
+        panel.querySelector('footer a').addEventListener('click', function (e) { e.preventDefault(); if (window.nxFolder) window.nxFolder(null, true); });
       }
     }
+
+    /* ---------- project folders: one folder per kind; open a folder to see its projects ---------- */
+    (function () {
+      var route = R.getAttribute('data-route') || 'top';
+      var scope = route === 'top' ? document.getElementById('home-intro') : route === 'research' ? document.getElementById('research') : null;
+      if (!scope) return;
+      var heads = [].slice.call(scope.querySelectorAll('h3.kind-head'));
+      if (!heads.length) return;
+      var KEY = { study: 'studies', dash: 'dashboards', tool: 'tools', lab: 'labs' };
+      var groups = heads.map(function (h) {
+        var t = h.textContent.toLowerCase(), k = /stud/.test(t) ? 'study' : /dash/.test(t) ? 'dash' : /tool/.test(t) ? 'tool' : 'lab';
+        var sub = h.nextElementSibling && h.nextElementSibling.classList.contains('kind-sub') ? h.nextElementSibling : null;
+        var ol = h.nextElementSibling; while (ol && ol.tagName !== 'OL') ol = ol.nextElementSibling;
+        var n = ol ? ol.querySelectorAll(':scope > li').length : 0;
+        var name = (h.childNodes[0] && h.childNodes[0].nodeType === 3 ? h.childNodes[0].textContent : h.textContent.replace(/\d+\s*$/, '')).trim();
+        var imgs = ol ? [].slice.call(ol.querySelectorAll('.pi-art img')).slice(0, 3).map(function (i) { return i.getAttribute('src'); }) : [];
+        return { k: k, slug: KEY[k], h: h, sub: sub, ol: ol, n: n, name: name, desc: sub ? sub.textContent.trim() : '', imgs: imgs };
+      }).filter(function (g) { return g.ol; });
+      var filter = scope.querySelector('.kind-filter');
+      var first = filter || heads[0];
+      var wrap = el('div', 'nx-fold'); wrap.id = 'nx-all';
+      var grid = el('div', 'nx-folders'); grid.setAttribute('role', 'list');
+      groups.forEach(function (g) {
+        var b = el('button', 'nx-folder nx-k-' + g.k); b.type = 'button'; b.setAttribute('role', 'listitem');
+        b.setAttribute('aria-label', 'Open the ' + g.name + ' folder, ' + g.n + ' projects');
+        b.innerHTML = '<span class="nx-tab" aria-hidden="true"><i></i>' + esc(g.name) + '</span>' +
+          '<span class="nx-stack" aria-hidden="true">' + g.imgs.map(function (src, i) { return '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" style="--i:' + i + '">'; }).join('') + '</span>' +
+          '<span class="nx-fmeta"><b>' + esc(g.name) + '</b><em>' + g.n + (g.n === 1 ? ' project' : ' projects') + '</em></span>' +
+          '<span class="nx-fdesc">' + esc(g.desc) + '</span><span class="nx-fgo">Open folder <span aria-hidden="true">→</span></span>';
+        b.addEventListener('click', function () { open(g.k, true); });
+        grid.appendChild(b);
+      });
+      var view = el('div', 'nx-fview'); view.hidden = true;
+      view.innerHTML = '<div class="nx-fbar"><button class="nx-btn nx-back" type="button"><span aria-hidden="true">←</span> All folders</button>' +
+        '<div class="nx-fpills" role="tablist" aria-label="Folders">' + groups.map(function (g) { return '<button type="button" role="tab" data-k="' + g.k + '">' + esc(g.name) + ' <b>' + g.n + '</b></button>'; }).join('') + '</div></div>' +
+        '<div class="nx-fhead"><h3></h3><p></p></div><div class="nx-flist"></div>';
+      var head0 = el('div', 'nx-foldhead', '<h3>Projects by kind</h3><p>Four folders. Open one to see its projects.</p>');
+      wrap.appendChild(head0); wrap.appendChild(grid); wrap.appendChild(view);
+      first.parentNode.insertBefore(wrap, first);
+      if (filter) filter.classList.add('nx-gone');
+      groups.forEach(function (g) { g.h.classList.add('nx-gone'); if (g.sub) g.sub.classList.add('nx-gone'); g.ol.classList.add('nx-gone'); });
+      var list = view.querySelector('.nx-flist');
+      view.querySelector('.nx-back').addEventListener('click', function () { open(null, true); });
+      [].forEach.call(view.querySelectorAll('.nx-fpills button'), function (b) { b.addEventListener('click', function () { open(b.dataset.k, true, true); }); });
+      function jump(t) { scrollTo({ top: t.getBoundingClientRect().top + scrollY - navH() - 20, behavior: reduce ? 'auto' : 'smooth' }); }
+      function open(k, push, keepScroll) {
+        var g = groups.filter(function (x) { return x.k === k; })[0];
+        if (push) { var u = new URL(location.href); if (g) u.searchParams.set('folder', g.slug); else u.searchParams.delete('folder'); history.pushState({ nxFolder: g ? g.k : null }, '', u.pathname + u.search + u.hash); }
+        if (!g) { view.hidden = true; grid.hidden = false; head0.hidden = false; groups.forEach(function (x) { x.ol.classList.add('nx-gone'); }); if (push) jump(wrap); return; }
+        groups.forEach(function (x) { x.ol.classList.toggle('nx-gone', x !== g); });
+        list.appendChild(g.ol);
+        view.querySelector('.nx-fhead h3').innerHTML = esc(g.name) + ' <span class="kind-n">' + (g.n < 10 ? '0' : '') + g.n + '</span>';
+        view.querySelector('.nx-fhead p').textContent = g.desc;
+        [].forEach.call(view.querySelectorAll('.nx-fpills button'), function (b) { var on = b.dataset.k === k; b.setAttribute('aria-selected', on ? 'true' : 'false'); if (on) { var pl = b.parentNode; pl.scrollLeft = b.offsetLeft - (pl.clientWidth - b.offsetWidth) / 2; } });
+        grid.hidden = true; head0.hidden = true; view.hidden = false;
+        [].forEach.call(g.ol.querySelectorAll('.nx-rv'), function (x) { x.classList.add('nx-in'); });
+        if (push && !keepScroll) jump(wrap);
+        if (push) { var bk = view.querySelector('.nx-back'); try { bk.focus({ preventScroll: true }); } catch (e) {} }
+      }
+      function fromUrl(scroll) { var f = new URLSearchParams(location.search).get('folder'), k = null; for (var x in KEY) if (KEY[x] === f) k = x; open(k, false); if (scroll && k) setTimeout(function () { jump(wrap); }, 60); }
+      addEventListener('popstate', function () { fromUrl(false); });
+      window.nxFolder = function (k, push) { open(k, push); if (!k) jump(wrap); };
+      fromUrl(true);
+    })();
+
+    /* ---------- project pages: video first, then the visit button ---------- */
+    (function () {
+      var route = R.getAttribute('data-route') || '';
+      if (route.indexOf('s-') !== 0) return;
+      var sec = document.getElementById('research'); if (!sec) return;
+      var tag = sec.querySelector('p.study-tag'); if (!tag) return;
+      var vid = sec.querySelector('figure.project-video');
+      var poster = sec.querySelector('figure.clean-project-preview');
+      var media = vid || poster; if (!media) return;
+      var stage = el('div', 'nx-stage');
+      tag.parentNode.insertBefore(stage, tag.nextSibling);
+      stage.appendChild(media);
+      if (vid && poster) poster.classList.add('nx-gone');
+      var main = sec.querySelector('.research-preview-copy .hero-actions a[href]') || sec.querySelector('.hero-actions a[href]');
+      if (main) {
+        var href = main.getAttribute('href'), ext = /^https?:/.test(href), gh = /github\.com/.test(href);
+        var tc = tag.cloneNode(true); [].forEach.call(tc.querySelectorAll('.new-badge'), function (x) { x.remove(); }); var name = (tc.textContent || '').replace(/\s+/g, ' ').trim() || 'project';
+        var shown = href.replace(/^https?:\/\//, '').replace(/\/$/, '');
+        if (!ext) shown = 'sahillab.com' + href.replace(/\/$/, '').replace(/#.*$/, '');
+        var bar = el('div', 'nx-visit');
+        var a = el('a', 'nx-btn primary', (gh ? 'View ' : 'Visit ') + esc(name) + (gh ? ' on GitHub' : '') + ' <span aria-hidden="true">↗</span>');
+        a.href = href; if (ext) { a.target = '_blank'; a.rel = 'noopener'; }
+        var u = el('span', 'nx-url', esc(shown));
+        var more = el('a', 'nx-btn', 'About the project <span aria-hidden="true">↓</span>'); more.href = '#nx-about';
+        var copy = sec.querySelector('.research-preview') || sec.querySelector('.research-preview-copy');
+        if (copy && !copy.id) copy.id = 'nx-about';
+        more.addEventListener('click', function (e) { var t = document.getElementById('nx-about'); if (!t) return; e.preventDefault(); scrollTo({ top: t.getBoundingClientRect().top + scrollY - navH() - 20, behavior: reduce ? 'auto' : 'smooth' }); });
+        bar.appendChild(a); if (copy) bar.appendChild(more); bar.appendChild(u);
+        stage.appendChild(bar);
+      }
+    })();
 
     /* ---------- footer coordinates ---------- */
     [].forEach.call(document.querySelectorAll('footer.wrap'), function (f) {
