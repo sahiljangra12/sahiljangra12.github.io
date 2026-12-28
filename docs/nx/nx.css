@@ -229,3 +229,4 @@ html.nx[data-theme] #nav #navlinks{gap:2px!important;column-gap:2px!important}ht
 @media (max-width:600px){html.nx[data-theme] body .kind-filter button{padding:8px 10px!important;font-size:11px!important}}
 html.nx[data-view=home] #top::before,html.nx[data-view=home] #top::after,html.nx[data-view=home] #home-intro::before,html.nx[data-view=home] #home-intro::after,html.nx[data-view=home] .home-intro::before,html.nx[data-view=home] main::before{display:none!important;content:none!important}
 html.nx[data-view=home] #top,html.nx[data-view=home] #home-intro,html.nx[data-view=home] main{background-image:none!important;border-top:0!important;box-shadow:none!important}
+#nx-hero .nx-br{display:none!important}#nx-hero .nx-skip{bottom:96px}
