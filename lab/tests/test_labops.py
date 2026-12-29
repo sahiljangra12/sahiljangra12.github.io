@@ -165,6 +165,12 @@ def test_emergency_stop_and_unreadable_control(c):
     assert schedule.due(U(2027, 1, 20, 15), {}, c) == []
 
 
+def test_catching_up_runs_checks_before_the_jobs_that_read_them():
+    names = [j[0] for j in schedule.due(U(2027, 1, 20, 15), {}, GO)]
+    assert sorted(schedule.ORDER) == sorted(j[0] for j in schedule.JOBS)
+    assert names.index('claims') < names.index('integrity') < names.index('briefing')
+
+
 def test_one_job_can_be_switched_off():
     assert 'literature' not in [j[0] for j in schedule.due(U(2027, 1, 20, 15), {}, {'paused': False, 'disabled': ['literature']})]
 
