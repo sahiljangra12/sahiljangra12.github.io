@@ -72,7 +72,7 @@ class Site:
     # ---------- shell ----------
     def shell(self, slug, title, desc, body, div=None):
         logo = self.asset('assets/lab/sahil-lab-logo-tight.png', slug)
-        style = '--logo:url(%s)' % logo + (';--ad:%s;--al:%s' % (div['dark'], div['light']) if div else '')
+        style = '--ad:%s;--al:%s' % (div['dark'], div['light']) if div else ''
         opts = '<option value="">Divisions</option>' + ''.join('<option value="%s"%s>%s</option>' % (
             e(self.page(d['slug'], slug)), ' selected' if d['slug'] == slug else '', d['name']) for d in self.divs)
         nav = ''.join('<a href="%s"%s>%s</a>' % (self.page(s, slug), ' aria-current="page"' if s == slug else '', t)
@@ -89,14 +89,14 @@ class Site:
 <script>try{var t=localStorage.getItem('nx-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="%s"></head><body>
 <a class="skip" href="#main">Skip to content</a>%s
-<header class="top"><div class="w"><a class="home" href="%s/" aria-label="Sahil Lab home"><span class="lab"></span></a><nav aria-label="Lab">%s</nav>
+<header class="top"><div class="w"><a class="home" href="%s/" aria-label="Sahil Lab home"><span class="lab" style="-webkit-mask-image:url(%s);mask-image:url(%s)"></span></a><nav aria-label="Lab">%s</nav>
 <select class="sw" id="switch" aria-label="Go to a division">%s</select>
 <button class="btn" id="theme" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button></div></header>
 <main id="main">%s</main>
 <footer><div class="w"><nav aria-label="Footer">%s<a href="%s/collaborate/">Collaborate</a><a href="%s/about/">About Sahil</a><a href="%s/contact/">Contact</a></nav>
 <p>Sahil Lab is an independent project by Sahil, a graduate student at Johns Hopkins University. It is not a unit of the university, and its divisions are not separate organizations.</p></div></footer>
 <script src="%s"></script></body></html>
-''' % (e(style), e(title), e(desc), e(desc), meta, url, e(title), e(desc), url, css, note, SITE, nav, opts, body, nav, SITE, SITE, SITE, js)
+''' % (e(style), e(title), e(desc), e(desc), meta, url, e(title), e(desc), url, css, note, SITE, logo, logo, nav, opts, body, nav, SITE, SITE, SITE, js)
 
     # ---------- pieces ----------
     def projects(self, code, frm):
