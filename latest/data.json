@@ -1,0 +1,23 @@
+{
+ "at": "2026-12-29T11:28:12Z",
+ "ok": true,
+ "summary": "3 of 3 feeds current",
+ "problems": [],
+ "feeds": [
+  {
+   "name": "El Niño tracker",
+   "date": "2026-12-28",
+   "age_days": 1
+  },
+  {
+   "name": "Grid results",
+   "date": "2026-12-15",
+   "age_days": 14
+  },
+  {
+   "name": "CDC flu ranking",
+   "date": "2026-12-18",
+   "age_days": 11
+  }
+ ]
+}

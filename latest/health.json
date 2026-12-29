@@ -1,0 +1,547 @@
+{
+ "at": "2026-12-29T11:28:12Z",
+ "ok": false,
+ "summary": "36 of 36 addresses up, 2 problems",
+ "problems": [
+  "open-data-company: \"Tests\" last ended in failure",
+  "grid-data-centers: \"Refresh data and analysis\" last ended in failure"
+ ],
+ "addresses": [
+  {
+   "url": "https://sahillab.com/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://learn.sahillab.com/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://studio.sahillab.com/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sustainability.sahillab.com/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://medbio.sahillab.com/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/replicaudit/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/elnino-2026/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/rootline/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/flu-forecast/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/baltimore-air/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/open-data-company/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/data-ai-studio/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/medbio-research-assistant/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/grid-data-centers/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/asda-lab/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/email-experiment/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/krishi-mitra-haryana/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/billback-baltimore/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/neural-network-lab/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/charm-city-pulse/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/policy-audit/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/basket-compare/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/claimback/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/street-trees/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/baltimore-heat-atlas/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/social-shortfall-climate-overshoot/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/planetary-boundaries/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/energy-transition/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/sdg-explorer-india/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/green-jays/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/datawise/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/nasa-open-data-atlas/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/sahil-lab-data-ai/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/search-adversarial-agent/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/research/academic-projects/",
+   "code": 200,
+   "ok": true
+  },
+  {
+   "url": "https://sahillab.com/explorer/",
+   "code": 200,
+   "ok": true
+  }
+ ],
+ "workflows": [
+  {
+   "repo": "sahiljangra12.github.io",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-28T23:25:05Z"
+  },
+  {
+   "repo": "sahiljangra12.github.io",
+   "name": "El Niño data update",
+   "result": "success",
+   "at": "2026-12-28T23:24:01Z"
+  },
+  {
+   "repo": "sahiljangra12.github.io",
+   "name": "Protect Pages domain",
+   "result": "success",
+   "at": "2026-12-28T19:25:00Z"
+  },
+  {
+   "repo": "Baltimore-air",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-29T08:01:34Z"
+  },
+  {
+   "repo": "Baltimore-air",
+   "name": "Update monitor data",
+   "result": "success",
+   "at": "2026-12-29T04:54:02Z"
+  },
+  {
+   "repo": "charm-city-pulse",
+   "name": "Watchdog (is the live data fresh?)",
+   "result": "success",
+   "at": "2026-12-29T07:18:12Z"
+  },
+  {
+   "repo": "charm-city-pulse",
+   "name": "Check Code Blue, Code Red, water notices and air sensors",
+   "result": "success",
+   "at": "2026-12-29T04:56:11Z"
+  },
+  {
+   "repo": "charm-city-pulse",
+   "name": "Refresh data and deploy",
+   "result": "success",
+   "at": "2026-12-28T20:09:58Z"
+  },
+  {
+   "repo": "nasa-open-data",
+   "name": "Tests",
+   "result": "success",
+   "at": "2026-12-29T11:09:34Z"
+  },
+  {
+   "repo": "nasa-open-data",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-29T11:05:34Z"
+  },
+  {
+   "repo": "nasa-open-data",
+   "name": "Refresh NASA data",
+   "result": "success",
+   "at": "2026-12-29T10:49:45Z"
+  },
+  {
+   "repo": "nasa-open-data",
+   "name": "Graph Update: pip in /tests #1833489707",
+   "result": "success",
+   "at": "2026-12-29T10:36:22Z"
+  },
+  {
+   "repo": "nasa-open-data",
+   "name": "Fetch NASA media",
+   "result": "success",
+   "at": "2026-12-27T08:10:41Z"
+  },
+  {
+   "repo": "data-ai-studio",
+   "name": "Protect Pages domain",
+   "result": "success",
+   "at": "2026-12-29T10:57:04Z"
+  },
+  {
+   "repo": "data-ai-studio",
+   "name": "Data AI Studio question bank",
+   "result": "success",
+   "at": "2026-12-29T11:04:03Z"
+  },
+  {
+   "repo": "data-ai-studio",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-29T10:58:34Z"
+  },
+  {
+   "repo": "data-ai-studio",
+   "name": "Data AI Studio checks",
+   "result": "cancelled",
+   "at": "2026-12-29T09:01:09Z"
+  },
+  {
+   "repo": "data-ai-studio",
+   "name": "Sahil Lab Data AI · collect",
+   "result": "success",
+   "at": "2026-12-29T07:42:27Z"
+  },
+  {
+   "repo": "data-ai-studio",
+   "name": "Data AI Studio daily evaluation",
+   "result": "success",
+   "at": "2026-12-28T20:58:53Z"
+  },
+  {
+   "repo": "data-ai-studio",
+   "name": "Sahil Lab Data AI · train",
+   "result": "success",
+   "at": "2026-12-28T17:57:12Z"
+  },
+  {
+   "repo": "stats-you-can-see",
+   "name": "Protect Pages domain",
+   "result": "success",
+   "at": "2026-12-29T09:49:29Z"
+  },
+  {
+   "repo": "stats-you-can-see",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-29T09:50:52Z"
+  },
+  {
+   "repo": "stats-you-can-see",
+   "name": "Academy daily",
+   "result": "success",
+   "at": "2026-12-28T17:43:42Z"
+  },
+  {
+   "repo": "stats-you-can-see",
+   "name": "Academy audit",
+   "result": "success",
+   "at": "2026-12-27T15:28:10Z"
+  },
+  {
+   "repo": "open-data-company",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-29T04:22:16Z"
+  },
+  {
+   "repo": "open-data-company",
+   "name": "Tests",
+   "result": "failure",
+   "at": "2026-12-29T04:23:45Z"
+  },
+  {
+   "repo": "open-data-company",
+   "name": "Data Agent",
+   "result": "success",
+   "at": "2026-12-28T15:32:10Z"
+  },
+  {
+   "repo": "open-data-company",
+   "name": "Refresh datasets",
+   "result": "success",
+   "at": "2026-12-28T15:28:17Z"
+  },
+  {
+   "repo": "grid-data-centers",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-29T04:21:58Z"
+  },
+  {
+   "repo": "grid-data-centers",
+   "name": "Refresh data and analysis",
+   "result": "failure",
+   "at": "2026-12-28T20:57:39Z"
+  },
+  {
+   "repo": "grid-data-centers",
+   "name": "Site photographs",
+   "result": "success",
+   "at": "2026-12-28T10:10:28Z"
+  },
+  {
+   "repo": "grid-data-centers",
+   "name": "Graph Update: pip in /. #1826679259",
+   "result": "success",
+   "at": "2026-12-27T10:41:38Z"
+  },
+  {
+   "repo": "grid-data-centers",
+   "name": "Forecast-accuracy study",
+   "result": "success",
+   "at": "2026-12-04T07:20:24Z"
+  },
+  {
+   "repo": "global-sustainability-explorer",
+   "name": "Update data, news and site",
+   "result": "success",
+   "at": "2026-12-29T07:42:26Z"
+  },
+  {
+   "repo": "global-sustainability-explorer",
+   "name": "Graph Update: pip in /pipeline #1826679235",
+   "result": "success",
+   "at": "2026-12-27T10:41:29Z"
+  },
+  {
+   "repo": "haryana-krishi-mitra",
+   "name": "Update mandi prices",
+   "result": "skipped",
+   "at": "2026-12-28T17:11:34Z"
+  },
+  {
+   "repo": "haryana-krishi-mitra",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-21T10:30:40Z"
+  },
+  {
+   "repo": "haryana-krishi-mitra",
+   "name": "Tests",
+   "result": "success",
+   "at": "2026-12-21T10:30:33Z"
+  },
+  {
+   "repo": "jhu-sustainability-app",
+   "name": "Refresh campus events",
+   "result": "success",
+   "at": "2026-12-29T03:02:05Z"
+  },
+  {
+   "repo": "jhu-sustainability-app",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-28T20:06:29Z"
+  },
+  {
+   "repo": "jhu-sustainability-app",
+   "name": "Open data and quarterly report",
+   "result": "success",
+   "at": "2026-12-28T20:05:32Z"
+  },
+  {
+   "repo": "jhu-sustainability-app",
+   "name": "Protect Pages domain",
+   "result": "success",
+   "at": "2026-12-28T19:21:58Z"
+  },
+  {
+   "repo": "jhu-sustainability-app",
+   "name": "Tests",
+   "result": "success",
+   "at": "2026-12-28T18:38:03Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Collect requests",
+   "result": "success",
+   "at": "2026-12-29T04:32:28Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Tests",
+   "result": "success",
+   "at": "2026-12-28T20:09:48Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Publish website",
+   "result": "success",
+   "at": "2026-12-28T20:05:54Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Graph Update: pip in /. #1830107794",
+   "result": "success",
+   "at": "2026-12-28T11:45:51Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Audit request #8",
+   "result": "success",
+   "at": "2026-12-28T11:48:56Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Audit request #11",
+   "result": "success",
+   "at": "2026-12-28T11:37:58Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Audit request #10",
+   "result": "success",
+   "at": "2026-12-28T11:33:08Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Graph Update: pip in /. #1829885915",
+   "result": "success",
+   "at": "2026-12-28T10:45:27Z"
+  },
+  {
+   "repo": "replicaudit",
+   "name": "Graph Update: pip in /. #1826679261",
+   "result": "success",
+   "at": "2026-12-27T10:41:31Z"
+  },
+  {
+   "repo": "Thesis",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-28T16:49:18Z"
+  },
+  {
+   "repo": "Thesis",
+   "name": "Live data",
+   "result": "success",
+   "at": "2026-12-28T16:48:26Z"
+  },
+  {
+   "repo": "Thesis",
+   "name": "Graph Update: pip in /. #1826679217",
+   "result": "success",
+   "at": "2026-12-27T10:41:23Z"
+  },
+  {
+   "repo": "Thesis",
+   "name": "CI",
+   "result": "success",
+   "at": "2026-12-21T10:30:32Z"
+  },
+  {
+   "repo": "planetary-pathways",
+   "name": "pages build and deployment",
+   "result": "success",
+   "at": "2026-12-28T16:50:56Z"
+  },
+  {
+   "repo": "planetary-pathways",
+   "name": "Live data",
+   "result": "success",
+   "at": "2026-12-28T16:50:14Z"
+  },
+  {
+   "repo": "planetary-pathways",
+   "name": "Graph Update: pip in /. #1826679229",
+   "result": "success",
+   "at": "2026-12-27T10:41:27Z"
+  }
+ ]
+}

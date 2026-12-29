@@ -1,0 +1,362 @@
+{
+ "claims": {
+  "CL-0001": {
+   "date": "2026-12-29",
+   "got": {
+    "diff": 0.7698,
+    "hi": 1.0545,
+    "lo": 0.4851,
+    "n": 64000,
+    "p": 1.16e-07
+   },
+   "ok": true,
+   "why": []
+  },
+  "CL-0002": {
+   "date": "2026-12-29",
+   "got": {
+    "gw": 2.283,
+    "p": 0.056,
+    "window": [
+     "2025-12",
+     "2026-11"
+    ]
+   },
+   "ok": true,
+   "why": []
+  },
+  "CL-0003": {
+   "date": "2026-12-29",
+   "got": {
+    "b": -0.0261,
+    "placebo": -0.0885
+   },
+   "ok": true,
+   "why": []
+  },
+  "CL-0004": {
+   "date": "2026-12-29",
+   "got": {
+    "models": 97,
+    "rank": 25,
+    "rel_wis": 0.54,
+    "report": "2026-12-18",
+    "weeks_scored": 2
+   },
+   "ok": true,
+   "why": []
+  }
+ },
+ "drafts": {},
+ "gate": [],
+ "papers": {
+  "10.1002/pds.70534": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Introduction to Concepts in Artificial Intelligence and Machine Learning for Pharmacoepidemiologists: Agentic AI.",
+   "where": "Pharmacoepidemiol Drug Saf"
+  },
+  "10.1016/j.compcom.2026.103039": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Reasoning sovereignty in AI-mediated writing: Writing centers, Generative AI, and intellectual accountability",
+   "where": "Computers and Composition"
+  },
+  "10.1016/j.egyai.2026.100909": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Query-adaptive graph retrieval-augmented generation for traceable power-quality knowledge reasoning",
+   "where": "Energy and AI"
+  },
+  "10.1016/j.egyai.2026.100933": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Evaluating rollout-verified reinforcement fine-tuning of a reasoning model for multi-zone variable-air-volume control",
+   "where": "Energy and AI"
+  },
+  "10.1016/j.ijar.2026.109830": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Information-geometric hypothesis testing on the categorical statistical manifold: A geodesic test statistic for anomaly detection in decision support systems",
+   "where": "International Journal of Approximate Reasoning"
+  },
+  "10.1016/j.jval.2026.09.2437": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "MSR220 REPRODUCIBILITY OF AI RECOMMENDATIONS DURING TITLE-ABSTRACT SCREENING: QUANTIFYING DECISION STOCHASTICITY",
+   "where": "Value in Health"
+  },
+  "10.1016/j.microc.2026.120061": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Protocol-aware reproducibility case study of electronic-nose drift compensation across chronological target periods",
+   "where": "Microchemical Journal"
+  },
+  "10.1016/j.morpho.2026.101255": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Development of a clinical anatomy reasoning benchmark for large language models: Scenario design, anatomical reference standards, and verification of reproducibility metrics",
+   "where": "Morphologie"
+  },
+  "10.1039/d6ra10778h": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Beyond the tool: a LangGraph-based multi-agent system for molecular property prediction, structural optimization, and uncertainty quantification.",
+   "where": "RSC Adv"
+  },
+  "10.1097/gox.0000000000008292": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Large Language Models Versus Human Reference Standards in Plastic Surgery Patient Education: A Systematic Review.",
+   "where": "Plast Reconstr Surg Glob Open"
+  },
+  "10.1111/jep.70775": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Settled Kinds: Why Clinical Artificial Intelligence Displaces Judgment Where Medicine Has Fixed Its Categories.",
+   "where": "J Eval Clin Pract"
+  },
+  "10.1371/journal.pdig.0001412": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Recovering clinical detail in AI-generated responses for low back pain through prompt design.",
+   "where": "PLOS Digit Health"
+  },
+  "10.2147/amep.s632526": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Artificial Intelligence in Otolaryngology Education and Training: A Scoping Review.",
+   "where": "Adv Med Educ Pract"
+  },
+  "10.2147/amep.s636895": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Comparison of AI and Human Evaluations of Structured Oral Examination Quality Across Three Medical Specialties: A Cross-Sectional Study.",
+   "where": "Adv Med Educ Pract"
+  },
+  "10.2196/102691": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Five Large Language Models for Injury Prevention Guidance: Comparative Evaluation Study.",
+   "where": "JMIR Public Health Surveill"
+  },
+  "10.2196/106193": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Evaluation of Large Language Model Performance in China's Stomatology Attending Physician Qualification Examination: Cross-Sectional Comparative Study.",
+   "where": "JMIR Form Res"
+  },
+  "10.2196/107182": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Reasoning, Image Input, and Prompt Language of Open-Weight Vision-Language Models on the Japanese Diagnostic Radiology Board Examination: Comparative Evaluation Study.",
+   "where": "JMIR AI"
+  },
+  "10.2196/112250": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Medical AI Agents: Evidence Gaps, Methodological Standards, and a Roadmap to Prospective Validation.",
+   "where": "J Med Internet Res"
+  },
+  "10.2196/112349": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Prompt Sensitivity and Reproducibility in Large Language Model–Based Clinical Response Evaluation: Experimental Study",
+   "where": "JMIR AI"
+  },
+  "10.2196/96738": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Accuracy, Reliability, Latency, Cost, and Consistency of Commercial Multimodal Large Language Models for Single-Slice Computed Tomography in Head and Vertebral Trauma: Controlled, Side-by-Side Evaluation Study.",
+   "where": "JMIR Form Res"
+  },
+  "10.31014/aior.1993.09.04.744": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Visible Reasoning: What Twelve Teachers Believe about AI",
+   "where": "Education Quarterly Reviews"
+  },
+  "10.32384/jeahil22736": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Beyond efficiency: reproducibility challenges in AI-assisted systematic literature screening.",
+   "where": "Journal of EAHIL"
+  },
+  "10.3346/jkms.2026.41.e339": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Development and Applicability Evaluation of a Korean Clinical Evaluation Framework for Large Language Models.",
+   "where": "J Korean Med Sci"
+  },
+  "10.3390/educsci16122064": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Interpreting GenAI-Generated Statistical Output: University Students’ Statistical Reasoning Practices in Written Reflections",
+   "where": "Education Sciences"
+  },
+  "10.3390/electronics15245980": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Cross-Layer Security Evaluation for AI-Enabled Industrial Control Systems: A Reproducibility-Aware Framework and Exploratory Benchmark Evidence",
+   "where": "Electronics"
+  },
+  "10.3390/info17121209": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Evidence-Driven Semantic Modeling of a Classical Guitar Curriculum: OWL 2 DL Validation, SWRL Reasoning, Competency Questions, and Reproducibility Support",
+   "where": "Information"
+  },
+  "10.62311/nesx/rp13dec-01122026": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Beyond the Search Loop: Reproducibility and Scale-Up of AI-Discovered Catalysts",
+   "where": "International Journal of Academic and Industrial Research Innovations(IJAIRI)"
+  },
+  "10.62885/legisci.v4i3.1451": {
+   "for": "SL-TI-2027-001",
+   "found": "2026-12-29",
+   "read": false,
+   "title": "Limits on the Use of AI in Sentencing Reasoning: Judges’ Duty of Independent Reasoning under Article 54 of Indonesia’s National Criminal Code",
+   "where": "Jurnal Legisci"
+  }
+ },
+ "restore_points": {
+  "2026-12-29": {
+   "Baltimore-air": "5c4297e69b37293d9ae7a400f8f695ec41ad4b10",
+   "Thesis": "3b9ffee922f894c6e38179789785f8df35a3d326",
+   "charm-city-pulse": "67bad351f1ecad30f9d4d15dd71df4b1306015be",
+   "data-ai-studio": "1a913ca26787f61ac8eea87f069a2eff6de017f6",
+   "global-sustainability-explorer": "000d23b8eb82306fe6af18dd97fdb3e9d41529a7",
+   "grid-data-centers": "8f4acb5ed140a3fc9ef66489872f6a660749be7c",
+   "haryana-krishi-mitra": "3495769b34cf60526d494f27aff274ccbc296cf3",
+   "jhu-sustainability-app": "a9598f294c4b3106f94c4997dd76c052b68fdf27",
+   "nasa-open-data": "34a09539f4a27a32513b3aea81ec5ff7603913f1",
+   "open-data-company": "23a6bda527b068042723e82386ddbd0b5d5a6ca3",
+   "planetary-pathways": "4fea239bac645bf96d1220f30aac6deacd439e36",
+   "replicaudit": "f273016f7db5afcae5ee386d13083a17d72fe6dd",
+   "sahiljangra12.github.io": "ca1b7bbaf9aaeebb7f866531fddd1f0a54b4fb9e",
+   "stats-you-can-see": "34a016f9d7cbe7513d4e9171476271c7c0e6e106"
+  }
+ },
+ "runs": {
+  "briefing@2026-12-28": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": true,
+   "problems": [],
+   "summary": "Briefing written, 5 problems listed",
+   "tries": 1
+  },
+  "claims@2026-12-29": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": true,
+   "problems": [],
+   "summary": "4 of 4 claims confirmed",
+   "tries": 1
+  },
+  "data@2026-12-29": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": true,
+   "problems": [],
+   "summary": "3 of 3 feeds current",
+   "tries": 1
+  },
+  "editorial@2026-12-28": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": true,
+   "problems": [],
+   "summary": "0 drafts waiting for review, 0 new",
+   "tries": 1
+  },
+  "gate@2026-12-28": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": true,
+   "problems": [],
+   "summary": "0 release requests, 0 ready",
+   "tries": 1
+  },
+  "health@2026-12-29": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": false,
+   "problems": [
+    "open-data-company: \"Tests\" last ended in failure",
+    "grid-data-centers: \"Refresh data and analysis\" last ended in failure"
+   ],
+   "summary": "36 of 36 addresses up, 2 problems",
+   "tries": 1
+  },
+  "integrity@2026-12-27": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": false,
+   "problems": [
+    "CR-0001 is open: The study’s GitHub README says young trees \"lowered\" surface temperature and does not mention that the placebo check failed. The website and the methods note do say so.",
+    "CL-0001 is not confirmed",
+    "CL-0002 is not confirmed",
+    "CL-0003 is not confirmed",
+    "CL-0004 is not confirmed"
+   ],
+   "summary": "5 integrity problems",
+   "tries": 1
+  },
+  "literature@2026-12-29": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": true,
+   "problems": [],
+   "summary": "28 new papers to screen; none has been read",
+   "tries": 1
+  },
+  "report@2026-12-28": {
+   "at": "2026-12-29T11:28:12Z",
+   "ok": true,
+   "problems": [],
+   "summary": "4 jobs in the last day, 14 restore points",
+   "tries": 1
+  }
+ },
+ "search_log": [
+  {
+   "added": 15,
+   "database": "Crossref",
+   "date": "2026-12-29",
+   "for": "SL-TI-2027-001",
+   "query": "AI statistical reasoning and reproducibility",
+   "returned": 15,
+   "since": "2026-11-29"
+  },
+  {
+   "added": 13,
+   "database": "Europe PMC",
+   "date": "2026-12-29",
+   "for": "SL-TI-2027-001",
+   "query": "AI statistical reasoning and reproducibility",
+   "returned": 15,
+   "since": "2026-11-29"
+  }
+ ]
+}

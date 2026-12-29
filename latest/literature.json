@@ -1,0 +1,26 @@
+{
+ "at": "2026-12-29T11:28:12Z",
+ "ok": true,
+ "summary": "28 new papers to screen; none has been read",
+ "problems": [],
+ "log": [
+  {
+   "database": "Crossref",
+   "query": "AI statistical reasoning and reproducibility",
+   "for": "SL-TI-2027-001",
+   "date": "2026-12-29",
+   "since": "2026-11-29",
+   "returned": 15,
+   "added": 15
+  },
+  {
+   "database": "Europe PMC",
+   "query": "AI statistical reasoning and reproducibility",
+   "for": "SL-TI-2027-001",
+   "date": "2026-12-29",
+   "since": "2026-11-29",
+   "returned": 15,
+   "added": 13
+  }
+ ]
+}

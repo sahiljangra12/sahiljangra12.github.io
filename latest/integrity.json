@@ -1,0 +1,12 @@
+{
+ "at": "2026-12-29T11:28:12Z",
+ "ok": false,
+ "summary": "5 integrity problems",
+ "problems": [
+  "CR-0001 is open: The study’s GitHub README says young trees \"lowered\" surface temperature and does not mention that the placebo check failed. The website and the methods note do say so.",
+  "CL-0001 is not confirmed",
+  "CL-0002 is not confirmed",
+  "CL-0003 is not confirmed",
+  "CL-0004 is not confirmed"
+ ]
+}
