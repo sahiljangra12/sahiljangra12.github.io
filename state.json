@@ -302,23 +302,23 @@
    "tries": 1
   },
   "health@2026-12-29": {
-   "at": "2026-12-29T11:46:24Z",
+   "at": "2026-12-29T11:48:00Z",
    "ok": false,
    "problems": [
     "open-data-company: \"Tests\" last ended in failure",
     "grid-data-centers: \"Refresh data and analysis\" last ended in failure"
    ],
    "summary": "36 of 36 addresses up, 2 problems",
-   "tries": 2
+   "tries": 3
   },
   "integrity@2026-12-27": {
-   "at": "2026-12-29T11:46:24Z",
+   "at": "2026-12-29T11:48:00Z",
    "ok": false,
    "problems": [
     "CR-0001 is open: The study’s GitHub README says young trees \"lowered\" surface temperature and does not mention that the placebo check failed. The website and the methods note do say so."
    ],
    "summary": "1 integrity problems",
-   "tries": 2
+   "tries": 3
   },
   "literature@2026-12-29": {
    "at": "2026-12-29T11:28:12Z",
