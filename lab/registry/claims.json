@@ -1,0 +1,68 @@
+[
+ {
+  "id": "CL-0001",
+  "project": "email-experiment",
+  "text": "In a randomized trial of 64,000 customers, the men’s email increased spending by $0.77 per customer (95% CI $0.49 to $1.05).",
+  "category": "independently calculated",
+  "source": "https://raw.githubusercontent.com/sahiljangra12/hillstrom-email-experiment/main/data/hillstrom.csv",
+  "check": "email_welch",
+  "expect": {
+   "diff": 0.77,
+   "lo": 0.49,
+   "hi": 1.05,
+   "n": 64000
+  },
+  "strength": "Randomized experiment; recomputed from the raw file with a second implementation",
+  "against": "Most customers spent nothing, so a few large orders carry the average",
+  "limits": "One retailer in 2008 over two weeks; spending is not profit",
+  "high_impact": false
+ },
+ {
+  "id": "CL-0002",
+  "project": "grid-data-centers",
+  "text": "Demand in the AEP zone exceeded a modeled comparison by about 2.3 GW.",
+  "category": "model estimated",
+  "source": "https://raw.githubusercontent.com/sahiljangra12/grid-data-centers/main/docs/data/results.json",
+  "check": "grid_aep",
+  "expect": {
+   "gw": 2.3,
+   "max_p": 0.06
+  },
+  "strength": "Synthetic control; ranks first of 18 zones, and 1 in 18 is the smallest p value this test can give",
+  "against": "Other new industrial load in the zone could produce the same gap",
+  "limits": "Zone data cannot show how much of the gap is data centers",
+  "high_impact": false
+ },
+ {
+  "id": "CL-0003",
+  "project": "street-trees",
+  "text": "Summer surface temperatures fell slightly near young street trees. Sites unsuitable for planting also cooled, so the study cannot establish that trees caused the drop.",
+  "category": "model estimated",
+  "source": "https://raw.githubusercontent.com/sahiljangra12/baltimore-tree-cooling/main/outputs/results.json",
+  "check": "trees",
+  "expect": {
+   "b": -0.026,
+   "lo": -0.047,
+   "hi": -0.005
+  },
+  "strength": "Event study with neighborhood-by-year effects; all 117 stored numbers rebuilt from raw data on 29 December 2026",
+  "against": "The placebo sites cooled more than the tree sites",
+  "limits": "Surface temperature, not air temperature; one city",
+  "high_impact": false
+ },
+ {
+  "id": "CL-0004",
+  "project": "flu-forecast",
+  "text": "The lab’s flu model has a relative error score below 1, which means it beat the CDC hub’s baseline model this season.",
+  "category": "previously published",
+  "source": "https://raw.githubusercontent.com/sahiljangra12/flu-forecast/main/docs/data/cdc_rank.json",
+  "check": "flu_rank",
+  "expect": {
+   "max_rel_wis": 1.0
+  },
+  "strength": "Scored by the CDC FluSight team, not by the lab",
+  "against": "The hub’s ensemble scores better",
+  "limits": "Only a few weeks of the season have been scored, so ranks will move",
+  "high_impact": false
+ }
+]

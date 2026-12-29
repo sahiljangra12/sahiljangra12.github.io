@@ -1,0 +1,75 @@
+name: Research operations
+# Twice an hour this looks for jobs that are due in New York time (lab/labops/schedule.py) and runs them.
+# It never publishes anything: results go to the lab-state branch. Emergency stop: "paused": true in lab/control.json.
+on:
+  schedule:
+    - cron: "4,34 * * * *"
+  push:
+    branches: [main, institution]
+    paths: ["lab/**", ".github/workflows/lab-ops.yml"]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Jobs to run now, separated by commas (empty = whatever is due)"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: lab-ops-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pytest==8.3.4 scipy==1.14.1
+      - run: python -m pytest -q lab/tests
+  run:
+    needs: test
+    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      STATE_BRANCH: ${{ github.ref_name == 'main' && 'lab-state' || 'lab-state-preview' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Open the saved state
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$STATE_BRANCH" >/dev/null; then
+            git fetch -q --depth 1 origin "$STATE_BRANCH"
+            git worktree add -q -B "$STATE_BRANCH" ../state FETCH_HEAD
+          else
+            code=$?
+            [ "$code" -eq 2 ] || exit "$code"      # 2 means "no such branch"; anything else is a real error
+            git worktree add -q --detach ../state
+            cd ../state
+            git checkout -q --orphan "$STATE_BRANCH"
+            git rm -rfq .
+          fi
+      - name: Run the jobs that are due
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.only }}
+        working-directory: lab
+        run: python -m labops.run --state ../../state --only "$ONLY"
+      - name: Save the results
+        if: always()
+        run: |
+          set -euo pipefail
+          cd ../state
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit -qm "Research operations: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin "HEAD:refs/heads/$STATE_BRANCH"
+          [ -f BRIEFING.md ] && cat BRIEFING.md >> "$GITHUB_STEP_SUMMARY" || true

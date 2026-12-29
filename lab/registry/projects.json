@@ -1,0 +1,219 @@
+[
+ {
+  "id": "replicaudit",
+  "division": "PG",
+  "title": "ReplicAudit",
+  "page": "/research/replicaudit/",
+  "description": "Does a published result hold up when someone re-runs it? Submit a paper with its data and code to find out."
+ },
+ {
+  "id": "elnino-2026",
+  "division": "SD",
+  "title": "El Niño 2026",
+  "page": "/research/elnino-2026/",
+  "description": "The 2026 El Niño, tracked from NOAA data as it develops."
+ },
+ {
+  "id": "rootline",
+  "division": "SD",
+  "title": "Rootline",
+  "page": "/research/rootline/",
+  "description": "Field-by-field climate risk and work calls for any US farm."
+ },
+ {
+  "id": "flu-forecast",
+  "division": "VP",
+  "title": "Trio Flu Forecast",
+  "page": "/research/flu-forecast/",
+  "description": "Weekly forecasts of US flu hospital admissions, submitted to the CDC FluSight hub and scored there."
+ },
+ {
+  "id": "baltimore-air",
+  "division": "SD",
+  "title": "Baltimore Air",
+  "page": "/research/baltimore-air/",
+  "description": "Baltimore’s air right now and tomorrow, from public monitors and forecasts."
+ },
+ {
+  "id": "open-data-company",
+  "division": "AO",
+  "title": "Open Data Company",
+  "page": "/research/open-data-company/",
+  "description": "Find, preview and download public data from many official sources."
+ },
+ {
+  "id": "data-ai-studio",
+  "division": "TI",
+  "title": "Data AI Studio",
+  "page": "/research/data-ai-studio/",
+  "description": "Analyse your own files by asking questions. The numbers come from code that runs, not from a language model."
+ },
+ {
+  "id": "medbio-research-assistant",
+  "division": "VP",
+  "title": "MedBio Research Assistant",
+  "page": "/research/medbio-research-assistant/",
+  "description": "Asks medical research databases a question and returns a cited summary. For research, not for diagnosis."
+ },
+ {
+  "id": "grid-data-centers",
+  "division": "AO",
+  "title": "Grid / Data Centers",
+  "page": "/research/grid-data-centers/",
+  "description": "Where is data center load showing up on the US grid, and what does it cost in carbon?"
+ },
+ {
+  "id": "asda-lab",
+  "division": "BF",
+  "title": "ASDA Lab",
+  "page": "/research/asda-lab/",
+  "description": "Thirteen statistics labs you can steer, from a coin toss to ridge regression."
+ },
+ {
+  "id": "email-experiment",
+  "division": "TD",
+  "title": "Do Emails Increase Spending?",
+  "page": "/research/email-experiment/",
+  "description": "A randomized email experiment on 64,000 customers. Group project for a Johns Hopkins course."
+ },
+ {
+  "id": "krishi-mitra-haryana",
+  "division": "SD",
+  "title": "Krishi Mitra Haryana",
+  "page": "/research/krishi-mitra-haryana/",
+  "description": "Satellite land reports, crop advice, weather alerts and mandi prices for farmers in Haryana."
+ },
+ {
+  "id": "billback-baltimore",
+  "division": "AO",
+  "title": "BillBack Baltimore",
+  "page": "/research/billback-baltimore/",
+  "description": "Checks a power bill, water bill or tow receipt against published rates and Maryland law."
+ },
+ {
+  "id": "neural-network-lab",
+  "division": "BF",
+  "title": "Neural Network Lab",
+  "page": "/research/neural-network-lab/",
+  "description": "Build a network, train it and watch what it learns."
+ },
+ {
+  "id": "charm-city-pulse",
+  "division": "AO",
+  "title": "Charm City Pulse",
+  "page": "/research/charm-city-pulse/",
+  "description": "One view of Baltimore’s environment and city services, by neighborhood."
+ },
+ {
+  "id": "policy-audit",
+  "division": "TD",
+  "title": "PolicyAudit",
+  "page": "/research/policy-audit/",
+  "description": "When a targeting model moves to a new setting, should its decisions change? A method that uses a small randomized pilot to decide."
+ },
+ {
+  "id": "basket-compare",
+  "division": "AO",
+  "title": "Basket Compare",
+  "page": "/research/basket-compare/",
+  "description": "Compares a grocery basket across Maryland stores. The demo uses sample prices."
+ },
+ {
+  "id": "claimback",
+  "division": "VP",
+  "title": "ClaimBack",
+  "page": "/research/claimback/",
+  "description": "Explains a health insurance denial and helps prepare the appeal."
+ },
+ {
+  "id": "street-trees",
+  "division": "SD",
+  "title": "Do New Street Trees Cool Baltimore?",
+  "page": "/research/street-trees/",
+  "description": "Do newly planted trees make a street cooler, or were greener places already cooling?"
+ },
+ {
+  "id": "baltimore-heat-atlas",
+  "division": "SD",
+  "title": "Baltimore Heat Atlas",
+  "page": "/research/baltimore-heat-atlas/",
+  "description": "Where summer heat meets vulnerability across Baltimore."
+ },
+ {
+  "id": "social-shortfall-climate-overshoot",
+  "division": "SD",
+  "title": "Social Shortfall and Climate Overshoot",
+  "page": "/research/social-shortfall-climate-overshoot/",
+  "description": "Do countries meet basic social thresholds without exceeding a fair share of carbon?"
+ },
+ {
+  "id": "planetary-boundaries",
+  "division": "SD",
+  "title": "Planetary Boundaries and Development",
+  "page": "/research/planetary-boundaries/",
+  "description": "Do better living conditions come with greater environmental pressure? Undergraduate thesis."
+ },
+ {
+  "id": "energy-transition",
+  "division": "AO",
+  "title": "Energy Transition and Development",
+  "page": "/research/energy-transition/",
+  "description": "How renewable energy has grown since 2000, and how it relates to national income."
+ },
+ {
+  "id": "sdg-explorer-india",
+  "division": "AO",
+  "title": "SDG Explorer India",
+  "page": "/research/sdg-explorer-india/",
+  "description": "India’s progress on all 17 goals, and where the data is missing."
+ },
+ {
+  "id": "green-jays",
+  "division": "SD",
+  "title": "Green Jays",
+  "page": "/research/green-jays/",
+  "description": "Campus life and sustainability at Johns Hopkins in one app. An independent student project."
+ },
+ {
+  "id": "datawise",
+  "division": "BF",
+  "title": "Datawise",
+  "page": "/research/datawise/",
+  "description": "A free statistics course built around 29 short films."
+ },
+ {
+  "id": "nasa-open-data-atlas",
+  "division": "SD",
+  "title": "NASA Open Data Atlas",
+  "page": "/research/nasa-open-data-atlas/",
+  "description": "A plain-language way into NASA’s open data."
+ },
+ {
+  "id": "sahil-lab-data-ai",
+  "division": "TI",
+  "title": "Sahil Lab Data AI",
+  "page": "/research/sahil-lab-data-ai/",
+  "description": "An open model being taught to analyse data by writing and running code. No trained version beats the untrained one yet."
+ },
+ {
+  "id": "search-adversarial-agent",
+  "division": "TI",
+  "title": "Search & adversarial agent",
+  "page": "/research/search-adversarial-agent/",
+  "description": "A robot finds its way through a grid world with BFS, DFS and A*, then plays against an adversary."
+ },
+ {
+  "id": "academic-projects",
+  "division": "BF",
+  "title": "Academic Projects",
+  "page": "/research/academic-projects/",
+  "description": "Thirteen course and field projects from two degrees, each with its method and files."
+ },
+ {
+  "id": "global-sustainability-explorer",
+  "division": "AO",
+  "title": "Global Sustainability Explorer",
+  "page": "/explorer/",
+  "description": "Explore, compare and cite data for all 17 Sustainable Development Goals."
+ }
+]

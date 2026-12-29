@@ -1,0 +1,5 @@
+{
+ "paused": false,
+ "disabled": [],
+ "note": "Emergency stop: set paused to true. Any unreadable value also stops every job."
+}

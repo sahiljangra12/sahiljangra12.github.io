@@ -1,0 +1,14 @@
+[
+ {
+  "id": "CR-0001",
+  "project": "street-trees",
+  "found": "2026-12-29",
+  "corrected": null,
+  "status": "OPEN",
+  "severity": "P1",
+  "issue": "The study’s GitHub README says young trees \"lowered\" surface temperature and does not mention that the placebo check failed. The website and the methods note do say so.",
+  "cause": "The README was written for the main estimate and not updated when the placebo result was added.",
+  "effect": "The estimate is unchanged. The README overstates what it shows.",
+  "fix": "State the failed placebo check in the README headline and change \"lowered\" to \"was associated with a drop\"."
+ }
+]

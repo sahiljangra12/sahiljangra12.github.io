@@ -1,0 +1,90 @@
+[
+ {
+  "code": "TD",
+  "slug": "theoremdrive",
+  "name": "TheoremDrive",
+  "field": "Fundamental research and scientific discovery",
+  "mission": "Accelerating scientific discovery.",
+  "dark": "#5C8DFF",
+  "light": "#2458D6",
+  "name_status": "REVIEW REQUIRED",
+  "name_note": "No same-name result in a first web search. Trademark registers have not been searched."
+ },
+ {
+  "code": "TI",
+  "slug": "tensorignition",
+  "name": "TensorIgnition",
+  "field": "Artificial intelligence and advanced computing",
+  "mission": "Igniting machine intelligence.",
+  "dark": "#FF6F3C",
+  "light": "#C2410C",
+  "name_status": "REVIEW REQUIRED",
+  "name_note": "\"Ignition\" is an AI compiler launched by Infinity Inc. in December 2026: same field, similar word."
+ },
+ {
+  "code": "SD",
+  "slug": "stratadynamo",
+  "name": "StrataDynamo",
+  "field": "Earth, climate and planetary intelligence",
+  "mission": "Building planetary intelligence.",
+  "dark": "#35C285",
+  "light": "#0B7A4B",
+  "name_status": "REVIEW REQUIRED",
+  "name_note": "No same-name result in a first web search. Trademark registers have not been searched."
+ },
+ {
+  "code": "BF",
+  "slug": "bodhfoundry",
+  "name": "BodhFoundry",
+  "field": "Education and human intelligence",
+  "mission": "Where human intelligence is forged.",
+  "dark": "#F4B731",
+  "light": "#8A5B00",
+  "name_status": "CONFLICT TO RESOLVE",
+  "name_note": "\"BODH\" is already used by at least two education platforms in India."
+ },
+ {
+  "code": "VP",
+  "slug": "vitalparallax",
+  "name": "VitalParallax",
+  "field": "Population health and healthcare intelligence",
+  "mission": "A new perspective on human health.",
+  "dark": "#FF5C7A",
+  "light": "#C21F45",
+  "name_status": "REVIEW REQUIRED",
+  "name_note": "Parallax Health Sciences is an existing US company in health."
+ },
+ {
+  "code": "AO",
+  "slug": "asankhorbit",
+  "name": "AsankhOrbit",
+  "field": "Global data and economic intelligence",
+  "mission": "Intelligence at planetary scale.",
+  "dark": "#2EBFDD",
+  "light": "#0A7189",
+  "name_status": "REVIEW REQUIRED",
+  "name_note": "No same-name result in a first web search. Trademark registers have not been searched."
+ },
+ {
+  "code": "PG",
+  "slug": "proofgravity",
+  "name": "ProofGravity",
+  "field": "Scientific integrity and research verification",
+  "mission": "Bringing claims back to evidence.",
+  "dark": "#A283FF",
+  "light": "#6A41DB",
+  "name_status": "REVIEW REQUIRED",
+  "name_note": "No same-name result in a first web search. Trademark registers have not been searched."
+ },
+ {
+  "code": "NF",
+  "slug": "naadforge",
+  "name": "NaadForge",
+  "field": "Scientific media and creative technology",
+  "mission": "Engineering the art of storytelling.",
+  "dark": "#EC6BD6",
+  "light": "#A8218F",
+  "name_status": "REVIEW REQUIRED",
+  "name_note": "No same-name result in a first web search. Trademark registers have not been searched."
+ }
+]
