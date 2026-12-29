@@ -4,7 +4,7 @@
 
 | # | Deliverable | Status | Evidence and what is missing |
 |---|---|---|---|
-| 1 | Repository inventory | VERIFIED | 44 repositories seen; 3 private ones not opened; no screenshots or performance baseline |
+| 1 | Repository inventory | IN PROGRESS | 44 repositories seen, 39 inventoried; no screenshots or performance baseline |
 | 2 | Infrastructure audit | TESTED | DNS, certificates and costs not read |
 | 3 | Permission manifest | IMPLEMENTED | lab/docs/PERMISSIONS.md |
 | 4 | Brand conflict report | REVIEW REQUIRED | First pass only; no trademark register searched |

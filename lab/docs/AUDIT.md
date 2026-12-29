@@ -1,9 +1,10 @@
 # Repository inventory
 
-Read on 29 December 2026 from each repository's `main` branch. Public repositories only; the private ones are left out because this file is public.
+Read on 29 December 2026 from each repository's `main` branch. Public repositories only; the private ones are left out because this file is public. The CDC forecast hub fork and one password-protected personal site were not inventoried.
 
 | Repository | Commit | Last change | Address | Schedules (UTC) | Test files | Licence | Citation file |
 |---|---|---|---|---|---|---|---|
+| sahiljangra12.github.io | `ca1b7bb` | 2026-12-28 | sahillab.com | elnino-data.yml `17 13 * * *`<br>protect-cname.yml `37 8 * * *` | none | **none** | no |
 | Academic-Projects | `09f8eb3` | 2026-11-22 | — | — | none | yes | no |
 | ai-search-and-adversarial-agent | `e9a7346` | 2026-12-21 | — | — | none | yes | no |
 | asda-course-portfolio | `a9f2fb0` | 2026-12-28 | — | — | 5 | yes | no |
