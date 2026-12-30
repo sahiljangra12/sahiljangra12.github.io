@@ -2,3 +2,13 @@ User-agent: *
 Allow: /
 
 Sitemap: https://sahillab.com/sitemap.xml
+Sitemap: https://sahillab.com/sahil-labs/sitemap.xml
+Sitemap: https://sahillab.com/asankh-orbit/sitemap.xml
+Sitemap: https://sahillab.com/proof-gravity/sitemap.xml
+Sitemap: https://sahillab.com/strata-dynamo/sitemap.xml
+Sitemap: https://sahillab.com/vital-parallax/sitemap.xml
+Sitemap: https://sahillab.com/tensor-ignition/sitemap.xml
+Sitemap: https://sahillab.com/theorem-drive/sitemap.xml
+Sitemap: https://sahillab.com/bodh-foundry/sitemap.xml
+Sitemap: https://sahillab.com/naad-forge/sitemap.xml
+Sitemap: https://sahillab.com/replicaudit/sitemap.xml

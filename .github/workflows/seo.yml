@@ -1,0 +1,25 @@
+name: Public site SEO checks
+on:
+  schedule:
+    - cron: '24 12 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/seo.yml', 'tools/check_seo.py', 'docs/robots.txt']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check published pages and sitemaps after Pages deploys
+        run: |
+          for attempt in 1 2 3; do
+            if python3 tools/check_seo.py; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep 45; fi
+          done
+          exit 1
