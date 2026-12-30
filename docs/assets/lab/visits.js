@@ -1,10 +1,10 @@
 /* Sahil Lab visit counting: one cookie-free counter (GoatCounter) for every Sahil Lab site.
    lab-bar.js loads this on project sites. A site without the bar adds:
-   <script src="https://sahiljangra12.github.io/assets/lab/visits.js" defer></script>
+   <script src="https://sahillab.com/assets/lab/visits.js" defer></script>
    Only the page's address and title are sent: never what follows ? or # in the address. */
 (function () {
   if (window.top !== window.self) return;                                   // not inside embeds
-  if (location.hostname !== "sahiljangra12.github.io") return;              // not on local copies
+  if (!/^(sahiljangra12\.github\.io|(www\.)?sahillab\.com)$/.test(location.hostname)) return;   // the site and its old address; not local copies
   // These sites tell visitors they are not counted here. Change their privacy text before removing them.
   var OFF = ["charm-city-pulse", "billback-baltimore", "blue-jay-buddy", "jhu-sustainability-app"];
   if (OFF.indexOf((location.pathname.split("/")[1] || "").toLowerCase()) >= 0) return;
