@@ -24,6 +24,7 @@
       var intro = document.querySelector('.logo-intro'), top = document.getElementById('top');
       if (intro && 'IntersectionObserver' in window) {
         new IntersectionObserver(function (e) { R.classList.toggle('nx-onhero', e[0].isIntersecting); }, { rootMargin: '-' + Math.round(navH()) + 'px 0px 0px 0px', threshold: 0 }).observe(intro);
+        var chk = function () { var r = intro.getBoundingClientRect(); R.classList.toggle('nx-onhero', r.bottom > navH() && r.top < innerHeight); }; chk(); addEventListener('scroll', chk, { passive: true }); addEventListener('resize', chk);
       }
       /* ---------- mission briefing ---------- */
       if (top) {

@@ -362,3 +362,6 @@ html.nx.nx-onhero[data-theme] #nav .nav-links a[aria-current]:not(.nav-apply){ba
 html.nx.nx-onhero[data-theme] #nav .nav-links a.active:not(.nav-apply),html.nx.nx-onhero[data-theme] #nav .nav-links a[aria-current]:not(.nav-apply){background:#fff!important;color:#05070b!important;border-color:#fff!important}
 html.nx[data-theme] #nav .nav-links a.active:not(.nav-apply),html.nx[data-theme] #nav .nav-links a[aria-current]:not(.nav-apply){color:var(--background)!important}
 html.nx.nx-onhero[data-theme] body:not(#nva):not(#nvb) #nav .nav-links a:is(.active,[aria-current]):not(.nav-apply){background:#fff!important;color:#05070b!important;border-color:#fff!important}
+html.nx.nx-onhero[data-theme] body:not(#nva):not(#nvb) #nav .nav-links a:not(.nav-apply):not(.active):not([aria-current]){border-color:rgba(255,255,255,.2)!important;background:rgba(255,255,255,.05)!important;color:rgba(238,241,245,.82)!important}
+html.nx:not(.nx-onhero)[data-theme] body:not(#nva):not(#nvb) #nav .nav-links a:not(.nav-apply):not(.active):not([aria-current]){color:color-mix(in oklab,var(--ink) 78%,transparent)!important}
+html.nx:not(.nx-onhero)[data-theme] body:not(#nva):not(#nvb) #nav .nav-links a:is(.active,[aria-current]):not(.nav-apply){background:var(--ink)!important;color:var(--background)!important;border-color:var(--ink)!important}
