@@ -165,7 +165,7 @@
         var shown = href.replace(/^https?:\/\//, '').replace(/\/$/, '');
         if (!ext) shown = 'sahillab.com' + href.replace(/\/$/, '').replace(/#.*$/, '');
         var bar = el('div', 'nx-visit');
-        var a = el('a', 'nx-btn primary', (gh ? 'View ' : 'Visit ') + esc(name) + (gh ? ' on GitHub' : '') + ' <span aria-hidden="true">↗</span>');
+        var long = name.length > 20; var a = el('a', 'nx-btn primary', (gh ? (long ? 'View on GitHub' : 'View ' + esc(name) + ' on GitHub') : (long ? 'Visit the live site' : 'Visit ' + esc(name))) + ' <span aria-hidden="true">↗</span>'); a.setAttribute('aria-label', (gh ? 'View ' : 'Visit ') + name + (gh ? ' on GitHub' : ' live site'));
         a.href = href; if (ext) { a.target = '_blank'; a.rel = 'noopener'; }
         var u = el('span', 'nx-url', esc(shown));
         var more = el('a', 'nx-btn', 'About the project <span aria-hidden="true">↓</span>'); more.href = '#nx-about';

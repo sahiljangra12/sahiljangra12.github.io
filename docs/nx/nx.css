@@ -3,7 +3,7 @@
    tokens first, then type, then components. Square-ish geometry, hairlines, mono telemetry labels. */
 
 /* ---------- tokens ---------- */
-html.nx{--nx-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;--nx-disp:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;--nx-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Monaco,Consolas,monospace;--nx-r:12px;--nx-ease:cubic-bezier(.2,.7,.2,1)}
+html.nx{--nx-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;--nx-disp:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;--nx-mono:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;--nx-code:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Monaco,Consolas,monospace;--nx-r:12px;--nx-ease:cubic-bezier(.2,.7,.2,1)}
 html.nx[data-theme=dark],html.nx[data-theme=dark][data-theme]{color-scheme:dark;--background:#05070b;--surface:#0b0f15;--surface-2:#0f141c;--ink:#eef1f5;--muted:#9099a8;--line:rgba(168,188,220,.13);--line-2:rgba(168,188,220,.28);--accent:#86b6ff;--accent-soft:rgba(134,182,255,.10);--dark:#05070b;--on-dark:#eef1f5;--nx-live:#5fe0a5;--nx-warn:#ffbf5a;--nx-hi:#ffffff;--nx-shadow:0 1px 0 rgba(255,255,255,.04) inset;--education-tint:var(--background);--research-tint:var(--background);--fieldwork-tint:var(--background);--panel-tint:var(--surface)}
 html.nx[data-theme=light],html.nx[data-theme=light][data-theme]{color-scheme:light;--background:#f3f4f6;--surface:#ffffff;--surface-2:#f8f9fa;--ink:#0a0e15;--muted:#535d6c;--line:rgba(10,20,40,.11);--line-2:rgba(10,20,40,.26);--accent:#1b5bd0;--accent-soft:rgba(27,91,208,.07);--dark:#05070b;--on-dark:#eef1f5;--nx-live:#0f9d63;--nx-warn:#b86e00;--nx-hi:#0a0e15;--nx-shadow:0 1px 2px rgba(10,20,40,.04);--education-tint:var(--background);--research-tint:var(--background);--fieldwork-tint:var(--background);--panel-tint:var(--surface)}
 
@@ -248,10 +248,10 @@ html.nx[data-theme] body:not(#nx0) .home-link{border-radius:999px!important}
 /* Apple system font everywhere (SF Pro on Apple devices) */
 html.nx body,html.nx body :is(h1,h2,h3,h4,h5,h6,p,a,li,dd,dt,td,th,button,input,select,textarea,label,span,small,b,strong,em,figcaption,blockquote,summary){font-family:var(--nx-font)}
 html.nx[data-theme] body :is(h1,h2,h3,h4,h5,h6),html.nx[data-theme] body :is(.cine-title,.pi-title,.fl-body b,.poster-group,.home-copy h2,.section-head h2,.page-title){font-family:var(--nx-disp)!important}
-html.nx body :is(code,pre,kbd,samp){font-family:var(--nx-mono)!important}
+html.nx body :is(code,pre,kbd,samp){font-family:var(--nx-code)!important}
 html.nx.nx.nx body:not(#nx1):not(#nx2) *:not(svg):not(svg :not(text,tspan)):not(code):not(pre):not(kbd):not(samp):not(i[class*="icon"]){font-family:var(--nx-font)!important}
 html.nx.nx.nx body:not(#nx1):not(#nx2) :is(h1,h2,h3,h4,h5,h6,.cine-title,.pi-title,.fl-body b,.poster-group,.page-title){font-family:var(--nx-disp)!important}
-html.nx.nx.nx.nx body:not(#nx1):not(#nx2) :is(code,pre,kbd,samp,.eyebrow,.nx-label,.cine-kicker,.pi-meta small,.fl-body small,.kind-n,.nx-index header,.nx-index header *,.nx-index footer,.nx-index footer *,.nx-index .n,.nx-index .f,.nx-index li.sep,.nx-stats small,.nx-coord,.pi-open,.nx-badge,.nx-badge *,.home-now dt,.page-links>span,footer.wrap>span,.new-badge,.study-tag,.flag-grid li:first-child .fl-body){font-family:var(--nx-mono)!important}
+html.nx.nx.nx.nx body:not(#nx1):not(#nx2) :is(.eyebrow,.nx-label,.cine-kicker,.pi-meta small,.fl-body small,.kind-n,.nx-index header,.nx-index header *,.nx-index footer,.nx-index footer *,.nx-index .n,.nx-index .f,.nx-index li.sep,.nx-stats small,.nx-coord,.pi-open,.nx-badge,.nx-badge *,.home-now dt,.page-links>span,footer.wrap>span,.new-badge,.study-tag,.flag-grid li:first-child .fl-body){font-family:var(--nx-mono)!important}
 html.nx.nx.nx.nx body:not(#nx1):not(#nx2) .flag-grid li:first-child .fl-body>*:not(small){font-family:var(--nx-font)!important}
 html.nx.nx.nx.nx body:not(#nx1):not(#nx2) .flag-grid li:first-child .fl-body>b{font-family:var(--nx-disp)!important}
 
@@ -365,3 +365,40 @@ html.nx.nx-onhero[data-theme] body:not(#nva):not(#nvb) #nav .nav-links a:is(.act
 html.nx.nx-onhero[data-theme] body:not(#nva):not(#nvb) #nav .nav-links a:not(.nav-apply):not(.active):not([aria-current]){border-color:rgba(255,255,255,.2)!important;background:rgba(255,255,255,.05)!important;color:rgba(238,241,245,.82)!important}
 html.nx:not(.nx-onhero)[data-theme] body:not(#nva):not(#nvb) #nav .nav-links a:not(.nav-apply):not(.active):not([aria-current]){color:color-mix(in oklab,var(--ink) 78%,transparent)!important}
 html.nx:not(.nx-onhero)[data-theme] body:not(#nva):not(#nvb) #nav .nav-links a:is(.active,[aria-current]):not(.nav-apply){background:var(--ink)!important;color:var(--background)!important;border-color:var(--ink)!important}
+
+html.nx.nx.nx.nx body:not(#nx1):not(#nx2):not(#nx3) :is(code,pre,kbd,samp){font-family:var(--nx-code)!important}
+
+/* ---------- Writing page ---------- */
+html.nx[data-theme] body .writing-heading{padding:clamp(40px,6vw,72px) 0 clamp(24px,3vw,36px)!important;border-bottom:1px solid var(--line)!important;margin-bottom:clamp(28px,4vw,48px)!important}
+html.nx[data-theme] body .writing-heading h1{font-size:clamp(40px,5.4vw,72px)!important;font-weight:650!important;letter-spacing:-.03em!important;line-height:1!important;margin:14px 0 16px!important}
+html.nx[data-theme] body .writing-heading p{color:var(--muted)!important;font-size:clamp(16px,1.3vw,18px)!important;max-width:56ch!important;margin:0!important}
+html.nx[data-theme] body .writing-group{margin:0 0 clamp(40px,5vw,64px)!important;padding:0!important;border:0!important}
+html.nx[data-theme] body .writing-group>h2{font-size:clamp(24px,2.4vw,32px)!important;font-weight:650!important;letter-spacing:-.02em!important;margin:0 0 18px!important;display:flex;align-items:center;gap:12px}
+html.nx[data-theme] body .writing-group>h2::after{content:"";flex:1;height:1px;background:var(--line)}
+html.nx[data-theme] body:not(#nxw) .writing-entry{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:16px 32px!important;padding:24px 28px!important;margin:0 0 12px!important;background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:none!important;transition:border-color .25s,background .25s}
+html.nx[data-theme] body:not(#nxw) .writing-entry:hover{border-color:var(--line-2)!important;background:var(--surface-2)!important}
+html.nx[data-theme] body .writing-entry>div{min-width:0;max-width:72ch}
+html.nx[data-theme] body .writing-entry .eyebrow{display:block!important;margin:0 0 10px!important}
+html.nx[data-theme] body .writing-entry h3{font-size:clamp(18px,1.5vw,21px)!important;font-weight:650!important;letter-spacing:-.015em!important;line-height:1.25!important;margin:0 0 8px!important}
+html.nx[data-theme] body .writing-entry p{color:var(--muted)!important;font-size:14.5px!important;line-height:1.55!important;margin:0!important}
+html.nx[data-theme] body:not(#nxw) .writing-entry>.button{margin:0!important;white-space:nowrap!important;align-self:center!important;justify-self:end!important}
+@media (max-width:640px){html.nx[data-theme] body:not(#nxw) .writing-entry{grid-template-columns:1fr!important;padding:20px!important}html.nx[data-theme] body:not(#nxw) .writing-entry>.button{justify-self:start!important}}
+html.nx.nx body.study-open:not(#nxs1):not(#nxs2) .page-links{display:none!important}
+
+/* ---------- project pages: title and description first, findings after ---------- */
+html.nx[data-theme] body:not(#nxr) .nx-stage ~ .research-preview{grid-template-columns:minmax(0,1fr)!important;row-gap:28px!important}
+html.nx[data-theme] body:not(#nxr) .nx-stage ~ .research-preview>.research-preview-copy{grid-area:1/1!important;max-width:none!important;width:100%!important}
+html.nx[data-theme] body:not(#nxr) .nx-stage ~ .research-preview>.rp-findings{grid-area:2/1!important}
+html.nx[data-theme] body:not(#nxr) .nx-stage ~ .research-preview>.research-note{grid-area:3/1!important}
+html.nx[data-theme] body .nx-stage ~ .research-preview .research-preview-copy>p{max-width:72ch!important}
+html.nx[data-theme] body .nx-stage ~ .research-preview .study-links{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))!important;gap:10px!important;max-width:900px}
+html.nx .nx-coord{flex-basis:100%;text-align:center;margin-top:10px!important}
+html.nx[data-theme] body footer.wrap>span.nx-coord{justify-content:center!important;text-align:center!important;width:100%}
+@media (max-width:600px){html.nx[data-theme] body .nx-stage ~ .research-preview .study-links{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+html.nx[data-theme] body:not(#nxc) .contact-apply{display:flex!important;justify-content:center!important;width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
+/* About sub-sections: tabs as buttons */
+html.nx[data-theme] body .about-subnav{display:flex!important;flex-wrap:wrap!important;gap:8px!important;border:0!important;padding:14px 0!important}
+html.nx[data-theme] body .about-subnav a{font-size:12px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--muted)!important;border:1px solid var(--line)!important;border-radius:999px!important;padding:8px 14px!important;background:color-mix(in oklab,var(--ink) 3%,transparent)!important;text-decoration:none!important;transition:color .2s,border-color .2s,background .2s}
+html.nx[data-theme] body .about-subnav a:hover{color:var(--ink)!important;border-color:var(--line-2)!important}
+html.nx[data-theme] body .about-subnav a:is([aria-current],.active,.on){background:var(--ink)!important;color:var(--background)!important;border-color:var(--ink)!important}
+@media (max-width:600px){html.nx[data-theme] body .about-subnav{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none}html.nx[data-theme] body .about-subnav a{flex:0 0 auto;white-space:nowrap}}
