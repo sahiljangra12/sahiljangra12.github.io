@@ -10,7 +10,7 @@ import os, html
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'elnino-2026')
 R = '/elnino-2026/'
 SITE = 'https://sahiljangra12.github.io' + R
-V = '16'   # bump to refresh cached css/js
+V = '17'   # bump to refresh cached css/js
 
 NAV = [('', 'Overview', 'home'), ('where/', 'Where you live', 'where'), ('myths/', 'Myths', 'myths'), ('numbers/', 'Two numbers', 'numbers'),
        ('food/', 'Food and farming', 'food'), ('tracker/', 'Live tracker', 'tracker'), ('analysis/', 'Our analysis', 'analysis'), ('sources/', 'Sources', 'sources')]
@@ -104,7 +104,7 @@ def page(slug, key, title, desc, body, math=False):
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(doc)
 
 def hero(kicker, h1, lede):
-    return f'<section class="dark page-hero"><div class="wrap"><p class="kicker">{kicker}</p><h1>{h1}</h1><p class="lede" style="margin-top:20px">{lede}</p></div></section>'
+    return f'<section class="dark page-hero"><div class="wrap"><p class="kicker">{kicker}</p><h1{" style=\"text-indent:-.42em\"" if h1[0] == "“" else ""}>{h1}</h1><p class="lede" style="margin-top:20px">{lede}</p></div></section>'
 
 # ---------------------------------------------------------------- home
 home = f'''
@@ -282,7 +282,7 @@ myths = hero('02 · Myths', 'Five myths about El Niño.', 'Short answers to the 
 page('myths/', 'myths', 'Five myths about El Niño · Sahil Lab', 'El Niño is not a storm, not the same everywhere, and not a guarantee. Five common myths, answered with sources.', myths)
 
 # ---------------------------------------------------------------- two numbers
-numbers = hero('03 · Two numbers', '"Strongest since 1950" and "1 in 4 odds of a record". Both are right.', 'The World Meteorological Organization and NOAA are describing the same ocean with two different rulers. Here is how each ruler works, with the live values.') + f'''
+numbers = hero('03 · Two numbers', '“Strongest since 1950” and “1 in 4 odds of a record”. Both are right.', 'The World Meteorological Organization and NOAA are describing the same ocean with two different rulers. Here is how each ruler works, with the live values.') + f'''
 <section class="band"><div class="wrap narrow prose">
 <h2>The two statements</h2>
 <ul>
