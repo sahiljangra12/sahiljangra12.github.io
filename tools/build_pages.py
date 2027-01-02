@@ -217,7 +217,7 @@ def main():
               "affiliation": {"@type": "CollegeOrUniversity", "name": "Johns Hopkins University"},
               "alumniOf": {"@type": "CollegeOrUniversity", "name": "Tata Institute of Social Sciences"},
               "email": "mailto:sfnu1@jh.edu",
-              "sameAs": ["https://www.linkedin.com/in/sahil-j-3b5322261", "https://github.com/sahiljangra12", "https://www.instagram.com/sahil.j12/"]}
+              "sameAs": ["https://www.linkedin.com/in/sahil-j-3b5322261", "https://github.com/sahiljangra12", "https://www.instagram.com/research.sahil/"]}
     tiles = soup.select('#home-intro .home-link')
     tile_list = '<ul>' + ''.join('<li><a href="%s">%s</a> — %s</li>' % (
         hash_to_path.get(a['href'][1:], a['href']) if a['href'].startswith('#') else a['href'],
